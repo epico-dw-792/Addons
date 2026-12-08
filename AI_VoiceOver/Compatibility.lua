@@ -45,16 +45,35 @@ if not strsplit then
     end
 end
 
+-- The string/table library tables are shared by every addon, so setfenv alone does not isolate shims
+-- written into them (other addons feature-detect string.match/string.gmatch to tell 5.0 from 5.1).
+-- Give the VoiceOver environment its own "string"/"table" tables that fall back to the real ones, and
+-- put the shims only there. VoiceOver's own code looks these names up at call time in its environment.
+if not string.gmatch or not string.match or not string.trim then
+    string = setmetatable({}, { __index = _G.string })
+end
+if not table.wipe then
+    table = setmetatable({}, { __index = _G.table })
+end
+
 if not string.gmatch then
     string.gmatch = string.gfind
 end
 
 if not string.match then
-    local function getargs(s, e, ...)
+    -- string.find returns start, end, captures... string.match must return the captures, or the whole
+    -- match when the pattern has no captures. The old shim returned nothing in that case.
+    local function getargs(str, s, e, ...)
+        if not s then
+            return nil
+        end
+        if arg.n == 0 then
+            return string.sub(str, s, e)
+        end
         return unpack(arg)
     end
-    function string.match(str, pattern)
-        return getargs(string.find(str, pattern))
+    function string.match(str, pattern, init)
+        return getargs(str, string.find(str, pattern, init))
     end
 end
 
@@ -127,7 +146,8 @@ if not GetQuestID then
             return 0
         end
 
-        return DataModules:GetQuestID(source, GetTitleText(), npcName, text) or 0
+        -- UnitName("npc") can be nil (e.g. quests started from items); DataModules:GetQuestID needs strings
+        return DataModules:GetQuestID(source, GetTitleText() or "", npcName or "", text or "") or 0
     end
 end
 
@@ -512,6 +532,17 @@ if Version.IsLegacyVanilla then
         -- Hook the new function created by EQL3
         hooksecurefunc("QuestLog_Update", function()
             QuestOverlayUI:Update()
+        end)
+    end
+
+    function Addon.OnAddonLoad.pfQuest()
+        -- pfQuest wraps QuestLog_Update after us; with its "quest log levels" option it rewrites the title
+        -- texts after QuestOverlayUI made room for the play button (button then covers "[level]").
+        -- Run the overlay update once more after pfQuest's wrapper in that case.
+        hooksecurefunc("QuestLog_Update", function()
+            if pfQuest_config and pfQuest_config["questloglevel"] == "1" then
+                QuestOverlayUI:Update()
+            end
         end)
     end
 

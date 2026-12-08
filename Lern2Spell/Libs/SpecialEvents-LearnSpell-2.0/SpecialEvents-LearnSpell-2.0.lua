@@ -21,7 +21,8 @@ local closedelay = 5
 
 
 -- Activate a new instance of this library
-function activate(self, oldLib, oldDeactivate)
+-- (was a global function named "activate"; only used by the Register call below)
+local function activate(self, oldLib, oldDeactivate)
 	if oldLib then self.vars = oldLib.vars
 	else self.vars = {} end
 	if not self.vars.allspells then
@@ -42,9 +43,14 @@ end
 function lib:SPELLS_CHANGED()
 	local newsp, oldsp = self:GetSpellList(), self.vars.spells
 
-	for spell,rank in pairs(newsp) do
-		if oldsp[spell] ~= rank then
-			self:TriggerEvent("SpecialEvents_LearnedSpell", spell, rank)
+	-- If the spellbook was still empty when the library loaded, the first SPELLS_CHANGED
+	-- would report every known spell as "learned" (and Lern2Spell would rewrite all
+	-- downranked buttons at login). Only a real previous snapshot counts.
+	if next(oldsp) ~= nil then
+		for spell,rank in pairs(newsp) do
+			if oldsp[spell] ~= rank then
+				self:TriggerEvent("SpecialEvents_LearnedSpell", spell, rank)
+			end
 		end
 	end
 

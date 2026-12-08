@@ -33,7 +33,7 @@ end
 -- Return the best cluster point for a coordiante table
 local best, neighbors = { index = 1, neighbors = 0 }, 0
 local cache, cacheindex = {}
-local ymin, ymax, xmin, ymax
+local ymin, ymax, xmin, xmax
 local function getcluster(tbl, name)
   local count = 0
   best.index, best.neighbors = 1, 0
@@ -753,7 +753,7 @@ function pfDatabase:SearchMetaRelation(query, meta, show)
 
   if pfDB["meta"] and pfDB["meta"][track] then
     -- check which faction should be searched
-    local faction = query.faction and string.lower(query.faction) or string.lower(UnitFactionGroup("player"))
+    local faction = query.faction and string.lower(query.faction) or (UnitFactionGroup("player") and string.lower(UnitFactionGroup("player")))
     faction = faction == "horde" and "H" or faction == "alliance" and "A" or ""
 
     -- iterate over all tracking entries
@@ -1142,7 +1142,8 @@ function pfDatabase:SearchQuestID(id, meta, maps)
           if meta["qlogid"] then
             local _, _, _, _, _, complete = compat.GetQuestLogTitle(meta["qlogid"])
             complete = complete or GetNumQuestLeaderBoards(meta["qlogid"]) == 0 and true or nil
-            if complete then
+            -- failed quests report -1: don't show them as complete
+            if complete == true or complete == 1 then
               meta["texture"] = pfQuestConfig.path.."\\img\\complete_c"
             else
               meta["texture"] = pfQuestConfig.path.."\\img\\complete"
@@ -1164,7 +1165,8 @@ function pfDatabase:SearchQuestID(id, meta, maps)
           if meta["qlogid"] then
             local _, _, _, _, _, complete = compat.GetQuestLogTitle(meta["qlogid"])
             complete = complete or GetNumQuestLeaderBoards(meta["qlogid"]) == 0 and true or nil
-            if complete then
+            -- failed quests report -1: don't show them as complete
+            if complete == true or complete == 1 then
               meta["texture"] = pfQuestConfig.path.."\\img\\complete_c"
             else
               meta["texture"] = pfQuestConfig.path.."\\img\\complete"

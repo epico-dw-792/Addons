@@ -224,11 +224,17 @@ function BRL_CheckButton_OnClick()
 end
 
 function BRL_Slider_OnValueChanged(this)
+	-- the slider can report a value before BMRecLevel_RefreshOptions has set it up
+	if (not this.strVar or not this.pSlashCommand or not BRL_CONFIG[BM_PLAYERNAME_REALM]) then return; end
 	BRL_CONFIG[BM_PLAYERNAME_REALM][this.strVar] = this:GetValue();
 	
 	getglobal(this.pSlashCommand)(this:GetValue());
 	
-	-- set the tool tip text
+	-- set the tool tip text (only if the tooltip belongs to this slider; RefreshOptions also
+	-- changes the value and must not rewrite whatever tooltip happens to be shown)
+	if (not GameTooltip:IsOwned(this)) then
+		return;
+	end
 	if (this:GetValue() == floor(this:GetValue())) then
 		GameTooltip:SetText(format("%d", this:GetValue()));
 	else

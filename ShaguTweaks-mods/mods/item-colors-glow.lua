@@ -80,15 +80,23 @@ local function remove_suffix(item)
   return item
 end
 
+-- the name lookup scans up to 25818 item ids: cache every answer (also
+-- "not found", e.g. enchanting recipe names) so the craft, tradeskill and
+-- buyback refreshes do not repeat the scan on every frame update
+local linkByNameCache = {}
 local function GetItemLinkByName(name)
-  name = remove_suffix(name)
+  if not name then return end
+  if linkByNameCache[name] ~= nil then return linkByNameCache[name] or nil end
+  local search = remove_suffix(name)
   for itemID = 1, 25818 do
     local itemName, hyperLink, itemQuality = GetItemInfo(itemID)
-    if (itemName and itemName == name) then
+    if (itemName and itemName == search) then
       local _, _, _, hex = GetItemQualityColor(tonumber(itemQuality))
-      return hex.. "|H"..hyperLink.."|h["..itemName.."]|h|r"
+      linkByNameCache[name] = hex.. "|H"..hyperLink.."|h["..itemName.."]|h|r"
+      return linkByNameCache[name]
     end
   end
+  linkByNameCache[name] = false
 end
 
 local function IsQuestItem(link)
@@ -113,6 +121,10 @@ local function SetGlowForQuality(button, quality, defaultColor)
 end
 
 module.enable = function(self)
+  -- tell ShaguTweaks "Item Rarity Borders" (same borders, no glow) to leave
+  -- the shared bag/bank/character/inspect/weapon borders to this module
+  ShaguTweaks.ItemRarityGlow = true
+
   local dis
   if IsAddOnLoaded("lilsparkysworkshop") then
     dis = true
@@ -201,7 +213,8 @@ module.enable = function(self)
     local refresh_bags = function()
       for i = 1, 12 do
         local frame = _G["ContainerFrame"..i]
-        if frame then
+        -- hidden container frames are refreshed by ContainerFrame_OnShow
+        if frame and frame:IsShown() then
           local name = frame:GetName()
           local id = frame:GetID()
           for i = 1, MAX_CONTAINER_ITEMS do
@@ -691,13 +704,14 @@ do -- mail
                     if absoluteMailIndex <= numItems then
                         local name = GetInboxItem(absoluteMailIndex)
                         if name then
-                            -- Use tooltip to infer quality color
-                            GameTooltip:ClearLines()
-                            GameTooltip:SetInboxItem(absoluteMailIndex, 1)
-                            local numRegions = GameTooltip:NumLines()
+                            -- Use a hidden scanner tooltip to infer the quality color
+                            -- (not GameTooltip: that is the visible one, hooked by other addons)
+                            local scanner = ShaguTweaks.libtipscan:GetScanner("itemglowmail")
+                            scanner:SetInboxItem(absoluteMailIndex, 1)
+                            local numRegions = scanner:NumLines()
                             local r, g, b = 1, 1, 1 -- Default to white (Common)
                             if numRegions > 0 then
-                                local regions = {GameTooltip:GetRegions()}
+                                local regions = {scanner:GetRegions()}
                                 for i, region in ipairs(regions) do
                                     if region and region:IsObjectType("FontString") then
                                         local text = region:GetText()
@@ -1079,10 +1093,12 @@ do -- loot
   local delayTime = 0.3
   local elapsed = 0
   timerFrame:Hide()
-  timerFrame:SetScript("OnUpdate", function(self, elapsedTime)
-    elapsed = elapsed + (elapsedTime or 0)
+  -- 1.12 scripts get "this" and "arg1", not (self, elapsed): before, the
+  -- timer never counted and kept running every frame once shown
+  timerFrame:SetScript("OnUpdate", function()
+    elapsed = elapsed + (arg1 or 0)
     if elapsed >= delayTime then
-      self:Hide()
+      this:Hide()
       elapsed = 0
       refresh_loot()
     end
@@ -1092,11 +1108,12 @@ do -- loot
   loot:RegisterEvent("LOOT_OPENED")
   loot:RegisterEvent("LOOT_SLOT_CLEARED")
   loot:RegisterEvent("LOOT_CLOSED")
-  loot:SetScript("OnEvent", function(self, event)
+  -- "event" is a global in 1.12 (a parameter named event was always nil)
+  loot:SetScript("OnEvent", function()
     if event == "LOOT_CLOSED" then
       for i = 1, 4 do
         local button = _G["LootButton"..i]
-        if button and button.ShaguTweaks_border and button.ShaguTweaks_texture then
+        if button and button.ShaguTweaks_border and button.ShaguTweaks_texture and defcolor["loot"] then
           button.ShaguTweaks_border:SetBackdropBorderColor(defcolor["loot"][1], defcolor["loot"][2], defcolor["loot"][3], 0)
           button.ShaguTweaks_texture:SetVertexColor(defcolor["loot"][1], defcolor["loot"][2], defcolor["loot"][3], 0)
         end

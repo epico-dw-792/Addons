@@ -3,5 +3,6 @@
 ## Notes: Ekranın sağ alt köşesinde küçük bir FPS göstergesi.
 ## Author: Mert
 ## Version: 1.0
+## SavedVariables: SimpleFPSDB
 
 SimpleFPS.lua

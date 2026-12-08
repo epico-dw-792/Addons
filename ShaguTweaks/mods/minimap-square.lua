@@ -10,6 +10,10 @@ local module = ShaguTweaks:register({
 })
 
 module.enable = function(self)
+  -- WIIIUI owns the minimap (position, parent and its own mask texture);
+  -- a square mask and border would fight with it, so skip the whole module.
+  if IsAddOnLoaded("WIIIUI") then return end
+
   MinimapBorder:SetTexture(nil)
   Minimap:SetPoint("CENTER", MinimapCluster, "TOP", 9, -98)
   Minimap:SetMaskTexture("Interface\\BUTTONS\\WHITE8X8")

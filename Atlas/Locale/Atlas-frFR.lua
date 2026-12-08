@@ -1,4 +1,4 @@
-﻿--[[
+--[[
 -- Atlas  : Localisation Française "frFR" (http://www.atlasmod.com/phpBB3/viewforum.php?f=6)
 -- Version WoW 2.4.2 (french client)
 -- Sur un travail de Wysiwyg, Trasher en 2007 / 2008

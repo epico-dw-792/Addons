@@ -54,7 +54,7 @@ end
 
 local expand_states = {}
 
-tracker = CreateFrame("Frame", "pfQuestMapTracker", UIParent)
+local tracker = CreateFrame("Frame", "pfQuestMapTracker", UIParent)
 tracker:Hide()
 tracker:SetPoint("LEFT", UIParent, "LEFT", 0, 0)
 tracker:SetWidth(200)
@@ -377,7 +377,8 @@ function tracker.ButtonEvent(self)
       end
     end
 
-    if cur == max or complete then
+    -- failed quests report -1: don't show them as complete
+    if cur == max or complete == 1 or complete == true then
       cur, max = 1, 1
       percent = 100
     else
@@ -605,7 +606,7 @@ function tracker.Reset()
     if title and not header then
       local watched = IsQuestWatched(qlogid)
       if watched then
-        local img = complete and pfQuestConfig.path.."\\img\\complete_c" or pfQuestConfig.path.."\\img\\complete"
+        local img = (complete == 1 or complete == true) and pfQuestConfig.path.."\\img\\complete_c" or pfQuestConfig.path.."\\img\\complete"
         pfQuest.tracker.ButtonAdd(title, { dummy = true, addon = "PFQUEST", texture = img })
       end
 

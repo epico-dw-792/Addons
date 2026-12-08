@@ -819,7 +819,7 @@ local function printUsage(self, handler, realOptions, options, path, args, quiet
 						k = k .. " || " .. v.aliases
 					end
 					if v.get then
-						local a1,a2,a3,a4
+						local a1,a2,a3,a4,s -- "s" was assigned below without local (global leak)
 						if type(v.get) == "function" then
 							if options.pass then
 								a1,a2,a3,a4 = v.get(k)
@@ -891,7 +891,7 @@ local function printUsage(self, handler, realOptions, options, path, args, quiet
 			table_setn(order, 0)
 		else
 			if options.desc then
-				desc = options.desc
+				local desc = options.desc -- was a global write (unused value)
 				print(string.format("|cffffff7f%s:|r %s", USAGE, path), realOptions.cmdName or realOptions.name or self)
 				print(tostring(options.desc))
 			elseif options == realOptions and (self.description or self.notes) then

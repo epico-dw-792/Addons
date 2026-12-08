@@ -33,6 +33,7 @@ local IDUI_Defaults = {
     IfXPbarOn = 1,
     KEY_YES = "E",
     KEY_NO = "R",
+    KEY_VOICE = "V", -- YENİ: diyalogdayken AI_VoiceOver satırını atlama tuşu
     IfCameraMode = 0,
     IfButtonShow = 1,
     IfXBOXButton = 0
@@ -325,6 +326,10 @@ local function CreateConfigPanel()
     kb2:SetPoint("TOPLEFT", kb1, "TOPRIGHT", 10, 0)
     kbLabel2:SetPoint("BOTTOM", kb2, "TOP", 0, 4)
 
+    local kb3, kbLabel3 = CreateKeybinding(mainPanel, "KEY_VOICE", "Skip Voice", IDUI_Defaults.KEY_VOICE)
+    kb3:SetPoint("TOPLEFT", kb2, "TOPRIGHT", 10, 0)
+    kbLabel3:SetPoint("BOTTOM", kb3, "TOP", 0, 4)
+
     do
         local leftColX = 40
         local rightColX = leftX + columnGap
@@ -399,6 +404,7 @@ local function CreateConfigPanel()
         SetVar("IfXPbarOn", IDUI_Defaults.IfXPbarOn)
         SetVar("KEY_YES", IDUI_Defaults.KEY_YES)
         SetVar("KEY_NO", IDUI_Defaults.KEY_NO)
+        SetVar("KEY_VOICE", IDUI_Defaults.KEY_VOICE)
         SetVar("IfCameraMode", IDUI_Defaults.IfCameraMode)
         SetVar("IfButtonShow", IDUI_Defaults.IfButtonShow)
         SetVar("IfXBOXButton", IDUI_Defaults.IfXBOXButton)
@@ -407,6 +413,7 @@ local function CreateConfigPanel()
         local cb2 = getglobal("IDUI_Check_IfXPbarOn"); if cb2 then if IDUI_Defaults.IfXPbarOn == 1 then cb2:SetChecked(1) else cb2:SetChecked(nil) end end
         local kb1 = getglobal("IDUI_Keybind_KEY_YES"); if kb1 then kb1.keyText:SetText(IDUI_Defaults.KEY_YES) end
         local kb2 = getglobal("IDUI_Keybind_KEY_NO"); if kb2 then kb2.keyText:SetText(IDUI_Defaults.KEY_NO) end
+        local kb3 = getglobal("IDUI_Keybind_KEY_VOICE"); if kb3 then kb3.keyText:SetText(IDUI_Defaults.KEY_VOICE) end
         local cbCam = getglobal("IDUI_Check_IfCameraMode"); if cbCam then if IDUI_Defaults.IfCameraMode == 1 then cbCam:SetChecked(1) else cbCam:SetChecked(nil) end end
         local cbShow = getglobal("IDUI_Check_IfButtonShow"); if cbShow then if IDUI_Defaults.IfButtonShow == 1 then cbShow:SetChecked(1) else cbShow:SetChecked(nil) end end
         local cbXbox = getglobal("IDUI_Check_IfXBOXButton"); if cbXbox then if IDUI_Defaults.IfXBOXButton == 1 then cbXbox:SetChecked(1) else cbXbox:SetChecked(nil) end end
@@ -439,6 +446,7 @@ local function CreateConfigPanel()
         local cbObj2 = getglobal("IDUI_Check_IfXPbarOn"); if cbObj2 then if ImmersiveUIDB.IfXPbarOn == 1 then cbObj2:SetChecked(1) else cbObj2:SetChecked(nil) end end
         local kbObj1 = getglobal("IDUI_Keybind_KEY_YES"); if kbObj1 then kbObj1.keyText:SetText(ImmersiveUIDB.KEY_YES or IDUI_Defaults.KEY_YES) end
         local kbObj2 = getglobal("IDUI_Keybind_KEY_NO"); if kbObj2 then kbObj2.keyText:SetText(ImmersiveUIDB.KEY_NO or IDUI_Defaults.KEY_NO) end
+        local kbObj3 = getglobal("IDUI_Keybind_KEY_VOICE"); if kbObj3 then kbObj3.keyText:SetText(ImmersiveUIDB.KEY_VOICE or IDUI_Defaults.KEY_VOICE) end
         local cbCam = getglobal("IDUI_Check_IfCameraMode"); if cbCam then if ImmersiveUIDB.IfCameraMode == 1 then cbCam:SetChecked(1) else cbCam:SetChecked(nil) end end
         local cbShow = getglobal("IDUI_Check_IfButtonShow"); if cbShow then if ImmersiveUIDB.IfButtonShow == 1 then cbShow:SetChecked(1) else cbShow:SetChecked(nil) end end
         local cbXbox = getglobal("IDUI_Check_IfXBOXButton"); if cbXbox then if ImmersiveUIDB.IfXBOXButton == 1 then cbXbox:SetChecked(1) else cbXbox:SetChecked(nil) end end

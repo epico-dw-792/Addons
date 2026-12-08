@@ -43,6 +43,8 @@ local original_CombatText_AddMessage = nil;
 
 function UnitXP_SP3_OnLoad()
     xpsp3Frame:RegisterEvent("ADDON_LOADED");
+    -- close the settings window with ESC like other panels
+    tinsert(UISpecialFrames, "xpsp3Frame");
 end
 
 local function UnitXP_SP3_flashTaskbarIcon()
@@ -157,13 +159,17 @@ function UnitXP_SP3_detoured_CombatText_AddMessage(message, scrollFunction, r, g
         -- Super WoW/API is also hooking CombatText_AddMessage to process the message doing a GUID to name conversion.
         -- However as UnitXP_SP3 would not call underlying function when using its own combat text facility, this conversion would be skipped.
         -- For now, we copy pasTA Super WoW/API conversion code.
-        if SUPERWOW_VERSION then
+        if SUPERWOW_VERSION and type(message) == "string" then
             message = gsub(message, "(%s%[)(0x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x)(%])", function(bracket1, hex, bracket2)
                 if UnitIsUnit(hex, "player") then
-                    return nil;
-                else
-                    return " [" .. UnitName(hex) .. "]";
+                    return "";
                 end
+                local name = UnitName(hex);
+                if name then
+                    return " [" .. name .. "]";
+                end
+                -- unit not known to the client (out of range): drop the GUID instead of erroring
+                return "";
             end);
         end
 
@@ -184,6 +190,19 @@ function UnitXP_SP3_detoured_CombatText_AddMessage(message, scrollFunction, r, g
             return original_CombatText_AddMessage(message, scrollFunction, r, g, b, displayType, isStaggered);
         end
     end
+end
+
+-- Puts the detour on top of the current CombatText_AddMessage (Blizzard's, or SuperAPI's hook).
+-- Blizzard_CombatText is load-on-demand, so CombatText_AddMessage can still be nil at login.
+local function UnitXP_SP3_hookCombatText()
+    if CombatText_AddMessage == nil then
+        return false;
+    end
+    if CombatText_AddMessage ~= UnitXP_SP3_detoured_CombatText_AddMessage then
+        original_CombatText_AddMessage = CombatText_AddMessage;
+        CombatText_AddMessage = UnitXP_SP3_detoured_CombatText_AddMessage;
+    end
+    return true;
 end
 
 local function UnitXP_SP3_combatTextSP3_debugText()
@@ -375,7 +394,8 @@ end
 
 local function UnitXP_SP3_setWeatherAlwaysClear(enable)
     local test, result;
-    if enable then
+    -- callers pass the strings "enable"/"disable" (both are true in Lua), so compare explicitly
+    if enable == "enable" or enable == true then
         test, result = pcall(UnitXP, "weatherAlwaysClear", "disableRain");
     else
         test, result = pcall(UnitXP, "weatherAlwaysClear", "enableRain");
@@ -726,7 +746,18 @@ function UnitXP_SP3_UI_OnClick(widget)
 
         if string.find(widget:GetName(), "_minimapButton") then
             UnitXP_SP3_Icon.hide = not widget:GetChecked();
-            libIcon:Refresh("UnitXP SP3 icon", UnitXP_SP3_Icon);
+            local iconButton = libIcon.GetMinimapButton and libIcon:GetMinimapButton("UnitXP SP3 icon");
+            if iconButton and iconButton:GetParent() ~= Minimap then
+                -- grabbed by a button collector (e.g. MinimapButtonFrame): only toggle visibility,
+                -- Refresh would anchor it back to the minimap and re-enable dragging
+                if UnitXP_SP3_Icon.hide then
+                    iconButton:Hide();
+                else
+                    iconButton:Show();
+                end
+            else
+                libIcon:Refresh("UnitXP SP3 icon", UnitXP_SP3_Icon);
+            end
         end
 
         if string.find(widget:GetName(), "_modernNameplate") then
@@ -948,13 +979,21 @@ function UnitXP_SP3_OnEvent(event)
         xpsp3Frame:UnregisterEvent("ADDON_LOADED");
         xpsp3Frame:RegisterEvent("PLAYER_LOGIN");
         return;
+    elseif event == "ADDON_LOADED" then
+        if arg1 == "Blizzard_CombatText" then
+            xpsp3Frame:UnregisterEvent("ADDON_LOADED");
+            UnitXP_SP3_hookCombatText();
+        end
+        return;
     elseif event == "PLAYER_LOGIN" then
         if pcall(UnitXP, "nop", "nop") == true then
             UnitXP_SP3_reloadConfig();
             xpsp3Frame:RegisterEvent("PLAYER_ENTERING_WORLD");
             xpsp3Frame:RegisterEvent("PLAYER_LEAVING_WORLD");
-            original_CombatText_AddMessage = CombatText_AddMessage;
-            CombatText_AddMessage = UnitXP_SP3_detoured_CombatText_AddMessage;
+            if not UnitXP_SP3_hookCombatText() then
+                -- floating combat text is off: hook it when Blizzard_CombatText gets loaded
+                xpsp3Frame:RegisterEvent("ADDON_LOADED");
+            end
 
             local message = "UnitXP Service Pack 3 is loaded.";
             local hasCOFFtimestamp, coffTimestamp = pcall(UnitXP, "version", "coffTimeDateStamp");

@@ -1,4 +1,4 @@
-﻿## Interface: 11200
+## Interface: 11200
 ## Title: NewLevelFrame
 ## Notes: New frame for level-up event.
 ## Notes-ruRU: Фрейм для события получения уровня.

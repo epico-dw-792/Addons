@@ -1,8 +1,11 @@
 -- ***DEBUGGING STUFF*** --
-ScriptErrors:SetWidth(600);
-ScriptErrors_Message:SetWidth(580);
-ScriptErrors:SetPoint("BOTTOM", "UIParent", "BOTTOM", 0, 100);
-ScriptErrors:SetPoint("TOP", "UIParent", "BOTTOM", 0, 220);
+-- Disabled in this setup: the author's debug lines resized and re-anchored Blizzard's
+-- Lua error dialog (ScriptErrors) for every addon, and if that frame is missing they
+-- abort this whole file (BM_Translation would never be defined).
+--ScriptErrors:SetWidth(600);
+--ScriptErrors_Message:SetWidth(580);
+--ScriptErrors:SetPoint("BOTTOM", "UIParent", "BOTTOM", 0, 100);
+--ScriptErrors:SetPoint("TOP", "UIParent", "BOTTOM", 0, 220);
 ---***BLIZZARD 1.6 BUG FIX*** ---
 if (ITEM_QUALITY6_TOOLTIP_COLOR == nil) then
 	ITEM_QUALITY6_TOOLTIP_COLOR = { r = 1.0, g = 0.5, b = 0 };
@@ -159,7 +162,7 @@ function BM_Translation_EN()
 				["undercity_instances"]		= {{["instance"] = BRL_NONE}},
 				["dun_morogh_instances"]		= {{["itype"] = "instance", ["instance"] = "Gnomeregan", ["low_level"] = 26, ["high_level"] = 35, ["faction"] = BRL_ALLIANCE}}, 
 				["elwynn_forest_instances"]	= {{["instance"] = BRL_NONE}},
-				["tirisfal_glades_instances"]	= {{["itype"] = "instance", ["instance"] = "Scarlet Monastary", ["low_level"] = 33, ["high_level"] = 44, ["faction"] = BRL_NONE}},
+				["tirisfal_glades_instances"]	= {{["itype"] = "instance", ["instance"] = "Scarlet Monastery", ["low_level"] = 33, ["high_level"] = 44, ["faction"] = BRL_NONE}},
 				["loch_modan_instances"]		= {{["instance"] = BRL_NONE}},
 				["westfall_instances"]			= {{["itype"] = "instance", ["instance"] = "The Deadmines", ["low_level"] = 16, ["high_level"] = 24, ["faction"] = BRL_ALLIANCE}},
 				["silverpine_instances"]		= {{["itype"] = "instance", ["instance"] = "Shadowfang Keep", ["low_level"] = 20, ["high_level"] = 28, ["faction"] = BRL_HORDE}},
@@ -170,7 +173,7 @@ function BM_Translation_EN()
 				["alterac_instances"]			= {{["itype"] = "battlegrounds", ["instance"] = "Alterac Valley", ["low_level"] = 51, ["high_level"] = 60, ["faction"] = BRL_NONE}},
 				["arathi_instances"]			= {{["itype"] = "battlegrounds", ["instance"] = "Arathi Basin", ["low_level"] = 20, ["high_level"] = 60, ["faction"] = BRL_NONE}},
 				["badlands_instances"]		= {{["itype"] = "instance", ["instance"] = "Uldaman", ["low_level"] = 38, ["high_level"] = 46, ["faction"] = BRL_NONE}},
-				["stranglethorn_instances"]	= {{["itype"] = "instance", ["instance"] = "Zul'Grub", ["low_level"] = 55, ["high_level"] = 60, ["faction"] = BRL_NONE}},
+				["stranglethorn_instances"]	= {{["itype"] = "instance", ["instance"] = "Zul'Gurub", ["low_level"] = 55, ["high_level"] = 60, ["faction"] = BRL_NONE}},
 				["swamp_sorrows_instances"]	= {{["itype"] = "instance", ["instance"] = "Sunken Temple of Atal'Hakkar", ["low_level"] = 50, ["high_level"] = 55, ["faction"] = BRL_NONE}},
 				["blasted_lands_instances"]	= {{["instance"] = BRL_NONE}},
 				["searing_gorge_instances"]	= {

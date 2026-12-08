@@ -47,6 +47,7 @@ local function WorldChat(inInstance)
 			-- DEFAULT_CHAT_FRAME:AddMessage("Joined world on chatframe "..ChatFrameWorld:GetName())
 			ChatFrameLeftWorld = nil
 		end
+		return true
 	end
 end
 
@@ -62,7 +63,11 @@ module.enable = function(self)
 			local inInstance, instanceType = IsInInstance() or 0, "NONE"
 			-- DEBUG:
 			-- DEFAULT_CHAT_FRAME:AddMessage("inInstance: "..inInstance..", instanceType: "..instanceType)
-			WorldChat(inInstance)
+			-- WORLD_MAP_UPDATE fires very often: only leave/join the channel
+			-- when the instance state changed (it re-joined on every update)
+			if inInstance ~= events.state and WorldChat(inInstance) then
+				events.state = inInstance
+			end
 			this:Hide()
         end
     end)

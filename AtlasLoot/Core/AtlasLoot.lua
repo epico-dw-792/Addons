@@ -57,8 +57,8 @@ AtlasLootItem_OnLeave()
 AtlasLootItem_OnClick()
 AtlasLoot_QueryLootPage()
 
-strsplit
-strtrim
+AtlasLoot_StrSplit (also global strsplit if none exists)
+AtlasLoot_StrTrim (also global strtrim if none exists)
 
 ]]
 
@@ -296,14 +296,18 @@ function AtlasLoot_OnVariablesLoaded()
 	if AtlasButton_LoadAtlas then
 		AtlasButton_LoadAtlas();
 	end
-	--Hook the necessary Atlas functions
-	Hooked_Atlas_Refresh = Atlas_Refresh;
-	Atlas_Refresh = AtlasLoot_Refresh;
-	Hooked_Atlas_OnShow = Atlas_OnShow;
-	Atlas_OnShow = AtlasLoot_Atlas_OnShow;
-	--Instead of hooking, replace the scrollbar driver function
-	Hooked_AtlasScrollBar_Update = AtlasScrollBar_Update;
-	AtlasScrollBar_Update = AtlasLoot_AtlasScrollBar_Update;
+	--Hook the necessary Atlas functions (only when Atlas is really loaded: otherwise
+	--Atlas_Refresh/Atlas_OnShow would become globals that error, and other addons
+	--that test "if Atlas_Refresh then" would think Atlas is there)
+	if ( Atlas_Refresh and AtlasFrame and not Hooked_Atlas_Refresh ) then
+		Hooked_Atlas_Refresh = Atlas_Refresh;
+		Atlas_Refresh = AtlasLoot_Refresh;
+		Hooked_Atlas_OnShow = Atlas_OnShow;
+		Atlas_OnShow = AtlasLoot_Atlas_OnShow;
+		--Instead of hooking, replace the scrollbar driver function
+		Hooked_AtlasScrollBar_Update = AtlasScrollBar_Update;
+		AtlasScrollBar_Update = AtlasLoot_AtlasScrollBar_Update;
+	end
 	--Disable options that don't have the supporting mods
 	if ( not LootLink_SetTooltip and (AtlasLootCharDB.LootlinkTT == true )) then
 		AtlasLootCharDB.LootlinkTT = false;
@@ -659,10 +663,16 @@ Called whenever the state of Atlas changes
 function AtlasLoot_Refresh()
 	--Reset which loot page is 'current'
 	AtlasLootItemsFrame.activeBoss = nil;
+	--A stale or out-of-range selection (e.g. set by another addon) would break everything below
+	if ( not ATLAS_DROPDOWNS[AtlasOptions.AtlasType] or not ATLAS_DROPDOWNS[AtlasOptions.AtlasType][AtlasOptions.AtlasZone] ) then
+		AtlasOptions.AtlasType = 1;
+		AtlasOptions.AtlasZone = 1;
+	end
 	--Get map selection info from Atlas
 	local zoneID = ATLAS_DROPDOWNS[AtlasOptions.AtlasType][AtlasOptions.AtlasZone];
 	local data = AtlasMaps;
 	local base = {};
+	local Atlastextbase;
 	--Get boss name information
 	for k,v in pairs(data[zoneID]) do
 		base[k] = v;
@@ -745,7 +755,8 @@ function AtlasLoot_Refresh()
 		local f;
 		if (not getglobal("AtlasBossLine"..i)) then
 			f = CreateFrame("Button", "AtlasBossLine"..i, AtlasFrame, "AtlasLootNewBossLineTemplate");
-			f:SetFrameStrata("MEDIUM");
+			--same strata as the Atlas window (another addon may have raised it, e.g. above the world map)
+			f:SetFrameStrata(AtlasFrame:GetFrameStrata() or "MEDIUM");
 			if i==1 then
 				f:SetPoint("TOPLEFT", "AtlasScrollBar", "TOPLEFT", 16, -3);
 			else
@@ -1090,6 +1101,10 @@ function AtlasLoot_ShowItemsFrame(dataID, dataSource, boss, pFrame)
 	local wlPage, wlPageMax = 1, 1;
 	local isItem, isEnchant, isSpell;
 	local spellName, spellIcon;
+	--formerly leaked as globals (generic names shared with other addons)
+	local _, itemRequiredLevel, quantityFrame, itemModified, spellID, dataSource_backup;
+	local pricetext1, pricetext2, pricetext3, pricetext4, pricetext5;
+	local priceicon1, priceicon2, priceicon3, priceicon4, priceicon5;
 	if dataID == "SearchResult" or dataID == "WishList" then
 		AtlasLoot_IsLootTableAvailable(dataID);
 	end
@@ -1373,7 +1388,7 @@ function AtlasLoot_ShowItemsFrame(dataID, dataSource, boss, pFrame)
 				end
 				--Set prices for items, up to 5 different currencies can be used in combination
 				if (dataID == "SearchResult" or dataID == "WishList") and dataSource[dataID][i][5] then
-					local wishDataID, wishDataSource = strsplit("|", dataSource[dataID][i][5])
+					local wishDataID, wishDataSource = AtlasLoot_StrSplit("|", dataSource[dataID][i][5])
 					if wishDataSource == "AtlasLootRepItems" then
 						if wishDataID and AtlasLoot_IsLootTableAvailable(wishDataID) then
 							for _, v in ipairs(AtlasLoot_Data[wishDataSource][wishDataID]) do
@@ -1973,7 +1988,7 @@ AtlasLoot_RefreshQuickLookButtons()
 Enables/disables the quicklook buttons depending on what is assigned
 ]]
 function AtlasLoot_RefreshQuickLookButtons()
-	i=1;
+	local i=1;
 	while i<5 do
 		if ((not AtlasLootCharDB["QuickLooks"][i]) or (not AtlasLootCharDB["QuickLooks"][i][1])) or (AtlasLootCharDB["QuickLooks"][i][1]==nil) then
 			getglobal("AtlasLootPanel_Preset"..i):Disable();
@@ -2149,37 +2164,49 @@ function AtlasLootMinimapButton_SetPosition(v)
 	AtlasLootMinimapButton_UpdatePosition();
 end
 
-function strsplit(delim, str, maxNb, onlyLast)
-	-- Eliminate bad cases...
-	if string.find(str, delim) == nil then
-		return { str }
+--[[
+AtlasLoot_StrSplit(delim, str, maxNb, onlyLast):
+AtlasLoot's own splitter (formerly the global "strsplit", which other addons could pick up).
+Returns all pieces like the usual strsplit; maxNb > 0 limits the number of pieces (the last
+piece keeps the rest of the string); onlyLast returns only the last piece.
+The old version returned a table instead of the string when str had no delimiter.
+]]
+function AtlasLoot_StrSplit(delim, str, maxNb, onlyLast)
+	if type(str) ~= "string" or type(delim) ~= "string" or delim == "" then
+		return str
 	end
 	if maxNb == nil or maxNb < 1 then
 		maxNb = 0
 	end
 	local result = {}
-	local pat = "(.-)" .. delim .. "()"
 	local nb = 0
-	local lastPos
-	for part, pos in string.gfind(str, pat) do
+	local pos = 1
+	while ( maxNb == 0 or nb < maxNb - 1 ) do
+		local s, e = string.find(str, delim, pos, true)
+		if not s then break end
 		nb = nb + 1
-		result[nb] = part
-		lastPos = pos
-		if nb == maxNb then break end
+		result[nb] = string.sub(str, pos, s - 1)
+		pos = e + 1
 	end
-	-- Handle the last field
-	if nb ~= maxNb then
-		result[nb+1] = string.sub(str, lastPos)
-	end
+	nb = nb + 1
+	result[nb] = string.sub(str, pos)
 	if onlyLast then
-		return result[nb+1]
-	else
-		return result[1], result[2]
+		return result[nb]
 	end
+	return unpack(result)
 end
 
-function strtrim(s)
+function AtlasLoot_StrTrim(s)
 	return (string.gsub(s, "^%s*(.-)%s*$", "%1"))
+end
+
+--Keep the old global names for anything that used them, but never overwrite a strsplit/strtrim
+--that already exists (client API or another addon): AtlasLoot itself uses the functions above.
+if not strsplit then
+	strsplit = AtlasLoot_StrSplit
+end
+if not strtrim then
+	strtrim = AtlasLoot_StrTrim
 end
 
 
@@ -3112,7 +3139,7 @@ AtlasLoot_DewDropDown_SubTables = {
 -- Called when a loot item is moused over
 --------------------------------------------------------------------------------
 function AtlasLootItem_OnEnter()
-	local isItem, isEnchant, isSpell;
+	local isItem, isEnchant, isSpell, spellID;
 	AtlasLootTooltip:ClearLines();
 	for i=1, 30, 1 do
 		if (getglobal("AtlasLootTooltipTextRight"..i) ~= nil) then
@@ -3301,8 +3328,8 @@ end
 function AtlasLoot_GenerateTooltip(tooltip)
     AtlasLootTooltip:SetOwner(this, "ANCHOR_RIGHT", -(this:GetWidth() / 2), 24);
 	AtlasLootTooltip:ClearLines();
-    curline=1;
-    increment=false;
+    local curline=1;
+    local increment=false;
     local i=1;
     for i,v in ipairs(tooltip) do
         if(increment==false) then
@@ -3417,10 +3444,10 @@ function AtlasLootItem_OnClick(arg1)
 			elseif AtlasLootItemsFrame.refresh[1] == "SearchResult" then
 				AtlasLoot_AddToWishlist(AtlasLoot:GetOriginalDataFromSearchResult(this.itemID));
 			else
-				AtlasLoot_AddToWishlist(this.itemID, strsplit("\\", getglobal("AtlasLootItem_"..this:GetID().."_Icon"):GetTexture(), 0, true), this.itemIDName, this.itemIDExtra, AtlasLootItemsFrame.refresh[1].."|"..AtlasLootItemsFrame.refresh[2]);
+				AtlasLoot_AddToWishlist(this.itemID, AtlasLoot_StrSplit("\\", getglobal("AtlasLootItem_"..this:GetID().."_Icon"):GetTexture(), 0, true), this.itemIDName, this.itemIDExtra, AtlasLootItemsFrame.refresh[1].."|"..AtlasLootItemsFrame.refresh[2]);
 			end
 		elseif((AtlasLootItemsFrame.refresh[1] == "SearchResult" or AtlasLootItemsFrame.refresh[1] == "WishList") and this.sourcePage) then
-			local dataID, dataSource = strsplit("|", this.sourcePage);
+			local dataID, dataSource = AtlasLoot_StrSplit("|", this.sourcePage);
 			if(dataID and dataSource and AtlasLoot_IsLootTableAvailable(dataID)) then
 				AtlasLoot_ShowItemsFrame(dataID, dataSource, AtlasLoot_TableNames[dataID][1], AtlasLootItemsFrame.refresh[4]);
 			end
@@ -3438,12 +3465,12 @@ function AtlasLootItem_OnClick(arg1)
 			elseif AtlasLootItemsFrame.refresh[1] == "SearchResult" then
 				AtlasLoot_AddToWishlist(AtlasLoot:GetOriginalDataFromSearchResult(this.itemID));
 			else
-				AtlasLoot_AddToWishlist(this.itemID, strsplit("\\", getglobal("AtlasLootItem_"..this:GetID().."_Icon"):GetTexture(), 0, true), this.itemIDName, this.itemIDExtra, AtlasLootItemsFrame.refresh[1].."|"..AtlasLootItemsFrame.refresh[2]);
+				AtlasLoot_AddToWishlist(this.itemID, AtlasLoot_StrSplit("\\", getglobal("AtlasLootItem_"..this:GetID().."_Icon"):GetTexture(), 0, true), this.itemIDName, this.itemIDExtra, AtlasLootItemsFrame.refresh[1].."|"..AtlasLootItemsFrame.refresh[2]);
 			end
 		elseif(IsControlKeyDown()) then
 			DressUpItemLink("item:"..this.dressingroomID..":0:0:0");
 		elseif((AtlasLootItemsFrame.refresh[1] == "SearchResult" or AtlasLootItemsFrame.refresh[1] == "WishList") and this.sourcePage) then
-			local dataID, dataSource = strsplit("|", this.sourcePage);
+			local dataID, dataSource = AtlasLoot_StrSplit("|", this.sourcePage);
 			if(dataID and dataSource and AtlasLoot_IsLootTableAvailable(dataID)) then
 				AtlasLoot_ShowItemsFrame(dataID, dataSource, AtlasLootItemsFrame.refresh[3], AtlasLootItemsFrame.refresh[4]);
 			end
@@ -3472,6 +3499,8 @@ function AtlasLootItem_OnClick(arg1)
 						ChatFrameEditBox:Insert(name);
 					end
 				else
+					--"channel" was never defined here (the link always went to /say)
+					local channel, chatnumber = ChatFrameEditBox.chatType;
 					if channel == "WHISPER" then
 						chatnumber = ChatFrameEditBox.tellTarget
 					elseif channel == "CHANNEL" then
@@ -3486,12 +3515,12 @@ function AtlasLootItem_OnClick(arg1)
 			elseif AtlasLootItemsFrame.refresh[1] == "SearchResult" then
 				AtlasLoot_AddToWishlist(AtlasLoot:GetOriginalDataFromSearchResult(this.itemID));
 			else
-				AtlasLoot_AddToWishlist(this.itemID, strsplit("\\", getglobal("AtlasLootItem_"..this:GetID().."_Icon"):GetTexture(), 0, true), this.itemIDName, this.itemIDExtra, AtlasLootItemsFrame.refresh[1].."|"..AtlasLootItemsFrame.refresh[2]);
+				AtlasLoot_AddToWishlist(this.itemID, AtlasLoot_StrSplit("\\", getglobal("AtlasLootItem_"..this:GetID().."_Icon"):GetTexture(), 0, true), this.itemIDName, this.itemIDExtra, AtlasLootItemsFrame.refresh[1].."|"..AtlasLootItemsFrame.refresh[2]);
 			end
 		elseif(IsControlKeyDown()) then
 			DressUpItemLink("item:"..this.dressingroomID..":0:0:0");
 		elseif((AtlasLootItemsFrame.refresh[1] == "SearchResult" or AtlasLootItemsFrame.refresh[1] == "WishList") and this.sourcePage) then
-			local dataID, dataSource = strsplit("|", this.sourcePage);
+			local dataID, dataSource = AtlasLoot_StrSplit("|", this.sourcePage);
 			if(dataID and dataSource and AtlasLoot_IsLootTableAvailable(dataID)) then
 				AtlasLoot_ShowItemsFrame(dataID, dataSource, AtlasLootItemsFrame.refresh[3], AtlasLootItemsFrame.refresh[4]);
 			end
@@ -3504,7 +3533,7 @@ AtlasLoot_QueryLootPage()
 Querys all valid items on the current loot page.
 ]]
 function AtlasLoot_QueryLootPage()
-	i=1;
+	local i, button, queryitem = 1;
 	while i<31 do
 		button = getglobal("AtlasLootItem_"..i);
 		queryitem = button.itemID;
@@ -3640,12 +3669,17 @@ end
 
 function AtlasLoot_GetChatLink(id)
 	local a, b, c = GetItemInfo(tonumber(id));
+	--item not in the client cache yet: a plain [name] / [item:id] instead of a Lua error
+	if not a or not b or not c then
+		return "["..(a or ("item:"..tostring(id))).."]"
+	end
 	local _, _, _, d = GetItemQualityColor(c);
 	local e = string.sub(d, 2)
 	return "\124"..e.."\124H"..b.."\124h["..a.."]\124h\124r"
 end
 
 function AtlasLoot_ItemTableSub(text, alttext)
+    local ClassSubPatterns
     if text == "Miscellaneous" then
         text = alttext
         ClassSubPatterns = {
@@ -3765,7 +3799,7 @@ function AtlasLoot_ItemTableSub(text, alttext)
             ["Librams"] = "=ds=#s16#",
         }
     end
-    for k, v in ClassSubPatterns do
+    for k, v in pairs(ClassSubPatterns) do
         text = gsub(text, k, v)
     end
     ClassSubPatterns = nil
@@ -3793,6 +3827,7 @@ function AtlasLoot_StringGen(msg)
 
 	AtlasLootNewItemResults = {}
 	for i, v in ipairs(ItemLinks) do
+		local _, itemID
 		if tonumber(v) == nil then
 			_,_,itemID = strfind(v,"item:(%d+):(%d+):(%d+):(%d+)")
 		else

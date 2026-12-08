@@ -18,7 +18,7 @@ local backdrop = {
 }
 
 -- basic unitstrings
-unitstrings = {
+local unitstrings = {
   ["pet"] = true, ["player"] = true, ["target"] = true, ["mouseover"] = true
 }
 

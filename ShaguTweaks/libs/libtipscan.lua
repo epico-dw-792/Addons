@@ -1,4 +1,6 @@
 local _G = ShaguTweaks.GetGlobalEnv()
+local rgbhex = ShaguTweaks.rgbhex
+local round = ShaguTweaks.round
 local libtipscan = {}
 local baseName = "ShaguTweaksTooltip"
 local methods = {

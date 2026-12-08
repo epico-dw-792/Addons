@@ -14,6 +14,18 @@ local function patchtable(base, diff)
   end
 end
 
+-- Patch tables of tables (e.g. meta) key by key instead of replacing
+-- whole sub tables (from pfQuest-vanillaplus 1.0.1)
+local function patchnestedtables(base, diff)
+  for k, v in pairs(diff) do
+    if type(v) == "table" and type(base[k] or false) == "table" then
+      patchtable(base[k], diff[k])
+    else
+      base[k] = v
+    end
+  end
+end
+
 -- Detect a typo from old clients and re-apply the typo to the zones table
 -- This is a workaround which is required until all clients are updated
 for id, name in pairs({GetMapZones(2)}) do
@@ -41,7 +53,7 @@ loc_update = pfDB["professions"][loc.."-vanillaplus"] or pfDB["professions"]["en
 if loc_update then patchtable(loc_core, loc_update) end
 
 if pfDB["minimap-vanillaplus"] then patchtable(pfDB["minimap"], pfDB["minimap-vanillaplus"]) end
-if pfDB["meta-vanillaplus"] then patchtable(pfDB["meta"], pfDB["meta-vanillaplus"]) end
+if pfDB["meta-vanillaplus"] then patchnestedtables(pfDB["meta"], pfDB["meta-vanillaplus"]) end
 
 -- Detect german client patch and switch some databases
 if VANILLAPLUS_DE_PATCH then
@@ -117,6 +129,8 @@ query:Hide()
 
 query:SetScript("OnEvent", function()
   if arg1 == "TWQUEST" then
+    -- remember that the server did answer
+    this.answered = true
     for _, qid in pairs({strsplit(" ", arg2)}) do
       complete(this.history, tonumber(qid))
     end
@@ -125,6 +139,7 @@ end)
 
 query:SetScript("OnShow", function()
   this.history = {}
+  this.answered = nil
   this.time = GetTime()
   this:RegisterEvent("CHAT_MSG_ADDON")
   SendChatMessage(".queststatus", "GUILD")
@@ -132,6 +147,15 @@ end)
 
 query:SetScript("OnHide", function()
   this:UnregisterEvent("CHAT_MSG_ADDON")
+
+  -- keep the current quest history when the server did not answer
+  -- (no ".queststatus" support or no reply in time); replacing it
+  -- with the empty result would wipe the whole quest history.
+  if not this.answered then
+    DEFAULT_CHAT_FRAME:AddMessage("|cff33ffccpf|cffffffffQuest|r: No answer from the server. Your quest history was not changed.")
+    this.history = nil
+    return
+  end
 
   local count = 0
   for qid in pairs(this.history) do count = count + 1 end
@@ -157,6 +181,9 @@ end
 local updatecheck = CreateFrame("Frame")
 updatecheck:RegisterEvent("PLAYER_ENTERING_WORLD")
 updatecheck:SetScript("OnEvent", function()
+  -- the quest count can't change during a session: only check once
+  this:UnregisterEvent("PLAYER_ENTERING_WORLD")
+
   if pfDB["quests"]["data-vanillaplus"] then
     -- count all known vanillaplus-wow quests
     local count = 0
@@ -350,6 +377,8 @@ local function AddItemDropNodes(id, item, meta, maps, quests, items, units, obje
     item_meta["QTYPE"] = "ITEM_START"
     item_meta["layer"] = 4
     item_meta["texture"] = pfQuestConfig.path.."\\img\\available"
+    -- don't inherit the tint of the last quest pfQuest processed in the shared meta table
+    item_meta["vertex"] = { 0, 0, 0 }
 
     local plevel = UnitLevel("player")
     if quests[id]["min"] and quests[id]["min"] > plevel then
@@ -390,6 +419,8 @@ end
 -- Item Drop System: Override SearchQuestID to show item-start quests for current quest givers
 local originalSearchQuestID = pfDatabase.SearchQuestID
 pfDatabase.SearchQuestID = function(self, id, meta, maps)
+  -- callers may omit meta; share one table with pfQuest so it is never nil below
+  meta = meta or {}
   maps = originalSearchQuestID(self, id, meta, maps)
 
   local quests = pfDB["quests"]["data"]
@@ -417,6 +448,12 @@ pfDatabase.SearchQuestID = function(self, id, meta, maps)
 end
 
 local function ItemDropQuestFilter(id, plevel, pclass, prace)
+  -- use pfQuest's own filter, so the quest giver options (low level,
+  -- level+3 and event quests) apply to item drop quest starters as well
+  if pfDatabase.QuestFilter then
+    return pfDatabase:QuestFilter(id, plevel, pclass, prace)
+  end
+
   local quests = pfDB["quests"]["data"]
 
   -- hide active quest

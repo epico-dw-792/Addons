@@ -9,6 +9,7 @@ local module = ShaguTweaks:register({
 })
 
 module.enable = function(self)
-  error = function() return end
-  seterrorhandler(error)
+  -- only silence the error handler; the global lua function "error"
+  -- must keep raising errors, other addons depend on it.
+  seterrorhandler(function() return end)
 end

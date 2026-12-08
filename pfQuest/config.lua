@@ -196,8 +196,10 @@ pfQuestConfig:SetScript("OnEvent", function()
       pfQuest_history = {}
     end
 
-    if pfBrowserIcon and pfQuest_config["minimapbutton"] == "0" then
-      pfBrowserIcon:Hide()
+    -- the minimap button is called pfQuestIcon since 7.0 (was pfBrowserIcon)
+    local icon = pfQuestIcon or pfBrowserIcon
+    if icon and pfQuest_config["minimapbutton"] == "0" then
+      icon:Hide()
     end
   end
 end)

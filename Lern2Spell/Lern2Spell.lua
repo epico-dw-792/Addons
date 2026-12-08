@@ -6,7 +6,7 @@
 local L = AceLibrary("AceLocale-2.2"):new("Lern2Spell")
 
 L:RegisterTranslations("enUS", function() return {
-	upgrade = "Upgrading button #%s to %s (Rank %s)",
+	upgrade = "Upgrading button #%s to %s (%s)", -- GetSpellName already returns "Rank N"
 } end)
 
 
@@ -37,20 +37,39 @@ end
 
 
 function Lern2Spell:SpecialEvents_LearnedSpell(spell, rank)
+	-- never touch the cursor while the player is holding something (an item, a spell
+	-- or an action being dragged): it would be dropped or swapped onto a bar
+	if CursorHasItem() or CursorHasSpell() then return end
+
+	local i = self:GetSpellIndex(spell, rank)
+	if not i then return end
+	-- all ranks of a spell share its icon: only buttons showing that icon need the
+	-- (comparatively expensive) tooltip scan, instead of all 120 action slots
+	local texture = GetSpellTexture(i, BOOKTYPE_SPELL)
+
 	for btn=1,120 do
-		local n, r = self:ActionIsSpell(btn)
-		if n and n == spell and ((r or "") ~= rank) then
-			local i = self:GetSpellIndex(spell, rank)
-			if not i then return end
+		local actionTexture = HasAction(btn) and GetActionTexture(btn)
+		if actionTexture and (not texture or actionTexture == texture) then
+			local n, r = self:ActionIsSpell(btn)
+			if n and n == spell and ((r or "") ~= rank) then
+				local n, r = GetSpellName(i,BOOKTYPE_SPELL)
+				self:Print(L.upgrade, btn, n, r or "??")
+				PickupSpell(i, BOOKTYPE_SPELL)
+				PlaceAction(btn)
 
-			local n, r = GetSpellName(i,BOOKTYPE_SPELL)
-			self:Print(L.upgrade, btn, n, r or "??")
-			PickupSpell(i, BOOKTYPE_SPELL)
-			PlaceAction(btn)
-
-			repeat
-				if CursorHasItem() or CursorHasSpell() then PickupSpell(1, BOOKTYPE_SPELL) end
-			until not CursorHasItem() and not CursorHasSpell()
+				-- PlaceAction leaves the replaced action on the cursor. ClearCursor drops it in
+				-- one call; the old "repeat PickupSpell(1) until empty" loop could spin forever
+				-- if anything but a spell ended up on the cursor.
+				if ClearCursor then
+					ClearCursor()
+				else
+					local tries = 0
+					while (CursorHasItem() or CursorHasSpell()) and tries < 4 do
+						PickupSpell(1, BOOKTYPE_SPELL)
+						tries = tries + 1
+					end
+				end
+			end
 		end
 	end
 end

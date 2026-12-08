@@ -1,4 +1,4 @@
-﻿-- Translated by acemage
+-- Translated by acemage
 -- Last Updated: 6/28/2007
 -- missing some BabbleBoss names.
 

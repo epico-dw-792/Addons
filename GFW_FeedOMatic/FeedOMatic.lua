@@ -73,6 +73,41 @@ FOM_Quantity = { };
 -- Remember how item IDs map to food names at runtime, but don't bloat long-term memory with it...
 FOM_FoodIDsToNames = {};
 
+-- File-local helpers (no new globals).
+-- The player's class never changes during a session: cache it instead of calling
+-- UnitClass() every frame (FOM_OnUpdate) and on every tooltip.
+local FOM_PlayerIsHunter;
+local function FOM_IsHunter()
+	if (FOM_PlayerIsHunter == nil) then
+		local _, playerClass = UnitClass("player");
+		if (playerClass) then
+			FOM_PlayerIsHunter = (playerClass == "HUNTER");
+		end
+	end
+	return FOM_PlayerIsHunter;
+end
+
+-- Fresh copy of the default settings (so "/fom reset" never hands out the
+-- FOM_Config_Default table itself, which later changes would then modify).
+local function FOM_CopyDefaults()
+	local copy = {};
+	for key, value in pairs(FOM_Config_Default) do
+		copy[key] = value;
+	end
+	return copy;
+end
+
+-- AvoidUsefulFood is the master switch used by FOM_NewFindFood; keep it in sync
+-- with the three options it summarizes (quest food, bonus food, cooking food).
+local function FOM_UpdateAvoidUseful()
+	local saveForCooking = (FOM_Config.SaveForCookingLevel and FOM_Config.SaveForCookingLevel >= 0 and FOM_Config.SaveForCookingLevel <= 3);
+	if (FOM_Config.AvoidQuestFood or FOM_Config.AvoidBonusFood or saveForCooking) then
+		FOM_Config.AvoidUsefulFood = true;
+	else
+		FOM_Config.AvoidUsefulFood = false;
+	end
+end
+
 function FOM_FeedButton_OnClick()
 	if (arg1 == "RightButton") then
 		if FOM_OptionsFrame:IsVisible() then
@@ -132,8 +167,7 @@ end
 
 function FOM_CheckSetup()
 
-	_, realClass = UnitClass("player");
-	if (realClass ~= "HUNTER") then return; end
+	if (not FOM_IsHunter()) then return; end
 
 	if (FOM_RealmPlayer == nil) then
 		FOM_RealmPlayer = GetCVar("realmName") .. "." .. UnitName("player");
@@ -165,7 +199,11 @@ function FOM_Tooltip(frame, name, link, source)
 		if (not FOM_IsInDiet(itemID)) then
 			return false;
 		end
-		
+		-- pet name not known yet (e.g. just after login/summon): nothing to show
+		if (FOM_LastPetName == nil or FOM_RealmPlayer == nil or FOM_FoodQuality == nil or FOM_FoodQuality[FOM_RealmPlayer] == nil or FOM_FoodQuality[FOM_RealmPlayer][FOM_LastPetName] == nil) then
+			return false;
+		end
+
 		local color;
 		local absoluteQuality = FOM_FoodQuality[FOM_RealmPlayer][FOM_LastPetName][itemID];
 		if (absoluteQuality == nil) then
@@ -206,9 +244,8 @@ function FOM_OnEvent(event, arg1)
 
 	-- Save Variables
 	if ( event == "VARIABLES_LOADED" ) then
-				
-		_, realClass = UnitClass("player");
-		if (realClass == "HUNTER") then
+
+		if (FOM_IsHunter()) then
 			-- monitor status for whether we're able to feed
 			this:RegisterEvent("PET_ATTACK_START");
 			this:RegisterEvent("PET_ATTACK_STOP");
@@ -247,10 +284,21 @@ function FOM_OnEvent(event, arg1)
 				-- we've redefined the Level option and this setting is no loger available
 				FOM_Config.Level = "content";
 			end
-			
+			-- settings saved by older versions may lack these; they are compared as numbers
+			if (type(FOM_Config.KeepOpenSlots) ~= "number") then
+				FOM_Config.KeepOpenSlots = FOM_Config_Default.KeepOpenSlots;
+			end
+			if (type(FOM_Config.SaveForCookingLevel) ~= "number") then
+				FOM_Config.SaveForCookingLevel = FOM_Config_Default.SaveForCookingLevel;
+			end
+			FOM_UpdateAvoidUseful();
+
 			if (FOM_Config.Tooltip) then
 				GFWTooltip_AddCallback("GFW_FeedOMatic", FOM_Tooltip);
 			end
+		else
+			-- not a Hunter: nothing for the per-frame handler to do on this character
+			this:SetScript("OnUpdate", nil);
 		end
 		return;
 
@@ -270,13 +318,15 @@ function FOM_OnEvent(event, arg1)
 		if (FOM_FEEDPET_LOG_FIRSTPERSON == nil) then
 			FOM_FEEDPET_LOG_FIRSTPERSON = GFWUtils.FormatToPattern(FEEDPET_LOG_FIRSTPERSON);
 		end
-		_, _, foodName = string.find(arg1, FOM_FEEDPET_LOG_FIRSTPERSON);
+		local _, _, foodName = string.find(arg1, FOM_FEEDPET_LOG_FIRSTPERSON);
 		if (foodName and foodName ~= "") then
 			local foodID = GFWTable.KeyOf(FOM_FoodIDsToNames, foodName);
 			if (foodID == nil) then
 				local bag, slot = FOM_FindSpecificFood(foodName);
-				local foodLink = GetContainerItemLink(bag, slot);
-				foodID = FOM_IDFromLink(foodLink);
+				if (bag) then -- the last one of a stack is already gone when this message arrives
+					local foodLink = GetContainerItemLink(bag, slot);
+					foodID = FOM_IDFromLink(foodLink);
+				end
 			end
 			if (foodID) then
 				FOM_LastFood = GFWUtils.ItemLink(foodID);
@@ -298,16 +348,17 @@ function FOM_OnEvent(event, arg1)
 				GFWUtils.PrintOnce(GFWUtils.Red("Feed-O-Matic Error: ").. "Can't find parse pattern for pet happiness.");
 				return;
 			end	
-			_, _, name, amount, powerType = string.find(arg1, FOM_POWERGAIN_OTHER);
+			local _, _, name, amount, powerType = string.find(arg1, FOM_POWERGAIN_OTHER);
 			local happiness;
 			if (name == UnitName("pet") and powerType == HAPPINESS_POINTS) then
 				happiness = tonumber(amount);
 			else
 				return;
 			end
-						
-			if (FOM_LastFood and happiness > 0) then
+
+			if (FOM_LastFood and happiness and happiness > 0) then
 				FOM_CheckSetup();
+				if (FOM_LastPetName == nil or FOM_FoodQuality[FOM_RealmPlayer] == nil or FOM_FoodQuality[FOM_RealmPlayer][FOM_LastPetName] == nil) then return; end
 				local itemID = FOM_IDFromLink(FOM_LastFood);
 				local knownQuality = FOM_FoodQuality[FOM_RealmPlayer][FOM_LastPetName][itemID];
 				local quality = happiness * UnitLevel("pet");
@@ -319,11 +370,11 @@ function FOM_OnEvent(event, arg1)
 	
 	elseif ( event == "UI_ERROR_MESSAGE" ) then
 
-		if (arg1 and string.find(arg1, SPELL_FAILED_FOOD_LOWLEVEL)) then
-			
+		if (arg1 and SPELL_FAILED_FOOD_LOWLEVEL and string.find(arg1, SPELL_FAILED_FOOD_LOWLEVEL, 1, true)) then
+
 			FOM_CheckSetup();
 
-			if not (FOM_LastFood == nil) then
+			if not (FOM_LastFood == nil or FOM_LastPetName == nil) then
 				local itemID = FOM_IDFromLink(FOM_LastFood);
 				FOM_FoodQuality[FOM_RealmPlayer][FOM_LastPetName][itemID] = -1;
 				FOM_LastFood = nil;
@@ -335,11 +386,11 @@ function FOM_OnEvent(event, arg1)
 				return;
 			end
 		
-		elseif (arg1 and string.find(arg1, SPELL_FAILED_WRONG_PET_FOOD)) then
-			
+		elseif (arg1 and SPELL_FAILED_WRONG_PET_FOOD and string.find(arg1, SPELL_FAILED_WRONG_PET_FOOD, 1, true)) then
+
 			FOM_CheckSetup();
 
-			if (FOM_LastFood) then
+			if (FOM_LastFood and FOM_LastPetName) then
 
 				if ( FOM_Config.Alert == "chat") then
 					GFWUtils.Print(string.format(FOM_FEEDING_EAT_ANOTHER, UnitName("pet")));
@@ -382,19 +433,25 @@ function FOM_OnEvent(event, arg1)
 					-- This is done to prevent the game from freezing under certain conditions.
 					FOM_TradeSkillLock.Locked = true;
 
+					-- Recipe colors drop as Cooking skill rises: an entry is rebuilt from the
+					-- current colors the first time it is seen in this scan (instead of
+					-- keeping the highest color ever seen), then the best recipe wins.
+					local seenThisScan = {};
 					for i=1, GetNumTradeSkills() do
 						local itemName, type, _, _ = GetTradeSkillInfo(i);
-						if (type ~= "header") then
+						local difficulty = FOM_DifficultyToNum(type);
+						if (type ~= "header" and difficulty) then
 							for j=1, GetTradeSkillNumReagents(i) do
 								local reagentLink = GetTradeSkillReagentItemLink(i, j);
 								local itemID = FOM_IDFromLink(reagentLink);
-								
+
 								if (itemID and FOM_IsKnownFood(itemID)) then
-									if (FOM_Cooking[FOM_RealmPlayer][itemID] == nil) then
-										FOM_Cooking[FOM_RealmPlayer][itemID] = FOM_DifficultyToNum(type);
+									if (FOM_Cooking[FOM_RealmPlayer][itemID] == nil or not seenThisScan[itemID]) then
+										FOM_Cooking[FOM_RealmPlayer][itemID] = difficulty;
 									else
-										FOM_Cooking[FOM_RealmPlayer][itemID] = max(FOM_Cooking[FOM_RealmPlayer][itemID], FOM_DifficultyToNum(type));
+										FOM_Cooking[FOM_RealmPlayer][itemID] = math.max(FOM_Cooking[FOM_RealmPlayer][itemID], difficulty);
 									end
+									seenThisScan[itemID] = true;
 								end
 							end
 						end
@@ -438,6 +495,7 @@ end
 -- Update our list of quest objectives so we can avoid consuming food we want to accumulate for a quest.
 function FOM_ScanQuests()
 	FOM_QuestFood = nil;
+	if (FOM_RealmPlayer == nil) then return; end
 	for questNum=1, GetNumQuestLogEntries() do
 		local QText, level, questTag, isHeader, isCollapsed, isComplete  = GetQuestLogTitle(questNum);
 		if (not isHeader) then
@@ -445,7 +503,10 @@ function FOM_ScanQuests()
 				local text, type, finished = GetQuestLogLeaderBoard(objectiveNum, questNum);
 				if (text ~= nil and strlen(text) > 0) then
 					local _, _, objectiveName, numCurrent, numRequired = string.find(text, "(.*): (%d+)/(%d+)");
-					if (FOM_IsKnownFood(objectiveName)) then
+					-- The food lists hold item IDs while objectives only give names, so
+					-- FOM_IsKnownFood(name) never matched: remember every item objective by
+					-- name; FOM_IsUsefulFood only asks about foods that are in the pet's diet.
+					if (objectiveName and objectiveName ~= "" and tonumber(numRequired) and (type == "item" or FOM_IsKnownFood(objectiveName))) then
 						if (FOM_QuestFood == nil) then
 							FOM_QuestFood = { };
 						end
@@ -473,16 +534,15 @@ function FOM_DifficultyToNum(level)
 	elseif (level == "easy" or level == "green") then
 		return 1;
 	elseif (level == "trivial" or level == "gray" or level == "grey") then
-		return 1;
+		return 0; -- was 1 (same as green): "saveforcook gray" / "all foods" is level 0 in the options window
 	else -- bad input
 		return nil;
 	end
 end
 
 function FOM_OnUpdate(elapsed)
-	
-	_, realClass = UnitClass("player");
-	if (realClass ~= "HUNTER") then return; end
+
+	if (not FOM_IsHunter()) then return; end
 
 	-- If it's been more than a second since our last tradeskill update,
 	-- we can allow the event to process again.
@@ -604,13 +664,14 @@ function FOM_ChatCommandHandler(msg)
 	end
 	
 	-- Check for Pet (we don't really need one for most of our chat commands, but we conveniently use its name.)
+	local petName, level, newNum, diets;
 	if ( UnitExists("pet") ) then
 		petName = UnitName("pet");
 		if (GetLocale() ~= "enUS") then
 			if (FOM_LocaleInfo == nil) then
 				FOM_LocaleInfo = {};
 			end
-			FOM_LocaleInfo[UnitCreatureFamily("pet")] = {GetPetFoodTypes()};
+			if (UnitCreatureFamily("pet")) then FOM_LocaleInfo[UnitCreatureFamily("pet")] = {GetPetFoodTypes()}; end
 		end
 	else
 		petName = "Your pet";
@@ -720,7 +781,7 @@ function FOM_ChatCommandHandler(msg)
 
 	-- Reset Variables
 	if ( msg == "reset" ) then
-		FOM_Config = FOM_Config_Default;
+		FOM_Config = FOM_CopyDefaults();
 		FOM_Cooking = nil;
 		FOM_FoodQuality = nil;
 		FOM_AddedFoods = nil;
@@ -781,7 +842,7 @@ function FOM_ChatCommandHandler(msg)
 			FOM_CheckHappiness();
 		else
 			GFWUtils.Print("Feed-O-Matic will "..GFWUtils.Hilite("not").." help remind you when to feed your pet.");
-			FOM_Status.ShouldFeed = nil;
+			FOM_State.ShouldFeed = nil;
 		end
 		return;
 	end
@@ -797,10 +858,8 @@ function FOM_ChatCommandHandler(msg)
 				GFWUtils.Print("Feed-O-Matic will avoid foods used in "..GFWUtils.Hilite(level).." or higher Cooking recipes. You'll need to open your Cooking window for Feed-O-Matic to cache information about what recipes you know.");
 				return;
 			elseif (level == "off") then
-				FOM_Config.SaveForCookingLevel = 4; 
-				if (not FOM_Config.AvoidQuestFood and not FOM_Config.Avoid9) then
-					FOM_Config.AvoidUsefulFood = false;
-				end
+				FOM_Config.SaveForCookingLevel = 4;
+				FOM_UpdateAvoidUseful();
 				GFWUtils.Print("Feed-O-Matic will choose foods without regard to whether they're used in Cooking.");
 				return;
 			end
@@ -817,10 +876,8 @@ function FOM_ChatCommandHandler(msg)
 			FOM_ScanQuests();
 			GFWUtils.Print("Feed-O-Matic will avoid foods you need to collect for quests.");
 		elseif (option == "off") then
-			FOM_Config.AvoidQuestFood = true;
-			if not (FOM_Config.SaveForCookingLevel >= 0 and FOM_Config.SaveForCookingLevel <= 3 and not FOM_Config.AvoidBonusFood) then
-				FOM_Config.AvoidUsefulFood = false;
-			end
+			FOM_Config.AvoidQuestFood = false; -- was "true": "savequest off" never turned the option off
+			FOM_UpdateAvoidUseful();
 			GFWUtils.Print("Feed-O-Matic will choose foods without regard to whether they're needed for quests.");
 		else
 			GFWUtils.Print("Usage: "..GFWUtils.Hilite("/feedomatic savequest on").." | "..GFWUtils.Hilite("off"));
@@ -835,10 +892,8 @@ function FOM_ChatCommandHandler(msg)
 			FOM_Config.AvoidUsefulFood = true;
 			GFWUtils.Print("Feed-O-Matic will avoid foods that have an additional bonus effect when eaten by a player.");
 		elseif (option == "off") then
-			FOM_Config.AvoidBonusFood = true;
-			if not (FOM_Config.SaveForCookingLevel >= 0 and FOM_Config.SaveForCookingLevel <= 3 and not FOM_Config.AvoidQuestFood) then
-				FOM_Config.AvoidUsefulFood = false;
-			end
+			FOM_Config.AvoidBonusFood = false; -- was "true": "savebonus off" never turned the option off
+			FOM_UpdateAvoidUseful();
 			GFWUtils.Print("Feed-O-Matic will choose foods without regard to whether they have bonus effects.");
 		else
 			GFWUtils.Print("Usage: "..GFWUtils.Hilite("/feedomatic savebonus on").." | "..GFWUtils.Hilite("off"));
@@ -1251,7 +1306,7 @@ function FOM_Feed(aFood)
 		if (FOM_LocaleInfo == nil) then
 			FOM_LocaleInfo = {};
 		end
-		FOM_LocaleInfo[UnitCreatureFamily("pet")] = {GetPetFoodTypes()};
+		if (UnitCreatureFamily("pet")) then FOM_LocaleInfo[UnitCreatureFamily("pet")] = {GetPetFoodTypes()}; end
 	end
 	
 	-- Look for Food
@@ -1337,7 +1392,7 @@ function FOM_FindSpecificFood(foodName)
 			local bagSize = GetContainerNumSlots(bagNum);
 			for itemNum = 1, bagSize do
 		
-				itemName = FOM_GetItemName(bagNum, itemNum);
+				local itemName = FOM_GetItemName(bagNum, itemNum);
 				if ( itemName == foodName ) then
 					return bagNum, itemNum;
 				end
@@ -1354,6 +1409,8 @@ function FOM_IsTemporaryFood(itemLink)
 	if (link == nil or link == "") then 
 		return false; 
 	end
+	-- a hidden scanning tooltip loses its owner and then stays empty: re-own it before each scan
+	FOMTooltip:SetOwner(UIParent, "ANCHOR_NONE");
 	FOMTooltip:ClearLines();
 	FOMTooltip:SetHyperlink(link);
 	if (FOMTooltipTextLeft2:GetText() == ITEM_CONJURED) then
@@ -1367,6 +1424,13 @@ end
 function FOM_FlatFoodList()
 	local foodList = {};
 	FOM_Quantity = { };
+	if (FOM_RealmPlayer == nil or FOM_LastPetName == nil or FOM_FoodQuality == nil or FOM_FoodQuality[FOM_RealmPlayer] == nil or FOM_FoodQuality[FOM_RealmPlayer][FOM_LastPetName] == nil) then
+		return foodList;
+	end
+	-- read the quest log once per search (it used to be re-read for every food stack)
+	if (FOM_Config.AvoidQuestFood) then
+		FOM_ScanQuests();
+	end
 	for bagNum = 0, 4 do
 		if (not FOM_BagIsQuiver(bagNum) ) then
 		-- skip bags that can't contain food
@@ -1382,7 +1446,7 @@ function FOM_FlatFoodList()
 						local name = FOM_NameFromLink(itemLink);
 						FOM_FoodIDsToNames[itemID] = name;
 						local isUseful = FOM_IsUsefulFood(itemID, itemCount);
-						foodQuality = (FOM_FoodQuality[FOM_RealmPlayer][FOM_LastPetName][itemID] or MAX_QUALITY);
+						local foodQuality = (FOM_FoodQuality[FOM_RealmPlayer][FOM_LastPetName][itemID] or MAX_QUALITY);
 						if (foodQuality > 0) then
 							table.insert(foodList, {bag=bagNum, slot=itemNum, link=itemLink, count=itemCount, quality=foodQuality, useful=isUseful, temp=FOM_IsTemporaryFood(itemLink)});
 						end
@@ -1449,6 +1513,7 @@ function FOM_SortQualityAscending(a, b)
 end
 
 function FOM_SortUseful(a, b)
+	local aUseful, bUseful;
 	if (a.useful) then
 		aUseful = 1;
 	else
@@ -1475,7 +1540,7 @@ function FOM_IsUsefulFood(itemID, quantity)
 		end
 	end
 	if (FOM_Config.AvoidQuestFood) then
-		FOM_ScanQuests();
+		-- FOM_FlatFoodList has just refreshed FOM_QuestFood
 		if (FOM_QuestFood ~= nil and FOM_QuestFood[FOM_RealmPlayer] ~= nil and FOM_QuestFood[FOM_RealmPlayer][foodName]) then
 			if (FOM_Quantity[foodName] == nil) then
 				FOM_Quantity[foodName] = quantity;
@@ -1562,28 +1627,34 @@ function FOM_GetItemName(bag, slot)
 	end
 end
 
-function FOM_PetRename(newName)
+function FOM_PetRename(newName, a2, a3, a4, a5, a6)
 
 	FOM_CheckSetup();
 
 	-- move our saved food quality data to be indexed under the new name
-	FOM_FoodQuality[FOM_RealmPlayer][newName] = FOM_FoodQuality[FOM_RealmPlayer][FOM_LastPetName];
-	FOM_FoodQuality[FOM_RealmPlayer][FOM_LastPetName] = nil;
+	if (newName and FOM_LastPetName and FOM_FoodQuality and FOM_RealmPlayer and FOM_FoodQuality[FOM_RealmPlayer]) then
+		FOM_FoodQuality[FOM_RealmPlayer][newName] = FOM_FoodQuality[FOM_RealmPlayer][FOM_LastPetName];
+		FOM_FoodQuality[FOM_RealmPlayer][FOM_LastPetName] = nil;
+	end
 
-	FOM_Original_PetRename(newName);
-	
+	-- chained hook: pass every argument on and return the original's results
+	return FOM_Original_PetRename(newName, a2, a3, a4, a5, a6);
+
 end
 
-function FOM_PetAbandon()
-	
+function FOM_PetAbandon(a1, a2, a3, a4)
+
 	FOM_CheckSetup();
 
-	FOM_Original_PetAbandon();  --Monteo swap
+	local r1, r2, r3, r4 = FOM_Original_PetAbandon(a1, a2, a3, a4);  --Monteo swap
 	-- delete saved food-quality data for this pet so we don't bloat SavedVariables
-	FOM_FoodQuality[FOM_RealmPlayer][FOM_LastPetName] = nil;
+	if (FOM_LastPetName and FOM_FoodQuality and FOM_RealmPlayer and FOM_FoodQuality[FOM_RealmPlayer]) then
+		FOM_FoodQuality[FOM_RealmPlayer][FOM_LastPetName] = nil;
+	end
 
 	--FOM_Original_PetAbandon();
-	
+	return r1, r2, r3, r4;
+
 end
 
 -- The icon for the cooking spell is unique and the same in all languages; use that to determine the localized name.
@@ -1715,6 +1786,11 @@ function FOM_OptionsClick()
 		FOM_Config.Level = nil;
 	else
 		FOM_Config[option] = this:GetChecked();
+	end
+	-- options window changes did not update the AvoidUsefulFood master switch
+	FOM_UpdateAvoidUseful();
+	if (option == "Tooltip" and FOM_Config.Tooltip and GFWTooltip_AddCallback) then
+		GFWTooltip_AddCallback("GFW_FeedOMatic", FOM_Tooltip);
 	end
 	FOM_OptionsShow();
 end

@@ -10,6 +10,10 @@ local module = ShaguTweaks:register({
 })
 
 module.enable = function(self)
+    -- WIIIUI (loaded after ShaguTweaks) turns the player health and mana bars
+    -- into its own HUD bars; fading them out would fight with it, so skip.
+    if IsAddOnLoaded("WIIIUI") then return end
+
     local frames = { PlayerFrame, PlayerFrameHealthBar, PlayerFrameManaBar, PetFrame }
     local isCasting
 
@@ -81,12 +85,12 @@ module.enable = function(self)
         frame:SetScript("OnEnter", function()
             ShowFrames()
             CheckResting()
-            enter()
+            if enter then enter() end
         end)
 
         local leave = frame:GetScript("OnLeave")
         frame:SetScript("OnLeave", function()
-            leave()
+            if leave then leave() end
             CheckConditions()
         end)
     end

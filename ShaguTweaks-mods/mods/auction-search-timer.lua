@@ -16,6 +16,7 @@ module.enable = function(self)
     local timerremaining
     local buttontext
     local buttonscript
+    local RemainingTimer -- local (was an accidental global)
 
     local function formattime(t)
         if t then

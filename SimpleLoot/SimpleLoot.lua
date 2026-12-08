@@ -74,6 +74,33 @@ LootFrame.Show = function(self)
     end
 end
 
+-- Otomatik loot'tan sonra alınamayan bir şey kalırsa (envanter doldu, BoP onayı, eşsiz eşya...)
+-- loot penceresini görünür yap; eskiden görünmez (alpha 0) ama açık kalıyordu.
+local function LootSlotHasSomething(i)
+    if LootSlotIsItem then
+        return LootSlotIsItem(i) or (LootSlotIsCoin and LootSlotIsCoin(i))
+    end
+    local texture = GetLootSlotInfo(i)
+    return texture ~= nil
+end
+
+local revealFrame = CreateFrame("Frame")
+revealFrame:Hide()
+revealFrame:SetScript("OnUpdate", function()
+    this.timer = (this.timer or 0) - (arg1 or 0)
+    if this.timer > 0 then return end
+    this:Hide()
+    if LootFrame:IsShown() and LootFrame:GetAlpha() < 1 then
+        for i = 1, GetNumLootItems() do
+            if LootSlotHasSomething(i) then
+                LootFrame:SetAlpha(1)
+                LootFrame:EnableMouse(true)
+                return
+            end
+        end
+    end
+end)
+
 -- ============================================================
 -- HİBRİT İKON BULUCU
 -- ============================================================
@@ -91,7 +118,7 @@ local function ScanBagsForPending()
                 for slot = 1, numSlots do
                     local link = GetContainerItemLink(bag, slot)
                     if link then
-                        local linkName = string.match(link, "%[(.-)%]")
+                        local _, _, linkName = string.find(link, "%[(.-)%]")
                         if linkName and string.lower(linkName) == string.lower(itemName) then
                             local tex
                             local _, _, _, _, _, _, _, _, t1 = GetItemInfo(link)
@@ -169,6 +196,7 @@ local function LootFrame_OnUpdate()
             f.animAlpha   = 1
             f.animOffsetX = 0
             f:SetAlpha(1)
+            f.curAlpha, f.curX, f.curY = nil, nil, nil
             RemovePendingForFrame(f)
             RearrangeFrames()
             return
@@ -182,11 +210,19 @@ local function LootFrame_OnUpdate()
         end
     end
 
-    f:SetAlpha(f.animAlpha or 1)
-    f:ClearAllPoints()
-    f:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT",
-        (f.targetX or 0) + (f.animOffsetX or 0),
-        f.targetY or 0)
+    -- Sadece değişince uygula (bekleme süresinde her karede SetPoint/SetAlpha yapılmasın)
+    local alpha = f.animAlpha or 1
+    if alpha ~= f.curAlpha then
+        f.curAlpha = alpha
+        f:SetAlpha(alpha)
+    end
+    local x = (f.targetX or 0) + (f.animOffsetX or 0)
+    local y = f.targetY or 0
+    if x ~= f.curX or y ~= f.curY then
+        f.curX, f.curY = x, y
+        f:ClearAllPoints()
+        f:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", x, y)
+    end
 end
 
 local function CreateLootFrame()
@@ -253,12 +289,13 @@ local function StartLootMessage(msgText, texturePath, itemName)
     f.animAlpha   = 0
     f.animOffsetX = ANIM_OFFSET
     f:SetAlpha(0)
+    f.curAlpha = 0
     f:Show()
     RearrangeFrames()
+    f.curX = (f.targetX or 0) + ANIM_OFFSET
+    f.curY = f.targetY or 0
     f:ClearAllPoints()
-    f:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT",
-        (f.targetX or 0) + ANIM_OFFSET,
-        f.targetY or 0)
+    f:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", f.curX, f.curY)
     return true
 end
 
@@ -291,13 +328,40 @@ end)
 -- LOOT MESAJI PARSE
 -- ============================================================
 
+-- Lua 5.0 / WoW 1.12: string.match yok (eskiden AI_VoiceOver'ın shim'ine bağlıydı), string.find yakalamaları kullanılır.
+-- Çoklu loot mesajı: "You receive loot: |c..|Hitem:..|h[Ad]|h|rx5."  ("]" ile "x5" arasında "|h|r" var)
 local function ParseLootCount(msg)
-    local name, count = string.match(msg, "%[(.-)%]x(%d+)")
+    local _, _, name, count = string.find(msg, "%[(.-)%]|h|rx(%d+)")
+    if not name then
+        _, _, name, count = string.find(msg, "%[(.-)%]x(%d+)")
+    end
     if name then
         return name, tonumber(count) or 1
     end
-    name = string.match(msg, "%[(.-)%]")
+    _, _, name = string.find(msg, "%[(.-)%]")
     return name, 1
+end
+
+-- Sadece oyuncunun KENDİ loot mesajları (grupta başkalarının loot'u ve zar mesajları gösterilmez).
+-- 1.12 GlobalStrings: LOOT_ITEM_SELF "You receive loot: %s.", LOOT_ITEM_PUSHED_SELF "You receive item: %s.",
+-- LOOT_ITEM_CREATED_SELF "You create: %s." (+ _MULTIPLE sürümleri aynı önekle başlar)
+local selfLootPrefixes = {}
+for _, fmt in ipairs({ LOOT_ITEM_SELF or "You receive loot: %s.",
+                       LOOT_ITEM_PUSHED_SELF or "You receive item: %s.",
+                       LOOT_ITEM_CREATED_SELF or "You create: %s." }) do
+    local pos = string.find(fmt, "%s", 1, true)
+    if pos and pos > 1 then
+        table.insert(selfLootPrefixes, string.sub(fmt, 1, pos - 1))
+    end
+end
+
+local function IsSelfLootMessage(msg)
+    for _, prefix in ipairs(selfLootPrefixes) do
+        if string.find(msg, prefix, 1, true) == 1 then
+            return true
+        end
+    end
+    return false
 end
 
 local function FormatLootText(name, count)
@@ -357,6 +421,10 @@ eventFrame:SetScript("OnEvent", function()
                 LootSlot(i)
             end
 
+            -- 1 sn sonra hâlâ alınamayan bir şey varsa pencereyi göster
+            revealFrame.timer = 1.0
+            revealFrame:Show()
+
             -- 3) Okunan item verilerinden mesajları kuyruğa ekle
             for _, data in ipairs(lootData) do
                 ShowLootMessage(
@@ -373,7 +441,8 @@ eventFrame:SetScript("OnEvent", function()
     if not msg then return end
 
     if event == "CHAT_MSG_LOOT" then
-        local itemName = string.match(msg, "%[(.-)%]")
+        if not IsSelfLootMessage(msg) then return end
+        local _, _, itemName = string.find(msg, "%[(.-)%]")
         if not itemName then return end
 
         -- Auto-loot sırasında zaten gösterdiysek tekrar gösterme
@@ -388,12 +457,12 @@ eventFrame:SetScript("OnEvent", function()
         local name, count = ParseLootCount(msg)
         if not name then return end
 
+        -- 1.12 GetItemInfo tam linki ya da isim kabul etmez; itemID ile sor (yoksa ikon çanta taramasından gelir)
         local itemTexture
-        local itemLink = string.match(msg, "|c%x+|H.-|h.-|h|r")
-        if itemLink then
-            _, _, _, _, _, _, _, _, itemTexture = GetItemInfo(itemLink)
-        else
-            _, _, _, _, _, _, _, _, itemTexture = GetItemInfo(name)
+        local _, _, itemID = string.find(msg, "|Hitem:(%d+)")
+        if itemID then
+            local _, _, _, _, _, _, _, _, tex = GetItemInfo(tonumber(itemID))
+            itemTexture = tex
         end
 
         ShowLootMessage(FormatLootText(name, count), itemTexture, name)
@@ -403,7 +472,7 @@ eventFrame:SetScript("OnEvent", function()
         ShowLootMessage(msg, "Interface\\Icons\\INV_Misc_Coin_01")
 
     elseif event == "CHAT_MSG_COMBAT_XP_GAIN" then
-        local xpAmount = string.match(msg, "(%d+)")
+        local _, _, xpAmount = string.find(msg, "(%d+)")
         if xpAmount then
             ShowLootMessage("+" .. xpAmount .. " EXP", "Interface\\Icons\\XP_Icon")
         else

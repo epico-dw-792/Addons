@@ -11,8 +11,19 @@ local module = ShaguTweaks:register({
 })
 
 module.enable = function(self)
-  -- pfUI > env > tables.lua
-  pfMapOverlayData = {
+  -- ShaguTweaks-extras "Reveal World Map" (also enabled by default) does the
+  -- same job with its own markers and a toggle on the map. Running both drew
+  -- every overlay twice and showed two sets of exploration markers, so this
+  -- module stays off while that one is enabled.
+  local extras = ShaguTweaks.mods[T["Reveal World Map"]]
+  if extras and extras ~= module then
+    local state = ShaguTweaks_config[T["Reveal World Map"]]
+    if state == nil then state = extras.enabled and 1 or 0 end -- first login
+    if state == 1 then return end
+  end
+
+  -- pfUI > env > tables.lua (local: the global name belongs to pfUI)
+  local pfMapOverlayData = {
     ["Teldrassil"] = {"RUTTHERANVILLAGE:128:100:494:548", "STARBREEZEVILLAGE:200:200:561:292", "GNARLPINEHOLD:185:128:368:443", "LAKEALAMETH:256:185:436:380", "WELLSPRINGLAKE:180:256:377:93", "THEORACLEGLADE:170:240:272:127", "BANETHILHOLLOW:160:210:382:281", "DOLANAAR:190:128:462:323", "SHADOWGLEN:225:225:491:153", "POOLSOFARLITHRIEN:128:190:335:313", "DARNASSUS:315:256:101:247",},
     ["DunMorogh"] = {"AMBERSTILLRANCH:128:128:573:280", "FROSTMANEHOLD:125:125:217:287", "ICEFLOWLAKE:128:180:281:167", "THEGRIZZLEDDEN:200:185:314:311", "HELMSBEDLAKE:155:170:694:273", "SHIMMERRIDGE:128:190:347:163", "CHILLBREEZEVALLEY:180:128:274:296", "ANVILMAR:240:185:155:403", "MISTYPINEREFUGE:128:165:502:221", "GOLBOLARQUARRY:165:165:608:291", "KHARANOS:200:200:386:294", "THETUNDRIDHILLS:155:128:522:322", "IRONFORGE:315:200:397:163", "COLDRIDGEPASS:150:128:295:385", "NORTHERNGATEOUTPOST:128:165:759:173", "SOUTHERNGATEOUTPOST:128:120:792:279", "GNOMERAGON:180:165:166:184", "BREWNALLVILLAGE:115:115:252:249",},
     ["Elwynn"] = {"EASTVALELOGGINGCAMP:256:210:704:330", "BRACKWELLPUMPKINPATCH:256:249:577:419", "FORESTSEDGE:256:341:124:327", "FARGODEEPMINE:256:240:238:428", "JERODSLANDING:256:237:425:431", "STORMWIND:485:405:0:0", "GOLDSHIRE:240:220:250:270", "TOWEROFAZORA:255:250:551:292", "CRYSTALLAKE:225:220:422:332", "RIDGEPOINTTOWER:306:233:696:435", "STONECAIRNLAKE:310:256:587:190", "NORTHSHIREVALLEY:256:256:381:147",},

@@ -1,6 +1,7 @@
 <Ui xmlns="http://www.blizzard.com/wow/ui/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xsi:schemaLocation="http://www.blizzard.com/wow/ui/">
-    <Script file="src\frames\questFrame\quest.frame.lua" />
+    <!-- quest.frame.lua .toc tarafından yükleniyor; buradaki <Script file> yolu XML klasörüne göre çözülüp
+         hiçbir dosyaya ulaşmadığı için kaldırıldı. -->
     <!-- FIX: enableMouse="false" yapıldı, böylece ekranı kaplayıp tıklamaları engellemez -->
     <Frame name="DQuestFrame" toplevel="true" parent="UIParent" movable="true" enableMouse="false"
         hidden="true">

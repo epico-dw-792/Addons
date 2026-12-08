@@ -16,7 +16,12 @@ module.enable = function(self)
     local mouseOverBar
     local mouseOverButton
 
+    -- WIIIUI (loaded after ShaguTweaks) owns the pet bar, stance bar and
+    -- cast bar positions: only the mouseover show/hide is done with WIIIUI
+    local wiiiui = IsAddOnLoaded("WIIIUI")
+
     local function positionExtraBars()
+        if wiiiui then return end
         -- DEFAULT_CHAT_FRAME:AddMessage("mouseover bottom left")
         -- will only trigger when mouseover bottom left bar
         if MainMenuExpBar:GetWidth() > 512 then

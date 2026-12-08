@@ -1,4 +1,4 @@
-﻿local AL = AceLibrary("AceLocale-2.2"):new("AtlasLoot");
+local AL = AceLibrary("AceLocale-2.2"):new("AtlasLoot");
 
 AL:RegisterTranslations("esES", function() return {
 	["No match found for"] = "No se ha encontrado ninguna coincidencia";

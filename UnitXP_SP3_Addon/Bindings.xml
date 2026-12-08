@@ -1,39 +1,39 @@
 <Bindings>
 
 	<Binding name="UNITXPSP3NEARESTENEMY" header="UNITXPSP3TARGETING">
-		UnitXP("target", "nearestEnemy");
+		pcall(UnitXP, "target", "nearestEnemy");
 	</Binding>
 
 	<Binding name="UNITXPSP3TARGETMOSTHP" header="UNITXPSP3TARGETING">
-		UnitXP("target", "mostHP");
+		pcall(UnitXP, "target", "mostHP");
 	</Binding>
 
 	<Binding name="UNITXPSP3WORLDBOSS">
-		UnitXP("target", "worldBoss");
+		pcall(UnitXP, "target", "worldBoss");
 	</Binding>
 
 	<Binding name="UNITXPSP3NEXTMARKER">
-		UnitXP("target", "nextMarkedEnemyInCycle");
+		pcall(UnitXP, "target", "nextMarkedEnemyInCycle");
 	</Binding>
 
 	<Binding name="UNITXPSP3PREVIOUSMARKER">
-		UnitXP("target", "previousMarkedEnemyInCycle");
+		pcall(UnitXP, "target", "previousMarkedEnemyInCycle");
 	</Binding>
 
 	<Binding name="UNITXPSP3NEXTENEMY">
-		UnitXP("target", "nextEnemyInCycle");
+		pcall(UnitXP, "target", "nextEnemyInCycle");
 	</Binding>
 
 	<Binding name="UNITXPSP3PREVIOUSENEMY">
-		UnitXP("target", "previousEnemyInCycle");
+		pcall(UnitXP, "target", "previousEnemyInCycle");
 	</Binding>
 
 	<Binding name="UNITXPSP3NEXTMELEE">
-		UnitXP("target", "nextEnemyConsideringDistance");
+		pcall(UnitXP, "target", "nextEnemyConsideringDistance");
 	</Binding>
 
 	<Binding name="UNITXPSP3PREVIOUSMELEE">
-		UnitXP("target", "previousEnemyConsideringDistance");
+		pcall(UnitXP, "target", "previousEnemyConsideringDistance");
 	</Binding>
 
 	<Binding name="UNITXPSP3RAISECAMERA" header="UNITXPSP3UTILITIES">

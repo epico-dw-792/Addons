@@ -10,6 +10,11 @@ local module = ShaguTweaks:register({
 })
 
 module.enable = function(self)
+    -- WIIIUI (loaded after ShaguTweaks) owns the player frame, the minimap
+    -- (it hides MinimapCluster) and re-anchors the buff buttons; those parts
+    -- are skipped with WIIIUI. Target, party and chat frames are still moved.
+    local wiiiui = IsAddOnLoaded("WIIIUI")
+
     local resolution = GetCVar("gxResolution")
     local _, _, screenwidth, screenheight = strfind(resolution, "(.+)x(.+)")
     screenwidth = tonumber(screenwidth)
@@ -24,7 +29,7 @@ module.enable = function(self)
         -- Player
         unmoved = nil
         local attachedPoint, _, _, xOfs, yOfs = PlayerFrame:GetPoint()
-        if (attachedPoint == "TOPLEFT") and (xOfs < -18) and (xOfs > -20) and (yOfs == -4) then unmoved = true end
+        if (not wiiiui) and (attachedPoint == "TOPLEFT") and (xOfs < -18) and (xOfs > -20) and (yOfs == -4) then unmoved = true end
         if unmoved then
             -- DEFAULT_CHAT_FRAME:AddMessage("PlayerFrame is unmoved")
             PlayerFrame:SetClampedToScreen(true)
@@ -151,8 +156,10 @@ module.enable = function(self)
         if not this.loaded then
             this.loaded = true
             unitframes()
-            minimap()
-            buffs()
+            if not wiiiui then
+                minimap()
+                buffs()
+            end
             chat()
         end
     end)

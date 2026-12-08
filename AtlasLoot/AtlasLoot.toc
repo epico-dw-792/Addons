@@ -1,4 +1,4 @@
-﻿## Interface: 11200
+## Interface: 11200
 ## Title: AtlasLoot Enhanced for Vanilla+
 ## Notes: Shows the possible loot from the bosses
 ## Notes-ruRU: Показывает возможную добычу с боссов
@@ -29,7 +29,6 @@ Libs\Babble-Zone-2.2\Babble-Zone-2.2.lua
 Libs\Dewdrop-2.0\Dewdrop-2.0.lua
 
 Locale\Locale.xml
-Bossnames\BossNames.xml
 Sets\Sets.xml
 Crafting\Crafting.xml
 VPlus\VPlus.xml

@@ -44,7 +44,7 @@ function GFWZones_temp_ConnectionsForZone(aZone)
 	zoneConnections[1] = GFWTable.Subtract(zoneConnections[1], {aZone});
 	
 	-- then iterate to find zones more than one step away
-	numSteps = 2;
+	local numSteps = 2;
 	repeat	
 		zoneConnections[numSteps] = { };
 		for i=1, table.getn(zoneConnections[numSteps-1]) do

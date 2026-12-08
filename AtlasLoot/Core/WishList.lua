@@ -17,6 +17,8 @@ local AL = AceLibrary("AceLocale-2.2"):new("AtlasLoot");
 
 AtlasLoot_WishList = nil;
 local currentPage = 1;
+--"Parent not found" is reported once per loot table and session (it used to repeat on every search)
+local parentNotFoundReported = {};
 
 -- Colours stored for code readability
 local GREY = "|cff999999";
@@ -75,10 +77,10 @@ Sorts the Wishlist
 ]]
 function AtlasLoot_WishListSort()
 
-	j=0;
-	P=2;
-	temp={};
-	check=false;
+	local j=0;
+	local P=2;
+	local temp={};
+	local check=false;
 
 	while(P<31) do
 		temp=AtlasLootCharDB["WishList"][P];
@@ -111,8 +113,8 @@ function AtlasLoot_WishListSortCheck(temp1, temp2)
 	elseif temp1[1] == 0 then
 		return true;
 	else
-		prefix1=string.lower(string.sub(temp1[3], 1, 10));
-		prefix2=string.lower(string.sub(temp2[3], 1, 10));
+		local prefix1=string.lower(string.sub(temp1[3], 1, 10));
+		local prefix2=string.lower(string.sub(temp2[3], 1, 10));
 		if prefix1 ~= prefix2 then
 			if prefix1 == "|cffff0000" then
 				return false;
@@ -232,7 +234,7 @@ function AtlasLoot_CategorizeWishList(wlTable)
 
 	for _, v in pairs(wlTable) do
 		if v[5] and v[5] ~= "" then
-			local dataID = strsplit("|", v[5]);
+			local dataID = AtlasLoot_StrSplit("|", v[5]);
 			-- Build subheading table
 			if not subheadings[dataID] then
 			--	subheadings[dataID] = AtlasLoot_GetWishListSubheadingBoss(dataID);
@@ -256,16 +258,24 @@ function AtlasLoot_CategorizeWishList(wlTable)
 
 	-- Sort and flatten categories
 	for k, v in pairs(categories) do
-		if GetLootTableParent(strsplit("|", categories[k][1][5])) == nil then
-			DEFAULT_CHAT_FRAME:AddMessage("|cffff0000" .. categories[k][1][5] .. AL["Parent not found"]);
-			k, v = next(categories, k);
+		-- Some tables (e.g. Scarlet Monastery trash) have no parent entry. The old code skipped to the
+		-- next category by changing the loop key, which dropped/duplicated categories and raised a Lua
+		-- error when it was the last one. Fall back to the table's own title instead.
+		local parentDataID = AtlasLoot_StrSplit("|", categories[k][1][5]);
+		local parentName = GetLootTableParent(parentDataID);
+		if parentName == nil then
+			parentName = (AtlasLoot_TableNames[parentDataID] and AtlasLoot_TableNames[parentDataID][1]) or AL["Unknown"];
+			if parentDataID and not parentNotFoundReported[parentDataID] then
+				parentNotFoundReported[parentDataID] = true;
+				DEFAULT_CHAT_FRAME:AddMessage("|cffff0000" .. categories[k][1][5] .. AL["Parent not found"]);
+			end
 		end
 		-- Add a empty line between categories when in a same column
 		if table.getn(result) > 1 and (table.getn(result) - math.floor(table.getn(result)/15)*15) > 0 then table.insert(result, { 0, "", "", "" }) end
 		-- If a subheading is on the last row of a column, push it to next column
 		if ((table.getn(result) + 1) - math.floor((table.getn(result) + 1)/15)*15) == 0 then table.insert(result, { 0, "", "", "" }) end
 		-- Subheading
-		table.insert(result, { 0, "INV_Box_01", "=q6="..k, "=q0="..GetLootTableParent(strsplit("|", categories[k][1][5])) });
+		table.insert(result, { 0, "INV_Box_01", "=q6="..k, "=q0="..parentName });
 		-- Sort first then add items
 		table.sort(v, AtlasLoot_WishListSortCheck); -- not works?
 		for i = 1, table.getn(v) do table.insert(result, v[i]) end

@@ -149,7 +149,7 @@ end
 
 function BIB_BRLButton_Initialize()
 	-- This is the list of the saved vars used, values can be true, false, number, text whatever you want to save. 
-	savedVariables = {
+	local savedVariables = {
 		[1] = {name = "ShowIcon", value  = true},
 		[2] = {name = "ShowLabelText", value  = true},
 	}

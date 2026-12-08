@@ -34,7 +34,7 @@ mods\actionbar-front-gryphons.lua
 mods\actionbar-hide-hotkey.lua
 mods\actionbar-hide-macro.lua
 mods\actionbar-improved-expbar.lua
-mods\actionbar-macros.lua
+#mods\actionbar-macros.lua (file does not exist; mods\actionbar-macro-icons.lua duplicates the "Macro Icons" module of ShaguTweaks-extras)
 mods\actionbar-mouseover-bar-bottomleft.lua
 mods\actionbar-mouseover-bar-bottomright.lua
 mods\actionbar-mouseover-bar-right.lua

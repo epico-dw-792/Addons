@@ -11,6 +11,13 @@ local ipairs  = ipairs
 local getn    = getn
 local min     = math.min
 
+-- Compatibility state, filled at VARIABLES_LOADED (see ResolveCompatState below).
+-- Declared up here so CreateMarkerLabel sees the local and not a global of the same name.
+local pfDrop
+local isShaguMap
+local isPfUIMapOn
+local isCartographer
+
 -- ============================================================
 -- Marker label
 -- ============================================================
@@ -160,6 +167,8 @@ local function ApplyChange()
     MMM.UpdateMarkers()
 end
 
+local radioTicker
+
 function InitFilterDropdown()
     local db = ModernMapMarkersDB
 
@@ -191,7 +200,9 @@ function InitFilterDropdown()
         info.func = function()
             db[dbKey] = value
             ApplyChange()
-            local ticker = CreateFrame("Frame")
+            -- one reusable frame (a new frame per click was never freed)
+            if not radioTicker then radioTicker = CreateFrame("Frame") end
+            local ticker = radioTicker
             ticker:SetScript("OnUpdate", function()
                 this:SetScript("OnUpdate", nil)
                 UIDropDownMenu_Initialize(MMMFilterDropdown, InitFilterDropdown)
@@ -638,13 +649,8 @@ end
 -- Create and position dropdowns
 -- ============================================================
 
--- pfDrop is safe at module level: pfQuest frames exist by parse time.
--- isShaguMap, isPfUIMapOn, and isCartographer read saved variables /
--- addon state so are set at VARIABLES_LOADED.
-local pfDrop
-local isShaguMap
-local isPfUIMapOn
-local isCartographer
+-- pfDrop, isShaguMap, isPfUIMapOn and isCartographer (declared at the top of this file)
+-- read saved variables / addon state so are set at VARIABLES_LOADED.
 
 -- Cartographer dropdown menu offset
 local CART_OFFSET_X = 0

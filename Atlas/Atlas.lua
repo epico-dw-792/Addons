@@ -493,6 +493,11 @@ end
 --Also responsible for updating all the text when a map is changed
 function Atlas_Refresh()
 	
+	--a stale or out-of-range selection (e.g. set by another addon) would make every line below fail
+	if ( not ATLAS_DROPDOWNS[AtlasOptions.AtlasType] or not ATLAS_DROPDOWNS[AtlasOptions.AtlasType][AtlasOptions.AtlasZone] ) then
+		AtlasOptions.AtlasType = 1;
+		AtlasOptions.AtlasZone = 1;
+	end
 	local zoneID = ATLAS_DROPDOWNS[AtlasOptions.AtlasType][AtlasOptions.AtlasZone];
 	local data = AtlasMaps;
 	local base = data[zoneID];
@@ -741,7 +746,7 @@ end
 --Called whenever an item in the main dropdown menu is clicked
 --Sets the newly selected map as current and refreshes the frame
 function AtlasFrameDropDown_OnClick()
-	i = this:GetID();
+	local i = this:GetID();
 	UIDropDownMenu_SetSelectedID(AtlasFrameDropDown, i);
 	AtlasOptions.AtlasZone = i;
 	Atlas_Refresh();

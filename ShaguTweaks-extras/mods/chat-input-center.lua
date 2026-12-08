@@ -16,6 +16,10 @@ local dodge_frames = {
 }
 
 module.enable = function(self)
+  -- WIIIUI (loaded after ShaguTweaks) places the chat input box itself
+  -- (it owns the chat layout); both would anchor the same box, so skip.
+  if IsAddOnLoaded("WIIIUI") then return end
+
   ChatFrameEditBox:ClearAllPoints()
   ChatFrameEditBox:SetWidth(300)
 

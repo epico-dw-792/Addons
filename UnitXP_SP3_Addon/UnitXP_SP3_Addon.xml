@@ -5,7 +5,7 @@
 	<!-- Script -->
 	<Script file="UnitXP_SP3_Addon.lua"/>
 	<!-- Frames -->
-	<Frame name="xpsp3Frame" toplevel="true" movable="true" enableMouse="true" enableKeyboard="true" hidden="true">
+	<Frame name="xpsp3Frame" toplevel="true" movable="true" enableMouse="true" enableKeyboard="false" hidden="true">
 		<TitleRegion setAllPoints="true"/>
 		<Size>
 			<AbsDimension x="550" y="430"/>
@@ -549,6 +549,9 @@
 					<OnEnterPressed>
 					UnitXP_SP3_UI_OnClick(this);
 				</OnEnterPressed>
+					<OnEscapePressed>
+					this:ClearFocus();
+				</OnEscapePressed>
 				</Scripts>
 				<FontString inherits="ChatFontNormal" />
 			</EditBox>
@@ -596,6 +599,9 @@
 					<OnEnterPressed>
 					UnitXP_SP3_UI_OnClick(this);
 				</OnEnterPressed>
+					<OnEscapePressed>
+					this:ClearFocus();
+				</OnEscapePressed>
 				</Scripts>
 				<FontString inherits="ChatFontNormal" />
 			</EditBox>
@@ -643,6 +649,9 @@
 					<OnEnterPressed>
 					UnitXP_SP3_UI_OnClick(this);
 				</OnEnterPressed>
+					<OnEscapePressed>
+					this:ClearFocus();
+				</OnEscapePressed>
 				</Scripts>
 				<FontString inherits="ChatFontNormal" />
 			</EditBox>
@@ -690,6 +699,9 @@
 					<OnEnterPressed>
 					UnitXP_SP3_UI_OnClick(this);
 				</OnEnterPressed>
+					<OnEscapePressed>
+					this:ClearFocus();
+				</OnEscapePressed>
 				</Scripts>
 				<FontString inherits="ChatFontNormal" />
 			</EditBox>
@@ -737,6 +749,9 @@
 					<OnEnterPressed>
 					UnitXP_SP3_UI_OnClick(this);
 				</OnEnterPressed>
+					<OnEscapePressed>
+					this:ClearFocus();
+				</OnEscapePressed>
 				</Scripts>
 				<FontString inherits="ChatFontNormal" />
 			</EditBox>

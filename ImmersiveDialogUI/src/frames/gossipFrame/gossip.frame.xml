@@ -1,5 +1,6 @@
 <Ui xmlns="http://www.blizzard.com/wow/ui/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
-    <Script file="src\frames\gossipFrame\gossip.frame.lua" />
+    <!-- gossip.frame.lua .toc tarafından bu XML'den hemen önce yükleniyor. Buradaki <Script file> yolu
+         XML'in kendi klasörüne göre çözüldüğü için hiçbir dosyaya ulaşmıyordu (FrameXML.log hatası); kaldırıldı. -->
     <Frame name="DGossipFramePanelTemplate" virtual="true">
         <Size x="900" y="512" />
         <Anchors>

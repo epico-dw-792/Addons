@@ -1,4 +1,4 @@
-﻿--[[
+--[[
 Name: Babble-Boss-2.2
 Revision: 20004
 Author(s): ckknight (ckknight@gmail.com)

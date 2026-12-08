@@ -2443,23 +2443,26 @@
                 <Scripts>
                     <OnEnter>
                         local lowDmg, highDmg, offLowDmg, offHiDmg, posBuff, negBuff, percentMod = UnitDamage("player")
-                        local attackSpeed, attackSpeedOffhand =  string.format("%.2f", UnitAttackSpeed('player'))
+                        -- UnitAttackSpeed returns main hand and offhand speed; format each one separately
+                        local mainSpeed, offSpeed = UnitAttackSpeed('player')
+                        local attackSpeed = string.format("%.2f", mainSpeed or 0)
+                        local attackSpeedOffhand = string.format("%.2f", offSpeed or 0)
 
                         local speed, hiDmg, posBuff, percent
                         local itemType
                         local ammoSlot, ammoLeft
-                        local attackSpeedOffhand
+                        local __
                         local dps
                         local text
                         local itemLink, itemString, stringEnd
                         local sp, hp
                         local secondaryPowers
 
-                        if(attackSpeedOffhand == nil)then 
-                            attackSpeedOffhand = 0
+                        if(mainSpeed and mainSpeed > 0)then
+                            dps = ((floor(lowDmg) + ceil(highDmg))/2) / mainSpeed
+                        else
+                            dps = 0
                         end
-
-                        dps = ((floor(lowDmg) + ceil(highDmg))/2) / attackSpeed
                         dps = string.format("%.2f", dps)
 
                         text = "|cffffd100Main Hand Damage:|r "..floor(lowDmg).." - "..ceil(highDmg).."\n"
@@ -2467,7 +2470,11 @@
                                                             .."|cffffd100Damage per second:|r "..dps.."\n"
 
                         if(OffhandHasWeapon() ~= nil)then
-                            dps = ((floor(offLowDmg) + ceil(offHiDmg))/2) / attackSpeed
+                            if(offSpeed and offSpeed > 0)then
+                                dps = ((floor(offLowDmg) + ceil(offHiDmg))/2) / offSpeed
+                            else
+                                dps = 0
+                            end
                             dps = string.format("%.2f", dps)
                             text = text.."\n|cffffd100Offhand damage:|r "..floor(offLowDmg).." - "..ceil(offHiDmg).."\n"
                                     .."|cffffd100Attack Speed:|r "..attackSpeedOffhand.."\n"
@@ -2624,23 +2631,26 @@
                 <Scripts>
                     <OnEnter>
                         local lowDmg, highDmg, offLowDmg, offHiDmg, posBuff, negBuff, percentMod = UnitDamage("player")
-                        local attackSpeed, attackSpeedOffhand =  string.format("%.2f", UnitAttackSpeed('player'))
+                        -- UnitAttackSpeed returns main hand and offhand speed; format each one separately
+                        local mainSpeed, offSpeed = UnitAttackSpeed('player')
+                        local attackSpeed = string.format("%.2f", mainSpeed or 0)
+                        local attackSpeedOffhand = string.format("%.2f", offSpeed or 0)
 
                         local speed, hiDmg, posBuff, percent
                         local itemType
                         local ammoSlot, ammoLeft
-                        local attackSpeedOffhand
+                        local __
                         local dps
                         local text
                         local itemLink, itemString, stringEnd
                         local sp, hp
                         local secondaryPowers
 
-                        if(attackSpeedOffhand == nil)then 
-                            attackSpeedOffhand = 0
+                        if(mainSpeed and mainSpeed > 0)then
+                            dps = ((floor(lowDmg) + ceil(highDmg))/2) / mainSpeed
+                        else
+                            dps = 0
                         end
-
-                        dps = ((floor(lowDmg) + ceil(highDmg))/2) / attackSpeed
                         dps = string.format("%.2f", dps)
 
                         text = "|cffffd100Main Hand Damage:|r "..floor(lowDmg).." - "..ceil(highDmg).."\n"
@@ -2648,7 +2658,11 @@
                                                             .."|cffffd100Damage per second:|r "..dps.."\n"
 
                         if(OffhandHasWeapon() ~= nil)then
-                            dps = ((floor(offLowDmg) + ceil(offHiDmg))/2) / attackSpeed
+                            if(offSpeed and offSpeed > 0)then
+                                dps = ((floor(offLowDmg) + ceil(offHiDmg))/2) / offSpeed
+                            else
+                                dps = 0
+                            end
                             dps = string.format("%.2f", dps)
                             text = text.."\n|cffffd100Offhand damage:|r "..floor(offLowDmg).." - "..ceil(offHiDmg).."\n"
                                     .."|cffffd100Attack Speed:|r "..attackSpeedOffhand.."\n"
@@ -2805,23 +2819,26 @@
                 <Scripts>
                     <OnEnter>
                         local lowDmg, highDmg, offLowDmg, offHiDmg, posBuff, negBuff, percentMod = UnitDamage("player")
-                        local attackSpeed, attackSpeedOffhand =  string.format("%.2f", UnitAttackSpeed('player'))
+                        -- UnitAttackSpeed returns main hand and offhand speed; format each one separately
+                        local mainSpeed, offSpeed = UnitAttackSpeed('player')
+                        local attackSpeed = string.format("%.2f", mainSpeed or 0)
+                        local attackSpeedOffhand = string.format("%.2f", offSpeed or 0)
 
                         local speed, hiDmg, posBuff, percent
                         local itemType
                         local ammoSlot, ammoLeft
-                        local attackSpeedOffhand
+                        local __
                         local dps
                         local text
                         local itemLink, itemString, stringEnd
                         local sp, hp
                         local secondaryPowers
 
-                        if(attackSpeedOffhand == nil)then 
-                            attackSpeedOffhand = 0
+                        if(mainSpeed and mainSpeed > 0)then
+                            dps = ((floor(lowDmg) + ceil(highDmg))/2) / mainSpeed
+                        else
+                            dps = 0
                         end
-
-                        dps = ((floor(lowDmg) + ceil(highDmg))/2) / attackSpeed
                         dps = string.format("%.2f", dps)
 
                         text = "|cffffd100Main Hand Damage:|r "..floor(lowDmg).." - "..ceil(highDmg).."\n"
@@ -2829,7 +2846,11 @@
                                                             .."|cffffd100Damage per second:|r "..dps.."\n"
 
                         if(OffhandHasWeapon() ~= nil)then
-                            dps = ((floor(offLowDmg) + ceil(offHiDmg))/2) / attackSpeed
+                            if(offSpeed and offSpeed > 0)then
+                                dps = ((floor(offLowDmg) + ceil(offHiDmg))/2) / offSpeed
+                            else
+                                dps = 0
+                            end
                             dps = string.format("%.2f", dps)
                             text = text.."\n|cffffd100Offhand damage:|r "..floor(offLowDmg).." - "..ceil(offHiDmg).."\n"
                                     .."|cffffd100Attack Speed:|r "..attackSpeedOffhand.."\n"
@@ -2993,6 +3014,7 @@
                         local dodgeChance, parryChance, blockChance
 
                         local latency
+                        local __
 
                         __, __, latency = GetNetStats()
 

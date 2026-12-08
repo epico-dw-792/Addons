@@ -41,8 +41,12 @@ local inspect_slots = {
 }
 
 module.enable = function(self)
+  -- ShaguTweaks-mods "Item Rarity Border Glow" draws the same borders
+  -- (plus a glow). When it is enabled it sets ShaguTweaks.ItemRarityGlow
+  -- and this module leaves the shared borders to it (no double work).
   do -- paperdoll
     local refresh_paperdoll = function()
+      if ShaguTweaks.ItemRarityGlow then return end
       for i, slot in pairs(paperdoll_slots) do
         local button = _G["Character"..slot]
         if button then
@@ -75,6 +79,7 @@ module.enable = function(self)
 
   do -- inspect
     local refresh_inspect = function()
+      if ShaguTweaks.ItemRarityGlow then return end
       for i, v in pairs(inspect_slots) do
         local button = _G["Inspect"..v]
         local link = GetInventoryItemLink("target", i)
@@ -123,9 +128,11 @@ module.enable = function(self)
     end
 
     local refresh_bags = function()
+      if ShaguTweaks.ItemRarityGlow then return end
       for i = 1, 12 do
         local frame = _G["ContainerFrame"..i]
-        if frame then
+        -- hidden container frames are refreshed by ContainerFrame_OnShow
+        if frame and frame:IsShown() then
           local name = frame:GetName()
           local id = frame:GetID()
           for i = 1, MAX_CONTAINER_ITEMS do
@@ -164,10 +171,12 @@ module.enable = function(self)
 
   do -- bank
     for i = 1, 28 do
-      AddBorder(_G["BankFrameItem"..i], 3, color)
+      -- no border color here (was a read of an undefined global "color")
+      AddBorder(_G["BankFrameItem"..i], 3, nil)
     end
 
     local refresh_bank = function()
+      if ShaguTweaks.ItemRarityGlow then return end
       for i = 1, 28 do
         local button = _G["BankFrameItem"..i]
 		    local link = GetContainerItemLink(-1, i)
@@ -203,6 +212,7 @@ module.enable = function(self)
     local hookBuffFrame_Enchant_OnUpdate = BuffFrame_Enchant_OnUpdate
     function BuffFrame_Enchant_OnUpdate(elapsed)
       hookBuffFrame_Enchant_OnUpdate(elapsed)
+      if ShaguTweaks.ItemRarityGlow then return end
 
       -- return early without any weapon enchants
       local mh, _, _, oh = GetWeaponEnchantInfo()

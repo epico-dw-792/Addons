@@ -22,6 +22,17 @@ local function ReplaceBag()
 end
 
 module.enable = function(self)
+  -- WIIIUI (loaded after ShaguTweaks) owns the bottom action bars, the bag and
+  -- micro buttons, the pet/stance bars and the cast bar position. The reduced
+  -- layout below would hide or move all of them, so with WIIIUI only the bag
+  -- replace click on the container portraits is kept.
+  if IsAddOnLoaded("WIIIUI") then
+    for i = 1, 5 do
+      _G["ContainerFrame" .. i .. "PortraitButton"]:SetScript("OnClick", ReplaceBag)
+    end
+    return
+  end
+
   -- general function to hide textures and frames
   local function hide(frame, texture)
     if not frame then return end

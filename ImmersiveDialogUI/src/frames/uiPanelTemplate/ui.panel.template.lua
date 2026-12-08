@@ -1,3 +1,8 @@
+-- UYUMLULUK: Buradaki fonksiyonlar Blizzard'ın UIPanelTemplates.lua kopyasıdır ve eskiden her zaman
+-- yeniden tanımlanıyordu. Özellikle ScrollingEdit_OnTextChanged boş bir taslaktı; posta gövdesi, makro
+-- düzenleyici gibi tüm kaydırmalı yazı kutularında imlece kaydırmayı bozuyordu. Artık yalnızca oyunda
+-- eksiklerse tanımlanıyor (1.12'de hepsi mevcut, yani Blizzard sürümleri kullanılır).
+if not ScrollFrameTemplate_OnMouseWheel then
 function ScrollFrameTemplate_OnMouseWheel(value, scrollBar)
     scrollBar = scrollBar or getglobal(this:GetName() .. "ScrollBar");
     if (value > 0) then
@@ -6,8 +11,10 @@ function ScrollFrameTemplate_OnMouseWheel(value, scrollBar)
         scrollBar:SetValue(scrollBar:GetValue() + (scrollBar:GetHeight() / 2));
     end
 end
+end
 
 -- Scrollframe functions
+if not ScrollFrame_OnLoad then
 function ScrollFrame_OnLoad()
     getglobal(this:GetName() .. "ScrollBarScrollDownButton"):Disable();
     getglobal(this:GetName() .. "ScrollBarScrollUpButton"):Disable();
@@ -17,7 +24,9 @@ function ScrollFrame_OnLoad()
     scrollbar:SetValue(0);
     this.offset = 0;
 end
+end
 
+if not ScrollFrame_OnScrollRangeChanged then
 function ScrollFrame_OnScrollRangeChanged(scrollrange)
     local scrollbar = getglobal(this:GetName() .. "ScrollBar");
     if (not scrollrange) then
@@ -72,14 +81,19 @@ function ScrollFrame_OnScrollRangeChanged(scrollrange)
         end
     end
 end
+end
 
+if not ScrollingEdit_OnTextChanged then
 function ScrollingEdit_OnTextChanged(scrollFrame)
     if (not scrollFrame) then
         scrollFrame = this:GetParent();
     end
 end
+end
 
+if not ScrollingEdit_OnCursorChanged then
 function ScrollingEdit_OnCursorChanged(x, y, w, h)
     this.cursorOffset = y;
     this.cursorHeight = h;
+end
 end

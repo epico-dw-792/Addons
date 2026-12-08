@@ -1400,7 +1400,7 @@ local function AcquireFrame(self, registration, data, detachedData)
 			NewLine(self)
 			self.lefts[self.numLines]:Show()
 			self.buttons[self.numLines]:Show()
-			num = self.numLines
+			local num = self.numLines
 
 			local button = self.buttons[num]
 			button.indentation = info.indentation

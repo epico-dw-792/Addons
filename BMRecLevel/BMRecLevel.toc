@@ -1,4 +1,4 @@
-## Interface: 10900
+## Interface: 11200
 ## Title: Bhaldie Recommend Level v2.9.1
 ## Notes: Displays the zone level range of the zone you are in and also gives you a suggested zone to be in.
 ## Author: Bhaldie (bhaldie@gmail.com)

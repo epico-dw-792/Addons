@@ -10,6 +10,10 @@ local module = ShaguTweaks:register({
 })
 
 module.enable = function(self)
+  -- WIIIUI (loaded after ShaguTweaks, so checked here at enable time) owns
+  -- the minimap layout: it places the zone text and sets its own zoom wheel.
+  local wiiiui = IsAddOnLoaded("WIIIUI")
+
   -- hide daytime circle
   GameTimeFrame:Hide()
   GameTimeFrame:SetScript("OnShow", function() this:Hide() end)
@@ -17,11 +21,14 @@ module.enable = function(self)
   -- hide minimap zone background
   MinimapBorderTop:Hide()
   MinimapToggleButton:Hide()
-  MinimapZoneTextButton:SetPoint("CENTER", 7, 85)
+  if not wiiiui then
+    MinimapZoneTextButton:SetPoint("CENTER", 7, 85)
+  end
 
   -- hide zoom buttons and enable mousewheel
   MinimapZoomIn:Hide()
   MinimapZoomOut:Hide()
+  if wiiiui then return end
   Minimap:EnableMouseWheel(true)
   Minimap:SetScript("OnMouseWheel", function()
     if(arg1 > 0) then Minimap_ZoomIn() else Minimap_ZoomOut() end

@@ -35,15 +35,23 @@ end
 -- Returns an itemLink for the given itemname
 -- 'name'       [string]         name of the item
 -- returns:     [string]         entire itemLink for the given item
+-- the name lookup scans up to 25818 item ids: cache every answer (also
+-- "not found", e.g. enchanting recipe names) so the craft refresh does not
+-- repeat the scan on every CraftFrame_Update
+local linkByNameCache = {}
 local function GetItemLinkByName(name)
-  name = remove_suffix(name)
+  if not name then return end
+  if linkByNameCache[name] ~= nil then return linkByNameCache[name] or nil end
+  local search = remove_suffix(name)
   for itemID = 1, 25818 do
     local itemName, hyperLink, itemQuality = GetItemInfo(itemID)
-    if (itemName and itemName == name) then
+    if (itemName and itemName == search) then
       local _, _, _, hex = GetItemQualityColor(tonumber(itemQuality))
-      return hex.. "|H"..hyperLink.."|h["..itemName.."]|h|r"
+      linkByNameCache[name] = hex.. "|H"..hyperLink.."|h["..itemName.."]|h|r"
+      return linkByNameCache[name]
     end
   end
+  linkByNameCache[name] = false
 end
 
 -- HerrTiSo / That Guy Turtles addition: Disable low quality item glow
@@ -213,9 +221,10 @@ module.enable = function(self)
  
 
   do -- trade
+    -- no border color here (was a read of an undefined global "color")
     for i = 1, 7  do
-      AddBorder(_G["TradeRecipientItem"..i.."ItemButton"], 3, color)
-      AddBorder(_G["TradePlayerItem"..i.."ItemButton"], 3, color)
+      AddBorder(_G["TradeRecipientItem"..i.."ItemButton"], 3, nil)
+      AddBorder(_G["TradePlayerItem"..i.."ItemButton"], 3, nil)
     end
 
     local refresh_trade_target = function()

@@ -10,6 +10,10 @@ local module = ShaguTweaks:register({
 })
 
 module.enable = function(self)
+    -- WIIIUI (loaded after ShaguTweaks) places the bag and micro buttons
+    -- itself; taking them over here would fight with it.
+    if IsAddOnLoaded("WIIIUI") then return end
+
     local frames = {
         CharacterBag3Slot, CharacterBag2Slot, CharacterBag1Slot,
         CharacterBag0Slot, MainMenuBarBackpackButton, KeyRingButton,

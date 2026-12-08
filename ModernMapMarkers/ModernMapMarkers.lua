@@ -43,6 +43,15 @@ local ATLAS_OUTDOOR_INDEX = {
     ["Lord Kazzak"]                         = 3,
 }
 
+-- Atlas map keys of the world boss maps (Atlas' own keys, see Atlas\AtlasDropDown.lua).
+-- Looked up by key because the Vanilla+ Atlas has more world boss maps than the index table above
+-- expects (index 3 opened "Lady Hederine" instead of Lord Kazzak).
+local ATLAS_OUTDOOR_KEY = {
+    ["Azuregos"]    = "Azuregos",
+    ["Lord Kazzak"] = "LordKazzak",
+}
+local ATLAS_EMERALD_KEY = "FourDragons"
+
 -- [1]=atlasID, [2]=displayName
 local NIGHTMARE_DRAGONS = {
     {"DLethon",  "Lethon"},
@@ -87,6 +96,7 @@ local updateEnabled      = false
 local flatDataCache
 local pendingOriginC     -- transport click: origin continent for dest highlight
 local pendingOriginZ     -- transport click: origin zone for dest highlight
+local lootDelayFrame     -- reused timer frame for the world boss loot page
 
 -- ============================================================
 -- Global namespace (shared with ModernMapMarkers_UI.lua)
@@ -263,6 +273,16 @@ local CFM_EK_MAP = {
 
 local CFM_CONTINENT_ID_MAP = { CFM_KALIMDOR_MAP, CFM_EK_MAP }
 
+-- The marker atlasIDs are positions in the Atlas-CFM lists above. The classic Atlas
+-- (Vanilla+ build) sorts its own lists differently and has one Scarlet Monastery map, so
+-- for it the marker is resolved by map key (the index alone opened wrong maps or failed).
+local ATLAS_KEY_ALIAS = {
+    ScarletMonasteryArmory    = "ScarletMonastery",
+    ScarletMonasteryCathedral = "ScarletMonastery",
+    ScarletMonasteryGraveyard = "ScarletMonastery",
+    ScarletMonasteryLibrary   = "ScarletMonastery",
+}
+
 local CFM_WORLD_BOSS_BOSS_ID = {
     ["Azuregos"]    = "WBAzuregos",
     ["Lord Kazzak"] = "WBLordKazzak",
@@ -340,6 +360,44 @@ local function ParkAtlasOnZone(zoneID)
     return false
 end
 
+-- Classic Atlas: select the map with this key (or its alias). Returns true on success.
+local function ParkAtlasOnKey(zoneKey)
+    if not zoneKey then return false end
+    if ParkAtlasOnZone(zoneKey) then return true end
+    return ParkAtlasOnZone(ATLAS_KEY_ALIAS[zoneKey])
+end
+
+-- Classic Atlas: true when type/zone point at an existing map.
+local function IsValidAtlasSelection(atlasType, atlasZone)
+    return ATLAS_DROPDOWNS and atlasType and atlasZone and ATLAS_DROPDOWNS[atlasType]
+        and ATLAS_DROPDOWNS[atlasType][atlasZone] and true or false
+end
+
+-- Raise the Atlas window above the world map while it was opened from a marker, and give it its
+-- own strata back when it closes (it used to stay FULLSCREEN for the rest of the session, above
+-- dialogs and popups).
+local savedStrata = {}
+local strataHooked = {}
+local function RaiseAtlasFrame(f)
+    if not f then return end
+    if not savedStrata[f] then
+        savedStrata[f] = f:GetFrameStrata()
+    end
+    if not strataHooked[f] then
+        strataHooked[f] = true
+        local origOnHide = f:GetScript("OnHide")
+        f:SetScript("OnHide", function()
+            if origOnHide then origOnHide() end
+            local s = savedStrata[this]
+            if s then
+                savedStrata[this] = nil
+                this:SetFrameStrata(s)
+            end
+        end)
+    end
+    f:SetFrameStrata("FULLSCREEN")
+end
+
 local function WithContinentSort(callback)
     local opts = GetAtlasOptions()
     if not opts then
@@ -397,7 +455,7 @@ local function CFM_OpenMap(zoneKey)
     opts.AtlasType = t
     opts.AtlasZone = z
     AtlasCFM.Refresh()
-    AtlasCFMFrame:SetFrameStrata("FULLSCREEN")
+    RaiseAtlasFrame(AtlasCFMFrame)
     AtlasCFMFrame:Show()
     if AtlasCFMLootItemsFrame then
         AtlasCFMLootItemsFrame.StoredElement = nil
@@ -469,19 +527,23 @@ local function HookAtlasToggle()
         end
 
         local original_Type_OnClick = AtlasFrameDropDownType_OnClick
-        AtlasFrameDropDownType_OnClick = function()
-            mmmZoneID    = nil
-            mmmAtlasType = nil
-            mmmAtlasZone = nil
-            original_Type_OnClick()
+        if original_Type_OnClick then
+            AtlasFrameDropDownType_OnClick = function(a1, a2)
+                mmmZoneID    = nil
+                mmmAtlasType = nil
+                mmmAtlasZone = nil
+                return original_Type_OnClick(a1, a2)
+            end
         end
 
         local original_Zone_OnClick = AtlasFrameDropDown_OnClick
-        AtlasFrameDropDown_OnClick = function()
-            mmmZoneID    = nil
-            mmmAtlasType = nil
-            mmmAtlasZone = nil
-            original_Zone_OnClick()
+        if original_Zone_OnClick then
+            AtlasFrameDropDown_OnClick = function(a1, a2)
+                mmmZoneID    = nil
+                mmmAtlasType = nil
+                mmmAtlasZone = nil
+                return original_Zone_OnClick(a1, a2)
+            end
         end
     end
 end
@@ -549,14 +611,16 @@ local function OnWorldBossClick()
         end
     else
         if not AtlasLoot_ShowBossLoot or not AtlasFrame or not Atlas_Refresh then
-            DEFAULT_CHAT_FRAME:AddMessage("|cFFFF0000AtlasLoot not loaded.|r")
+            DEFAULT_CHAT_FRAME:AddMessage("|cFFFF0000Atlas or AtlasLoot not loaded.|r")
             return
         end
         local dataID     = WORLD_BOSS_MAP[bossName]
         local atlasIndex = ATLAS_OUTDOOR_INDEX[bossName]
+        local atlasKey   = ATLAS_OUTDOOR_KEY[bossName]
         if this.isEmeraldDragon then
             dataID, displayName = GetRandomNightmareDragon()
             atlasIndex = 2
+            atlasKey   = ATLAS_EMERALD_KEY
         end
         if dataID and atlasIndex then
             PlaySoundFile(SOUND_CLICK)
@@ -565,20 +629,24 @@ local function OnWorldBossClick()
             end
             WithContinentSort(function()
                 if AtlasFrame and AtlasOptions then
-                    AtlasOptions.AtlasType = 3
-                    AtlasOptions.AtlasZone = atlasIndex
+                    if not ParkAtlasOnKey(atlasKey) then
+                        AtlasOptions.AtlasType = 3
+                        AtlasOptions.AtlasZone = atlasIndex
+                    end
                     local savedAutoSelect = AtlasOptions.AtlasAutoSelect
                     AtlasOptions.AtlasAutoSelect = false
                     Atlas_Refresh()
-                    AtlasFrame:SetFrameStrata("FULLSCREEN")
+                    RaiseAtlasFrame(AtlasFrame)
                     AtlasFrame:Show()
                     AtlasOptions.AtlasAutoSelect = savedAutoSelect
-                    mmmAtlasType = 3
-                    mmmAtlasZone = atlasIndex
-                    mmmZoneID = ATLAS_DROPDOWNS[3] and ATLAS_DROPDOWNS[3][atlasIndex]
+                    mmmAtlasType = AtlasOptions.AtlasType
+                    mmmAtlasZone = AtlasOptions.AtlasZone
+                    mmmZoneID = ATLAS_DROPDOWNS[mmmAtlasType] and ATLAS_DROPDOWNS[mmmAtlasType][mmmAtlasZone]
                 end
             end)
-            local delayFrame = CreateFrame("Frame")
+            -- one reusable timer frame (a new frame per click was never freed)
+            if not lootDelayFrame then lootDelayFrame = CreateFrame("Frame") end
+            local delayFrame = lootDelayFrame
             delayFrame.timer = 0
             delayFrame:SetScript("OnUpdate", function()
                 this.timer = this.timer + arg1
@@ -622,18 +690,26 @@ local function OnAtlasClick()
         end
         local atlasType = ATLAS_CONTINENT_MAP[GetCurrentMapContinent()]
         local atlasZone = this.atlasID
+        local continentMap = CFM_CONTINENT_ID_MAP[GetCurrentMapContinent()]
+        local zoneKey = continentMap and continentMap[atlasZone]
         WithContinentSort(function()
-            AtlasOptions.AtlasType = atlasType
-            AtlasOptions.AtlasZone = atlasZone
+            if not ParkAtlasOnKey(zoneKey) then
+                if not IsValidAtlasSelection(atlasType, atlasZone) then
+                    DEFAULT_CHAT_FRAME:AddMessage("|cFFFF0000Atlas: no map for this marker.|r")
+                    return
+                end
+                AtlasOptions.AtlasType = atlasType
+                AtlasOptions.AtlasZone = atlasZone
+            end
             local savedAutoSelect = AtlasOptions.AtlasAutoSelect
             AtlasOptions.AtlasAutoSelect = false
             Atlas_Refresh()
-            AtlasFrame:SetFrameStrata("FULLSCREEN")
+            RaiseAtlasFrame(AtlasFrame)
             AtlasFrame:Show()
             AtlasOptions.AtlasAutoSelect = savedAutoSelect
-            mmmAtlasType = atlasType
-            mmmAtlasZone = atlasZone
-            mmmZoneID = ATLAS_DROPDOWNS[atlasType] and ATLAS_DROPDOWNS[atlasType][atlasZone]
+            mmmAtlasType = AtlasOptions.AtlasType
+            mmmAtlasZone = AtlasOptions.AtlasZone
+            mmmZoneID = ATLAS_DROPDOWNS[mmmAtlasType] and ATLAS_DROPDOWNS[mmmAtlasType][mmmAtlasZone]
         end)
         if AtlasQuestFrame then AtlasQuestFrame:Show() end
     end
@@ -995,18 +1071,33 @@ end
 -- Silent Atlas priming
 -- ============================================================
 
+-- Runs once per session. The player's own Atlas selection is put back afterwards (it used to
+-- be replaced by map 1/7 after every loading screen).
+local atlasPrimed = false
 local function PrimeAtlasSilently()
+    if atlasPrimed then return end
+    atlasPrimed = true
     if IsCFMBackend() then return end
     if not Atlas_Refresh or not AtlasOptions then return end
+    local savedType = AtlasOptions.AtlasType
+    local savedZone = AtlasOptions.AtlasZone
     WithContinentSort(function()
         AtlasOptions.AtlasType = 1
         AtlasOptions.AtlasZone = 7
         Atlas_Refresh()
     end)
+    if IsValidAtlasSelection(savedType, savedZone)
+        and (AtlasOptions.AtlasType ~= savedType or AtlasOptions.AtlasZone ~= savedZone) then
+        AtlasOptions.AtlasType = savedType
+        AtlasOptions.AtlasZone = savedZone
+        Atlas_Refresh()
+    end
 end
 
+local primerFrame
 local function ScheduleAtlasPriming()
-    local primerFrame = CreateFrame("Frame")
+    if atlasPrimed and atlasToggleHooked then return end
+    if not primerFrame then primerFrame = CreateFrame("Frame") end
     primerFrame.timer = 0
     primerFrame:SetScript("OnUpdate", function()
         this.timer = this.timer + arg1

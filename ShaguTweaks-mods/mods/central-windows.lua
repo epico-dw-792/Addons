@@ -62,8 +62,8 @@ module.enable = function(self)
     end
 
 
-    function SetDoublewideFrame(frame)
-        HookSetDoublewideFrame(frame)
+    function SetDoublewideFrame(frame, a2, a3)
+        HookSetDoublewideFrame(frame, a2, a3)
         local special = check(frame)
         if special then return end
         local frame = UIParent.doublewide or nil
@@ -74,8 +74,8 @@ module.enable = function(self)
     end
 
 
-    function SetLeftFrame(frame)
-        HookSetLeftFrame(frame)
+    function SetLeftFrame(frame, a2, a3)
+        HookSetLeftFrame(frame, a2, a3)
         local special = check(frame)
         if special then return end
         local left = UIParent.left or nil
@@ -84,8 +84,8 @@ module.enable = function(self)
     end
 
 
-    function MovePanelToLeft(frame)
-        HookMovePanelToLeft(frame)
+    function MovePanelToLeft(frame, a2, a3)
+        HookMovePanelToLeft(frame, a2, a3)
         local special = check(frame)
         if special then return end
         local left = UIParent.left or nil
@@ -94,8 +94,8 @@ module.enable = function(self)
     end
 
 
-    function SetCenterFrame(frame)
-        HookSetCenterFrame(frame)
+    function SetCenterFrame(frame, a2, a3)
+        HookSetCenterFrame(frame, a2, a3)
         local special = check(frame)
         if special then return end
         local left = UIParent.left or nil

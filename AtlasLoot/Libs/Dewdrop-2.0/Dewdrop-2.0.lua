@@ -2397,9 +2397,12 @@ local function activate(self, oldLib, oldDeactivate)
 			end
 		end)
 
+		-- These hooks are installed once, by the first Dewdrop copy that activates. A newer copy
+		-- embedded in another addon (e.g. SuperAPI) upgrades this library in place and does not
+		-- re-hook, so ask the (upgraded) library instead of this file's own "levels" table.
 		local DropDownList1_Show = DropDownList1.Show
 		function DropDownList1.Show(DropDownList1)
-			if levels[1] and levels[1]:IsVisible() then
+			if self:IsOpen() then
 				self:Close()
 			end
 			DropDownList1_Show(DropDownList1)
@@ -2407,7 +2410,7 @@ local function activate(self, oldLib, oldDeactivate)
 
 		local old_HideDropDownMenu = HideDropDownMenu
 		function HideDropDownMenu(num)
-			if levels[1] and levels[1]:IsVisible() then
+			if self:IsOpen() then
 				self:Close()
 			end
 			old_HideDropDownMenu(num)
@@ -2415,7 +2418,7 @@ local function activate(self, oldLib, oldDeactivate)
 
 		local old_CloseDropDownMenus = CloseDropDownMenus
 		function CloseDropDownMenus(num)
-			if levels[1] and levels[1]:IsVisible() then
+			if self:IsOpen() then
 				self:Close()
 			end
 			old_CloseDropDownMenus(num)

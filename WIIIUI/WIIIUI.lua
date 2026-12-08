@@ -311,7 +311,8 @@ function CreateCustomizedFrames()
 
 	local type
 	local point, relativeTo, relativePoint, xOfs, yOfs, relativeName
-	local widht, height, transparency
+	local widht, width, height, transparency
+	local children
 	local strata, frameLevel
 	local backdrop, texture, draw
 	local texLeft, texRight, texTop, texBottom
@@ -1464,6 +1465,7 @@ end
 
 function ApplyOnDragFunction()
 
+	local __
 	MiniMapBattlefieldFrame:RegisterForDrag("LeftButton")
 	MiniMapBattlefieldFrame:SetMovable()
 	MiniMapBattlefieldFrame:SetScript("OnDragStart", function()
@@ -1908,19 +1910,25 @@ function AlignBuffFrame()
 
 	end
 
-	TempEnchant1:SetScript("OnShow", function()
-		Aligner()
-	end)
-	TempEnchant1:SetScript("OnHide", function()
-		Aligner()
-	end)
-
-	TempEnchant2:SetScript("OnShow", function()
-		Aligner()
-	end)
-	TempEnchant2:SetScript("OnHide", function()
-		Aligner()
-	end)
+	-- Hook once and keep any OnShow/OnHide another addon or the default UI already set
+	local function HookTempEnchant(button)
+		if(button.wiiiuiHooked)then
+			return
+		end
+		button.wiiiuiHooked = true
+		local origShow = button:GetScript("OnShow")
+		local origHide = button:GetScript("OnHide")
+		button:SetScript("OnShow", function()
+			if(origShow)then origShow() end
+			Aligner()
+		end)
+		button:SetScript("OnHide", function()
+			if(origHide)then origHide() end
+			Aligner()
+		end)
+	end
+	HookTempEnchant(TempEnchant1)
+	HookTempEnchant(TempEnchant2)
 
 	if(wc3UI_Options.buffTopRight)then
 		Aligner()
@@ -2218,6 +2226,44 @@ function AlignXPBar()
 
 end
 
+-- Deferred refresh for the three weapon icons (see AlignWeaponFrame).
+-- soon[i]: next refresh time, late[i]: a second refresh (ammo recount).
+local WIIIUI_weaponSoon, WIIIUI_weaponLate = {}, {}
+local WIIIUI_weaponRefresher = CreateFrame("Frame")
+WIIIUI_weaponRefresher:Hide()
+WIIIUI_weaponRefresher:SetScript("OnUpdate", function()
+	local now = GetTime()
+	local pending = false
+	for i = 1, 3 do
+		local due = WIIIUI_weaponSoon[i]
+		if(due and now >= due)then
+			WIIIUI_weaponSoon[i] = nil
+			AlignWeaponFrame(i)
+		end
+		local late = WIIIUI_weaponLate[i]
+		if(late and now >= late)then
+			WIIIUI_weaponLate[i] = nil
+			AlignWeaponFrame(i)
+		end
+		if(WIIIUI_weaponSoon[i] or WIIIUI_weaponLate[i])then
+			pending = true
+		end
+	end
+	if(not pending)then
+		this:Hide()
+	end
+end)
+
+function WIIIUI_QueueWeaponFrame(frameNumber, delay, isLate)
+	local list = isLate and WIIIUI_weaponLate or WIIIUI_weaponSoon
+	local due = GetTime() + (delay or 0.2)
+	-- keep the earliest pending time so a steady stream of events cannot postpone the refresh forever
+	if(list[frameNumber] == nil or due < list[frameNumber])then
+		list[frameNumber] = due
+	end
+	WIIIUI_weaponRefresher:Show()
+end
+
 function AlignWeaponFrame(frameNumber)
 
 	local alignerX, alignerY
@@ -2228,7 +2274,6 @@ function AlignWeaponFrame(frameNumber)
 	local hp, sp
 	local ammoSlot, currentAmmo
 	local extraSpace
-	local time
 
 	local function UpdateAmmo()
 		-- Ammo part
@@ -2364,43 +2409,32 @@ function AlignWeaponFrame(frameNumber)
 	end
 	weaponNumbersText:SetPoint("BOTTOMLEFT", weaponIconFrame, "TOPLEFT", wc3UI_Options.uiScale * 0.1294, (wc3UI_Options.uiScale * -0.1667) - extraSpace + (wc3UI_Options.uiScale <= 210 and -3 or 0))
 
-	weaponMainFrame:SetScript("OnEvent", function()
+	-- Events are hooked once per icon. Bursts of UNIT_AURA / attack power events
+	-- (every buff tick in combat) are merged into one refresh per icon.
+	if(not weaponMainFrame.wiiiuiEventsHooked)then
+		weaponMainFrame.wiiiuiEventsHooked = true
+		weaponMainFrame:SetScript("OnEvent", function()
 
-		if(event == "UPDATE_SHAPESHIFT_FORM" or event == "LEARNED_SPELL_IN_TAB" or event == "SPELLS_CHANGED" or event == "CHARACTER_POINTS_CHANGED" ) then -- I don't remember why I have this here to begin with :(
-			AlignWeaponFrame(frameNumber)
-		elseif(event == "UNIT_ATTACK_POWER" or event == "UNIT_RANGED_ATTACK_POWER" or event == "UNIT_INVENTORY_CHANGED"or event == "UNIT_AURA") then
-			if(arg1 == "player")then
-				AlignWeaponFrame(frameNumber)
-
-				-- Update the ammo count
-				if(event == "UNIT_INVENTORY_CHANGED")then
-					
-					if(weaponIconSelected == 0)then
-
-						UpdateAmmo()
-						time = 0
-						weaponMainFrame:SetScript("OnUpdate", function()
-							time = time + arg1
-						
-							if(time > 2)then
-								UpdateAmmo()
-								weaponMainFrame:SetScript("OnUpdate", nil)
-							end
-						end)
-					end
+			if(event == "UPDATE_SHAPESHIFT_FORM" or event == "LEARNED_SPELL_IN_TAB" or event == "SPELLS_CHANGED" or event == "CHARACTER_POINTS_CHANGED" ) then
+				WIIIUI_QueueWeaponFrame(frameNumber, 0.05)
+			elseif(arg1 == "player")then
+				WIIIUI_QueueWeaponFrame(frameNumber, 0.2)
+				-- Ammo count settles a moment after the inventory event
+				if(event == "UNIT_INVENTORY_CHANGED" and wc3UI_Options["weaponIconSelected"..frameNumber] == 0)then
+					WIIIUI_QueueWeaponFrame(frameNumber, 2, true)
 				end
 			end
-		end
 
-	end)
-	weaponMainFrame:RegisterEvent("UPDATE_SHAPESHIFT_FORM")
-	weaponMainFrame:RegisterEvent("UNIT_RANGED_ATTACK_POWER")
-	weaponMainFrame:RegisterEvent("UNIT_ATTACK_POWER")
-	weaponMainFrame:RegisterEvent("UNIT_INVENTORY_CHANGED")
-	weaponMainFrame:RegisterEvent("LEARNED_SPELL_IN_TAB")
-	weaponMainFrame:RegisterEvent("SPELLS_CHANGED")
-	weaponMainFrame:RegisterEvent("CHARACTER_POINTS_CHANGED")
-	weaponMainFrame:RegisterEvent("UNIT_AURA")
+		end)
+		weaponMainFrame:RegisterEvent("UPDATE_SHAPESHIFT_FORM")
+		weaponMainFrame:RegisterEvent("UNIT_RANGED_ATTACK_POWER")
+		weaponMainFrame:RegisterEvent("UNIT_ATTACK_POWER")
+		weaponMainFrame:RegisterEvent("UNIT_INVENTORY_CHANGED")
+		weaponMainFrame:RegisterEvent("LEARNED_SPELL_IN_TAB")
+		weaponMainFrame:RegisterEvent("SPELLS_CHANGED")
+		weaponMainFrame:RegisterEvent("CHARACTER_POINTS_CHANGED")
+		weaponMainFrame:RegisterEvent("UNIT_AURA")
+	end
 		
 end
 
@@ -2530,6 +2564,9 @@ end
 
 local function AlignActionBars()
 	
+	-- layout values shared with AlignActionSlot below (were leaking as globals size/spacing)
+	local size, extraSize, spacing, extraSpacing
+
 	function AlignActionSlot(buttonName, number, extraY)
 		
 		local previousAB
@@ -3138,7 +3175,8 @@ function AlignMicroButtons()
 					TalentMicroButton:Show()
 				end
 
-				if(arg1 > 2)then
+				-- stop after 2 seconds (was `arg1 > 2`, a per-frame delta, so it never stopped)
+				if(talentTime > 2)then
 					TalentMicroButton:SetScript("OnUpdate", nil)
 				end
 			end)
@@ -3421,6 +3459,7 @@ end
 function AlignRightPart()
 
 	local extraX, extraHeight
+	local top, emptySpace, cutTexCoord, makeSmaller, shiftExtra
 	local shiftWidth
 	local offset, offset2
 	local alignExtraHorizontal, alignExtraHorizontal2
@@ -3891,6 +3930,8 @@ function LowHPWarning()
 
 		if(event == "PLAYER_DEAD")then
 			lowHPEvent:SetScript("OnUpdate", nil)
+			-- allow the warning pulse to start again after resurrection
+			evenStarted = false
 		end
 
 		if(arg1 == "player")then
@@ -5023,6 +5064,7 @@ end
 function CheckResizeInput()
 
 	local number
+	local editbox
 
 	editbox = _G['WIIIUI_menuEditboxUIScale']
 	number = tonumber(editbox:GetText())
@@ -5054,6 +5096,7 @@ end
 function CheckExtendInput(number)
 	
 	local number
+	local editbox
 
 	editbox = _G['WIIIUI_menuEditboxExtendBottomRight']
 	number = tonumber(editbox:GetText())
@@ -5086,6 +5129,7 @@ end
 function CheckPortraitScaleChange()
 
 	local number
+	local editbox
 
 	editbox = _G['WIIIUI_menuEditboxPortraitScale']
 	number = tonumber(editbox:GetText())
@@ -5206,6 +5250,7 @@ end
 
 function CustomColorPicker()
 
+	local r, g, b, a
 	function ShowColorPicker(r, g, b, a, changedCallback)
 		ColorPickerFrame.hasOpacity, ColorPickerFrame.opacity = (a ~= nil), a;
 		ColorPickerFrame.previousValues = {r,g,b,a};
@@ -5326,6 +5371,7 @@ end
 function ChangeCastbarAlignment()
 
 	local number
+	local editbox
 
 	editbox = _G['WIIIUI_menuEditboxCastbarAlignment']
 	number = tonumber(editbox:GetText())
@@ -5616,6 +5662,7 @@ end
 function ChangeRightBlackChatPart()
 
 	local number
+	local editbox
 
 	editbox = _G['WIIIUI_Config_RightPartWidth']
 	number = tonumber(editbox:GetText())

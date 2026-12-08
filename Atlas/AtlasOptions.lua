@@ -125,7 +125,7 @@ end
 
 function AtlasOptionsFrameDropDownCats_Initialize()
 
-	local i;
+	local i, info;
 	for i = 1, getn(Atlas_DropDownLayouts_Order), 1 do
 		info = {
 			text = Atlas_DropDownLayouts_Order[i];

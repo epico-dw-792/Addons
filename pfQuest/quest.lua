@@ -590,23 +590,27 @@ end
 
 -- Save the abandoned questname to remove from history
 local HookAbandonQuest = AbandonQuest
-AbandonQuest = function()
+AbandonQuest = function(a1, a2, a3)
   pfQuest.abandon = GetAbandonQuestName()
-  HookAbandonQuest()
+  return HookAbandonQuest(a1, a2, a3)
 end
 
 local function UpdateQuestLevel(button, id)
   local title, level, tag, header = compat.GetQuestLogTitle(id)
   if header or not title then return end
-  button:SetText(" [" .. ( level or "??" ) .. ( tag and "+" or "") .. "] " .. title)
+  -- keep a wider indent that another addon put in front of the title
+  -- (AI_VoiceOver places its play button there)
+  local _, _, indent = string.find(button:GetText() or "", "^(%s*)")
+  if not indent or string.len(indent) < 3 then indent = " " end
+  button:SetText(indent .. "[" .. ( level or "??" ) .. ( tag and "+" or "") .. "] " .. title)
   if not QuestLogTitleButton_Resize then return end
   QuestLogTitleButton_Resize(button)
 end
 
 -- Update quest id button
 local pfHookQuestLog_Update = QuestLog_Update
-QuestLog_Update = function()
-  pfHookQuestLog_Update()
+QuestLog_Update = function(a1, a2, a3)
+  pfHookQuestLog_Update(a1, a2, a3)
 
   if pfQuest_config["questloglevel"] == "1" then
     if client >= 30300 then
@@ -710,8 +714,9 @@ if not GetQuestLink then -- Allow to send questlinks from questlog
 
       -- read and set title
       if id and id > 0 and pfDB["quests"]["loc"][id] then
-        local questlevel = tonumber(pfDB["quests"]["data"][id]["lvl"])
-        local color = pfQuestCompat.GetDifficultyColor(questlevel)
+        -- some quests have no level in the database
+        local questlevel = pfDB["quests"]["data"][id] and tonumber(pfDB["quests"]["data"][id]["lvl"])
+        local color = questlevel and pfQuestCompat.GetDifficultyColor(questlevel) or { r = 1, g = 1, b = 0 }
         ItemRefTooltip:AddLine(pfDB["quests"]["loc"][id].T, color.r, color.g, color.b)
       elseif hasTitle then
         ItemRefTooltip:AddLine(questTitle, 1,1,0)

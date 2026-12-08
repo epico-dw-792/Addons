@@ -209,13 +209,14 @@ pfMap.tooltip:SetScript("OnShow", function()
   if pfQuest_config.showtooltips == "0" then return end
 
   local name = getglobal("GameTooltipTextLeft1") and getglobal("GameTooltipTextLeft1"):GetText() or "__NONE__"
-  local zone = pfMap:GetMapID(GetCurrentMapContinent(), GetCurrentMapZone())
 
   -- remove all colors from received tooltip text
   name = string.gsub(name, "|c%x%x%x%x%x%x%x%x", "")
   name = string.gsub(name, "|r", "")
 
   if pfMap.tooltips[name] and pfMap.tooltips[name] then
+    -- only look up the current map when the tooltip belongs to a known spawn
+    local zone = pfMap:GetMapID(GetCurrentMapContinent(), GetCurrentMapZone())
     for title, obj in pairs(pfMap.tooltips[name]) do
       if obj[zone] then
         pfMap:ShowTooltip(obj[zone], GameTooltip)
@@ -246,9 +247,9 @@ function pfMap.tooltip:GetColor(min, max)
     r1, g1, b1 = 1, 1, 0
     r2, g2, b2 = 0, 1, 0
   end
-  r = r1 + (r2 - r1)*perc
-  g = g1 + (g2 - g1)*perc
-  b = b1 + (b2 - b1)*perc
+  local r = r1 + (r2 - r1)*perc
+  local g = g1 + (g2 - g1)*perc
+  local b = b1 + (b2 - b1)*perc
 
   return r, g, b
 end
@@ -278,7 +279,7 @@ function pfMap:ShowTooltip(meta, tooltip)
         local objectives = GetNumQuestLeaderBoards(qid)
         catch = true
 
-        local symbol = ( complete or objectives == 0 ) and "|cff555555[|cffffcc00?|cff555555]|r " or "|cff555555[|cffffcc00!|cff555555]|r "
+        local symbol = ( complete == 1 or complete == true or objectives == 0 ) and "|cff555555[|cffffcc00?|cff555555]|r " or "|cff555555[|cffffcc00!|cff555555]|r "
         tooltip:AddLine(symbol .. meta["quest"], 1, 1, 0)
 
         if objectives then
@@ -399,12 +400,28 @@ function pfMap:GetMapNameByID(id)
   return pfDB["zones"]["loc"][id] or nil
 end
 
+-- cache name to id lookups: the minimap refresh asks for the current zone
+-- up to 20 times per second while moving, and each lookup used to scan the
+-- whole zone table. The cache is dropped whenever the zone table changes.
+local mapid_cache, mapid_cache_db = {}, nil
 function pfMap:GetMapIDByName(search)
-  for id, name in pairs(pfDB["zones"]["loc"]) do
+  local db = pfDB["zones"]["loc"]
+  if mapid_cache_db ~= db then
+    mapid_cache, mapid_cache_db = {}, db
+  end
+
+  if search and mapid_cache[search] ~= nil then
+    return mapid_cache[search] or nil
+  end
+
+  for id, name in pairs(db) do
     if name == search then
+      if search then mapid_cache[search] = id end
       return id
     end
   end
+
+  if search then mapid_cache[search] = false end
 end
 
 function pfMap:ShowMapID(map)

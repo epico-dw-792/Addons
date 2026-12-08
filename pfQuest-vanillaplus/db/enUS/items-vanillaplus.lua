@@ -49,6 +49,7 @@ pfDB["items"]["enUS-vanillaplus"] = {
   [26280] = "Tatooes of Concentration",
   [26281] = "Gladiator\'s Throwing Blades",
   [50001] = "Rockhide Boar Meat",
+  [50002] = "Tog\'s Letter",
   [50003] = "Brannol\'s Sewing Kit",
   [50010] = "Lost Arathor Manifest - Page 1",
   [50011] = "Lost Arathor Manifest - Page 2",

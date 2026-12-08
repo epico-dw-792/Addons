@@ -158,7 +158,7 @@ module.enable = function(self)
 		end
 
 		-- debuffs
-		local debuff, debuffApplication, debuffCount
+		local debuff, debuffApplications, debuffCount
 		for i=1, debuffButtons do
 			debuff, debuffApplications = UnitDebuff("target", i)
 			button = getglobal("TargetFrameDebuff"..i)
@@ -184,6 +184,14 @@ module.enable = function(self)
 	end
 
 	TargetDebuffButton_Update()
-	TargetDebuffButton_Update = TargetDebuffButtonExtended_Update
+	-- chain instead of replacing: other modules (ShaguTweaks "Debuff Timer",
+	-- "Grylls Restyle") hook TargetDebuffButton_Update too, and the module
+	-- enable order is not fixed. The previous chain runs first, then the
+	-- extended update redraws all 16 buffs and debuffs.
+	local HookTargetDebuffButton_Update = TargetDebuffButton_Update
+	TargetDebuffButton_Update = function(a1, a2, a3)
+		HookTargetDebuffButton_Update(a1, a2, a3)
+		TargetDebuffButtonExtended_Update()
+	end
 	resize()
 end

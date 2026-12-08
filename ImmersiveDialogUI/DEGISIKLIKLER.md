@@ -1,0 +1,70 @@
+# ImmersiveDialogUI – Bu kurulumda yapılan değişiklikler
+
+Bu klasördeki kod, yukarıdaki README'de anlatılan ImmersiveDialogUI'nin (moiian) daha önce yerel olarak
+1.12'ye uyarlanmış hâlidir. Bu turda aşağıdaki düzeltmeler yapıldı. Ayarların (`ImmersiveUIDB`) yapısı
+değişmedi; yalnızca yeni bir anahtar (`KEY_VOICE`) eklendi ve ilk açılışta varsayılanla doldurulur.
+
+## Yeni: diyalogda seslendirmeyi atlama tuşu (AI_VoiceOver ile)
+- Gossip ya da görev diyaloğu açıkken **V** tuşu, AI_VoiceOver'ın o an okuduğu satırı atlar
+  (sıradaki satır varsa o çalmaya başlar). Diyalog açıkken klavye diyaloğa ait olduğu ve VoiceOver
+  penceresi saydam tutulduğu için seslendirmeyi kontrol etmenin başka yolu yoktu.
+- Tuş `/idui` → HUD sekmesinde **"Skip Voice"** düğmesinden değiştirilebilir; "Reset" onu da V'ye döndürür.
+- Çalan bir ses yoksa ya da AI_VoiceOver yüklü değilse tuş eskisi gibi davranır.
+
+## Diğer eklentileri / Blizzard arayüzünü bozan şeyler düzeltildi
+- `money.frame.lua` (.toc ile yükleniyordu) Blizzard'ın `MoneyTypeInfo` tablosunu ve
+  `MoneyFrame_OnLoad`, `SmallMoneyFrame_OnLoad`, `MoneyFrame_OnEvent`, `MoneyFrame_SetType`,
+  `SetMoneyFrameColor` fonksiyonlarını oyundaki tüm para çerçeveleri (çanta, satıcı, posta, ticaret,
+  müzayede) için eziyordu. Artık yalnızca oyunda yoksa tanımlanıyor; eklentinin kendi
+  `DMoneyFrame_UpdateMoney` / `DMoneyFrame_Update` fonksiyonları aynen duruyor.
+- `ui.panel.template.lua` Blizzard'ın kaydırma yardımcılarını eziyordu. Özellikle
+  `ScrollingEdit_OnTextChanged` boş bir taslaktı: posta gövdesi, makro düzenleyici gibi kaydırmalı yazı
+  kutularında yazarken imlece kaydırma çalışmıyordu. Artık yalnızca eksiklerse tanımlanıyor.
+- `fonts.xml` içinde yazı tipi yanlışlıkla `GameFontDisable` adıyla tanımlıydı: Blizzard'ın aynı adlı
+  yazı tipini (pfQuest tarayıcısı da kullanıyor) eziyor, düğme şablonunun aradığı `DGameFontDisable` ise
+  hiç bulunamıyordu. Adı `DGameFontDisable` yapıldı; pasif "Devam" düğmesi artık gri görünür.
+- `gossip.frame.xml` ve `quest.frame.xml` içindeki `<Script file="src\...">` satırları XML'in kendi
+  klasörüne göre çözüldüğü için hiçbir dosyaya ulaşmıyordu (FrameXML.log hatası). Lua dosyaları zaten
+  .toc'tan yüklendiği için bu satırlar kaldırıldı; çift yükleme yok.
+
+## Diyalog geçişleri (gossip ↔ görev)
+- Gossip'ten görev penceresine geçerken ya da görev ödülünden sonra NPC menüsü 150 ms'lik gecikmeli
+  kapanma içinde yeniden açılınca, kapanan pencere tüm arayüzü diyaloğun ortasında geri açıyor, kara
+  bantları kaldırıyor ve kamerayı dışarı alıyordu. Artık diğer diyalog penceresi açık kaldığı sürece
+  arayüz gizli kalıyor; geri getirme son pencere kapanınca yapılıyor.
+- Bu geçişlerde VoiceOver penceresinin "asıl saydamlığı" 0 olarak kaydedilip geri yükleniyor ve
+  VoiceOver penceresi /reload'a kadar görünmez kalabiliyordu. Asıl değer artık çerçevenin üzerinde
+  (`iduiSavedAlpha` alanı) bir kez saklanıyor.
+- Görev penceresi kapanırken gossip diyaloğu hâlâ açıksa Blizzard'ın gossip penceresi görünür
+  yapılmıyor (ekranda iki gossip penceresi çıkıyordu).
+- Diyalog bitince bazı çerçeveler artık körlemesine geri gösterilmiyor: eski NPC ipucu (GameTooltip)
+  ekranda asılı kalıyordu; hedef yoksa boş hedef çerçevesi, açık kalmış açılır menüler (DropDownList)
+  geri geliyordu.
+- Gossip penceresi GOSSIP_CLOSED gelmeden gizlenirse klavye yakalayıcı (`DGossipKeyFrame`) kapatılıyor;
+  tuşların yutulması önleniyor.
+
+## Diğer küçük düzeltmeler
+- XP çubuğu (GW2 tarzı): diyalog ya da uçuş (CinematicTravel) arayüzü gizlerken görev ödülünün XP'si
+  gelince çubuk kara bantların üstünde beliriyordu. Çubuğu artık yalnızca ayar değişikliği /
+  VARIABLES_LOADED gösteriyor; gizlenen çubuk diyalog/uçuş bitince geri geliyor.
+- `SetFontColor` (InnkeeperRumors da kullanıyor): nil nesnede / bilinmeyen renk anahtarında hata
+  vermiyor; boyut verilmezse `/idui` yazı boyutu kullanılıyor (önceden ilk görev penceresi açılana kadar
+  gossip seçenekleri hep 19 punto kalıyordu).
+- Gossip seçeneği simgeleri: "inn" artık tam kelime aranıyor ("beginning", "dinner" gibi sözcükler
+  hancı simgesi almıyor). Eksik olan `gossipGossipIcon.tga` eklendi (konuşma balonu; InnkeeperRumors'un
+  "söylenti" seçeneği de bu dosyayı kullanıyor). `vendorGossipIcon.tga` 33x34 boyutundaydı (1.12 2'nin
+  kuvveti olmayan dokuları yükleyemez); 32x32 yapıldı, satıcı simgesi artık görünüyor.
+
+## Değişmeyenler (diğer eklentilerin dayandığı arayüz)
+`DGossipFrameUpdate`, `DGossipTitleButton_OnClick_Direct` (her zaman global adıyla çağrılıyor),
+`DGossipFrame.buttonIndex`, `DGossipTitleButton1..32` (+ `...GossipIcon` dokuları), `NUMGOSSIPBUTTONS`,
+`SetFontColor(button, "TitleBrown")`, `DGossipFrame_CloseUI()`, ödülde global `GetQuestReward(choice)`,
+`/idui`, `/iduicheck`, `ImmersiveUIDB`, `DGossipKeyFrame`, tüm `D*` çerçeve adları.
+
+## Diğer eklentilerle ilişki
+- **InnkeeperRumors**: gossip listesine "söylenti" seçeneği ekler (yukarıdaki arayüzü kullanır).
+- **AI_VoiceOver**: diyalog sırasında VoiceOver penceresi saydam tutulur, sesler çalmaya devam eder;
+  V tuşu satır atlar.
+- **CinematicTravel**: uçuşta aynı yöntemle arayüzü gizler; `DGossipKeyFrame` adını kullanır.
+- **WIIIUI**: alt çubuklar WIIIUI'ye aittir. GW2 tarzı XP çubuğu ekranın en altına ek bir çubuk koyar;
+  WIIIUI ile çakışıyorsa `/idui` → "XP bar looks like GuildWars 2" kutusundan kapatılabilir.

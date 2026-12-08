@@ -66,7 +66,10 @@ module.enable = function(self)
       this.start, this.max, this.current = GetTime(), 2, 0
     end
 
-    local pos = 120 * (this.current / this.max)
+    -- use the real bar width (other UIs such as WIIIUI resize the mana bar)
+    local width = this:GetWidth()
+    if not width or width <= 0 then width = 120 end
+    local pos = width * (this.current / this.max)
     this.spark:SetPoint("LEFT", pos - 8.5, 0)
   end)
 

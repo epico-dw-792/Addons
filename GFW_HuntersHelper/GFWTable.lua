@@ -3,7 +3,7 @@
 -- Utilities for manipulating tables 
 ------------------------------------------------------
 
-GFWTABLE_THIS_VERSION = 5;
+GFWTABLE_THIS_VERSION = 6;
 
 ------------------------------------------------------
 
@@ -115,7 +115,7 @@ function GFWTable_temp_KeyOf(aTable, item)
 	if (aTable == nil or type(aTable) ~= "table") then
 		return nil; -- caller probably won't expect this, causing traceable error in their code
 	end
-	for key, value in aTable do
+	for key, value in pairs(aTable) do
 		if (item == value) then
 			return key;
 		end
@@ -139,7 +139,7 @@ function GFWTable_temp_Count(aTable)
 		return nil; -- caller probably won't expect this, causing traceable error in their code
 	end
 	local count = 0;
-	for key, value in aTable do
+	for key, value in pairs(aTable) do
 		count = count + 1;
 	end
 	return count;

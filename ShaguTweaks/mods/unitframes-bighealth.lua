@@ -22,11 +22,18 @@ for _, name in pairs(tocs) do
 end
 
 module.enable = function(self)
-  PlayerFrameTexture:SetTexture(addonpath .. "\\img\\UI-TargetingFrame")
-  PlayerFrameHealthBar:SetPoint("TOPLEFT", 106, -22)
-  PlayerFrameHealthBar:SetHeight(30)
+  -- WIIIUI (loaded after ShaguTweaks) takes the player health bar out of the
+  -- player frame, sizes it and colors it by health. The player part of this
+  -- module would fight with that, so only the target frame is changed then.
+  local wiiiui = IsAddOnLoaded("WIIIUI")
 
-  PlayerStatusTexture:SetTexture(addonpath .. "\\img\\UI-Player-Status")
+  if not wiiiui then
+    PlayerFrameTexture:SetTexture(addonpath .. "\\img\\UI-TargetingFrame")
+    PlayerFrameHealthBar:SetPoint("TOPLEFT", 106, -22)
+    PlayerFrameHealthBar:SetHeight(30)
+
+    PlayerStatusTexture:SetTexture(addonpath .. "\\img\\UI-Player-Status")
+  end
 
   TargetFrameTexture:SetTexture(addonpath .. "\\img\\UI-TargetingFrame")
   TargetFrameHealthBar:SetPoint("TOPRIGHT", -106, -22)
@@ -72,7 +79,7 @@ module.enable = function(self)
   -- delay to first draw
   wait:SetScript("OnUpdate", function()
     -- move text strings a bit higher
-    if PlayerFrameHealthBar.TextString then
+    if PlayerFrameHealthBar.TextString and not wiiiui then
       PlayerFrameHealthBar.TextString:SetPoint("TOP", PlayerFrameHealthBar, "BOTTOM", 0, 23)
     end
 
@@ -81,7 +88,7 @@ module.enable = function(self)
     end
 
     -- use class color for player (if enabled)
-    if PlayerFrameNameBackground then
+    if PlayerFrameNameBackground and not wiiiui then
       -- disable vanilla ui color restore functions
       PlayerFrameHealthBar._SetStatusBarColor = PlayerFrameHealthBar.SetStatusBarColor
       PlayerFrameHealthBar.SetStatusBarColor = function() return end

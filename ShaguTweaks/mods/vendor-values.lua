@@ -3895,12 +3895,15 @@ module.enable = function(self)
   end)
 
   local HookSetItemRef = SetItemRef
-  SetItemRef = function(link, text, button)
-    local itemID = GetItemIDFromLink(GameTooltip.itemLink)
-    HookSetItemRef(link, text, button)
-    if not IsAltKeyDown() and not IsShiftKeyDown() and not IsControlKeyDown() and itemID then
+  SetItemRef = function(link, text, button, a4, a5, a6)
+    -- read the item id of the clicked link (GameTooltip.itemLink belongs to
+    -- whatever the mouse hovered last and is usually empty here)
+    local itemID = link and GetItemIDFromLink(link)
+    local r1, r2, r3 = HookSetItemRef(link, text, button, a4, a5, a6)
+    if not IsAltKeyDown() and not IsShiftKeyDown() and not IsControlKeyDown() and itemID and ItemRefTooltip:IsVisible() then
       AddVendorPrices(ItemRefTooltip, itemID, 1)
     end
+    return r1, r2, r3
   end
 
   local HookSetBagItem = GameTooltip.SetBagItem

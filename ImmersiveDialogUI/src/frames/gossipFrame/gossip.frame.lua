@@ -245,17 +245,40 @@ local function GossipShouldKeepFrame(name)
     )
 end
 
+-- FIX: VoiceOver çerçevesinin asıl alfa değeri çerçevenin kendisinde saklanır. Gossip ve görev
+-- pencereleri üst üste açılınca ikinci gizleme alfa=0'ı "asıl değer" diye kaydediyor ve
+-- VoiceOverFrame /reload'a kadar görünmez kalıyordu.
+local function GossipDimVoiceOverFrame(frame)
+    if frame.iduiSavedAlpha == nil then
+        frame.iduiSavedAlpha = frame:GetAlpha()
+    end
+    table.insert(GossipVOFrames, {frame = frame, alpha = frame.iduiSavedAlpha})
+    frame:SetAlpha(0)
+end
+
+-- FIX: Durumu oyun tarafından yönetilen çerçeveleri körlemesine geri gösterme
+-- (diyalog sonrası eski NPC ipucu ekranda asılı kalıyordu; hedef kalmadıysa boş hedef çerçevesi).
+local function GossipCanRestoreFrame(frame)
+    if not frame or not frame.Show then return false end
+    if frame == GameTooltip then return false end
+    if frame == TargetFrame and not UnitExists("target") then return false end
+    local name = frame.GetName and frame:GetName()
+    if name and string.find(name, "^DropDownList") then return false end
+    return true
+end
+
 function HideAllFramesExceptDGossip()
-    GossipHiddenFrames = {}
-    GossipVOFrames = {}
+    -- FIX: Listeler sıfırlanmıyor, ekleniyor: görev penceresi açıkken gossip kapanıp yeniden açılırsa
+    -- önceki gizlenmiş çerçeveler kaybolmasın (geri getirme her zaman listeyi boşaltır).
+    GossipHiddenFrames = GossipHiddenFrames or {}
+    GossipVOFrames = GossipVOFrames or {}
     if QuestFrameCloseButton then QuestFrameCloseButton:Hide() end
     local children = { UIParent:GetChildren() }
     for _, frame in ipairs(children) do
         local name = frame:GetName()
         if frame:IsVisible() and not GossipShouldKeepFrame(name) then
             if name and string.find(name, "VoiceOver") then
-                table.insert(GossipVOFrames, {frame = frame, alpha = frame:GetAlpha()})
-                frame:SetAlpha(0)
+                GossipDimVoiceOverFrame(frame)
             else
                 frame:Hide()
                 table.insert(GossipHiddenFrames, frame)
@@ -276,11 +299,16 @@ function HideAllFramesExceptDGossip()
 end
 
 function RestoreGossipHiddenFrames()
-    for _, frame in ipairs(GossipHiddenFrames) do
-        if frame and frame.Show then frame:Show() end
+    for _, frame in ipairs(GossipHiddenFrames or {}) do
+        if GossipCanRestoreFrame(frame) then frame:Show() end
     end
-    for _, data in ipairs(GossipVOFrames) do
-        if data.frame and data.frame.SetAlpha then data.frame:SetAlpha(data.alpha or 1) end
+    for _, data in ipairs(GossipVOFrames or {}) do
+        local frame = data.frame
+        if frame and frame.SetAlpha then
+            local alpha = frame.iduiSavedAlpha or data.alpha or 1
+            frame.iduiSavedAlpha = nil
+            frame:SetAlpha(alpha)
+        end
     end
     GossipHiddenFrames = {}
     GossipVOFrames = {}
@@ -432,6 +460,11 @@ function DGossipFrame_OnKeyDown()
         return
     end
 
+    -- YENİ: AI_VoiceOver seslendirmesini diyalogdan çıkmadan atla (varsayılan tuş V)
+    if key == ((ImmersiveUIDB and ImmersiveUIDB.KEY_VOICE) or "V") and IDUI_VoiceOverSkip() then
+        return
+    end
+
     DGossipKeyFrame:EnableKeyboard(false)
     local reEnableTime = GetTime() + 0.05
     DGossipKeyFrame:SetScript("OnUpdate", function()
@@ -506,11 +539,35 @@ function DGossipFrame_CloseUI()
     CloseGossip();
 end
 
+-- YENİ: AI_VoiceOver entegrasyonu. Diyalog açıkken VoiceOver çerçevesi saydamdır ve klavye diyalogda
+-- olduğu için /vo komutları da yazılamaz; bu yüzden diyalog tuşlarından biri o an çalan satırı atlar.
+-- VoiceOver yoksa ya da çalan bir şey yoksa false döner (tuş eskisi gibi davranır).
+function IDUI_VoiceOverSkip()
+    local vo = VoiceOver
+    if type(vo) ~= "table" then return false end
+    local queue = vo.SoundQueue
+    if type(queue) ~= "table" or type(queue.GetCurrentSound) ~= "function" or type(queue.RemoveSoundFromQueue) ~= "function" then
+        return false
+    end
+    local current = queue:GetCurrentSound()
+    if not current then return false end
+    local ok = pcall(queue.RemoveSoundFromQueue, queue, current)
+    return ok and true or false
+end
+
 -- FIX: OnHide içine taşınan temizlik ve kamera dönüşü (quest.frame.lua ile aynı)
 function DGossipFrame_OnHide()
     PlaySound("igQuestListClose")
-    IDUICamOut()
     ResetGossipPaginationState()
+    -- FIX: Pencere GOSSIP_CLOSED gelmeden gizlenirse klavye yakalayıcı açık kalıp tuşları yutmasın
+    if DGossipKeyFrame then DGossipKeyFrame:EnableKeyboard(false) end
+    -- FIX: Gossip -> görev geçişinde görev penceresi hâlâ açıksa arayüzü, kara bantları ve kamerayı ona
+    -- bırak. DQuestFrame kapanınca RestoreHiddenFrames gossip listelerini de geri getirir. Eskiden burada
+    -- tüm arayüz görev diyaloğunun ortasında geri açılıyor, bantlar kayboluyor, kamera dışarı çıkıyordu.
+    if DQuestFrame and DQuestFrame:IsVisible() then
+        return
+    end
+    IDUICamOut()
     RestoreGossipHiddenFrames()
     HideBlackBars()
     if WIIIUI_FlushPendingShows then
@@ -733,7 +790,8 @@ function DetermineGossipIconType(gossipText)
     if string.find(text, "profession") and string.find(text, "trainer") then return "professionTrainer"
     elseif string.find(text, "class") and string.find(text, "trainer") then return "classTrainer"
     elseif string.find(text, "stable") then return "stablemaster"
-    elseif string.find(text, "inn") then return "innkeeper"
+    -- FIX: "inn" artık tam kelime aranıyor ("beginning", "dinner", "winning" hanci simgesi almasın)
+    elseif HasWholeWord(text, "inn") or string.find(text, "innkeeper") then return "innkeeper"
     elseif string.find(text, "mailbox") then return "mailbox"
     elseif string.find(text, "guild master") then return "guildMaster"
     elseif string.find(text, "trainer") and string.find(text, "pet") then return "pettrainer"

@@ -27,13 +27,33 @@ FPSFrame.text:SetText("FPS: 0")
 -- GÜNCELLEME
 -- ============================================================
 local elapsed = 0
+local lastFPS
 
 FPSFrame:SetScript("OnUpdate", function()
     elapsed = elapsed + arg1
     if elapsed >= UPDATE_INTERVAL then
-        local fps = GetFramerate() or 0
-        FPSFrame.text:SetText(string.format("FPS: %d", math.floor(fps + 0.5)))
+        local fps = math.floor((GetFramerate() or 0) + 0.5)
+        -- değer değişmediyse yazıyı yeniden kurma
+        if fps ~= lastFPS then
+            lastFPS = fps
+            FPSFrame.text:SetText(string.format("FPS: %d", fps))
+        end
         elapsed = 0
+    end
+end)
+
+-- ============================================================
+-- KAYITLI AYAR (gizle/göster durumu /reload ve girişten sonra korunur)
+-- ============================================================
+local function GetDB()
+    if type(SimpleFPSDB) ~= "table" then SimpleFPSDB = {} end
+    return SimpleFPSDB
+end
+
+FPSFrame:RegisterEvent("VARIABLES_LOADED")
+FPSFrame:SetScript("OnEvent", function()
+    if GetDB().hidden then
+        FPSFrame:Hide()
     end
 end)
 
@@ -46,16 +66,20 @@ SlashCmdList["SIMPLEFPS"] = function(msg)
     msg = string.lower(msg or "")
     if msg == "hide" then
         FPSFrame:Hide()
+        GetDB().hidden = true
         DEFAULT_CHAT_FRAME:AddMessage("|cff00ff00[SimpleFPS]|r Gizlendi.")
     elseif msg == "show" then
         FPSFrame:Show()
+        GetDB().hidden = nil
         DEFAULT_CHAT_FRAME:AddMessage("|cff00ff00[SimpleFPS]|r Gösteriliyor.")
     else
         if FPSFrame:IsShown() then
             FPSFrame:Hide()
+            GetDB().hidden = true
             DEFAULT_CHAT_FRAME:AddMessage("|cff00ff00[SimpleFPS]|r Gizlendi.")
         else
             FPSFrame:Show()
+            GetDB().hidden = nil
             DEFAULT_CHAT_FRAME:AddMessage("|cff00ff00[SimpleFPS]|r Gösteriliyor.")
         end
     end

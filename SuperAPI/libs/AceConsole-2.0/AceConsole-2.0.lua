@@ -843,6 +843,7 @@ local function printUsage(self, handler, realOptions, options, path, args, quiet
 					end
 					if v.get then
 						local a1,a2,a3,a4
+						local s
 						if type(v.get) == "function" then
 							if options.pass then
 								a1,a2,a3,a4 = v.get(k)
@@ -914,7 +915,7 @@ local function printUsage(self, handler, realOptions, options, path, args, quiet
 			table_setn(order, 0)
 		else
 			if options.desc then
-				desc = options.desc
+				local desc = options.desc
 				print(string.format("|cffffff7f%s:|r %s", USAGE, path), realOptions.cmdName or realOptions.name or self)
 				print(tostring(options.desc))
 			elseif options == realOptions and (self.description or self.notes) then

@@ -25,6 +25,7 @@ local Text_Language = false
 
 local KEY_YES = "E"
 local KEY_NO = "R"
+local KEY_VOICE = "V"
 
 IDUI_QuestLevelCache = IDUI_QuestLevelCache or {}
 
@@ -72,6 +73,7 @@ local function UpdateSettings()
     end
     KEY_YES = ImmersiveUIDB.KEY_YES or KEY_YES
     KEY_NO = ImmersiveUIDB.KEY_NO or KEY_NO
+    KEY_VOICE = ImmersiveUIDB.KEY_VOICE or KEY_VOICE
 end
 
 local layoutApplied = {};
@@ -171,6 +173,29 @@ local function ShouldKeepFrame(name)
     )
 end
 
+-- FIX: Durumu oyun tarafından yönetilen çerçeveleri körlemesine geri gösterme
+-- (diyalog sonrası boş hedef çerçevesi / açık kalmış açılır menü).
+local function CanRestoreFrame(frame)
+    if not frame or not frame.Show then return false end
+    if frame == GameTooltip then return false end
+    if frame == TargetFrame and not UnitExists("target") then return false end
+    local name = frame.GetName and frame:GetName()
+    if name and string.find(name, "^DropDownList") then return false end
+    return true
+end
+
+-- FIX: VoiceOver çerçevesinin asıl alfa değeri çerçevenin kendisinde saklanır (gossip.frame.lua ile
+-- aynı alan). Eskiden gossip -> görev geçişinde alfa=0 "asıl değer" diye kaydedilip geri yükleniyor ve
+-- VoiceOverFrame /reload'a kadar görünmez kalıyordu.
+local function RestoreVoiceOverFrame(data)
+    local frame = data and data.frame
+    if frame and frame.SetAlpha then
+        local alpha = frame.iduiSavedAlpha or data.alpha or 1
+        frame.iduiSavedAlpha = nil
+        frame:SetAlpha(alpha)
+    end
+end
+
 function HideAllFramesExceptDQuest()
     HiddenFrames = {}
     VOFrames = {}
@@ -180,7 +205,10 @@ function HideAllFramesExceptDQuest()
         local name = frame:GetName()
         if frame:IsVisible() and not ShouldKeepFrame(name) then
             if name and string.find(name, "VoiceOver") then
-                table.insert(VOFrames, {frame = frame, alpha = frame:GetAlpha()})
+                if frame.iduiSavedAlpha == nil then
+                    frame.iduiSavedAlpha = frame:GetAlpha()
+                end
+                table.insert(VOFrames, {frame = frame, alpha = frame.iduiSavedAlpha})
                 frame:SetAlpha(0)
             else
                 frame:Hide()
@@ -203,24 +231,20 @@ end
 
 function RestoreHiddenFrames()
     for _, frame in ipairs(HiddenFrames) do
-        if frame and frame.Show then
+        if CanRestoreFrame(frame) then
             frame:Show()
         end
     end
     for _, frame in ipairs(GossipHiddenFrames or {}) do
-        if frame and frame.Show then
+        if CanRestoreFrame(frame) then
             frame:Show()
         end
     end
     for _, data in ipairs(VOFrames) do
-        if data.frame and data.frame.SetAlpha then
-            data.frame:SetAlpha(data.alpha or 1)
-        end
+        RestoreVoiceOverFrame(data)
     end
     for _, data in ipairs(GossipVOFrames or {}) do
-        if data.frame and data.frame.SetAlpha then
-            data.frame:SetAlpha(data.alpha or 1)
-        end
+        RestoreVoiceOverFrame(data)
     end
     GossipHiddenFrames = {}
     HiddenFrames = {}
@@ -228,13 +252,18 @@ function RestoreHiddenFrames()
     if GossipVOFrames then GossipVOFrames = {} end
 end
 
+-- Genel fonksiyon (InnkeeperRumors da SetFontColor(button, "TitleBrown") ile çağırıyor).
+-- FIX: nil nesne / bilinmeyen renk anahtarında hata vermez. Boyut verilmezse oyuncunun /idui yazı
+-- boyutu kullanılır (eskiden ilk görev penceresi açılana kadar gossip düğmeleri hep 19 punto kalıyordu).
 function SetFontColor(fontObject, key, size)
-    local color = QUESTCOLORS[key];
-    fontObject:SetTextColor(color[1], color[2], color[3]);
-    if size then
-        fontObject:SetFont("Fonts\\FRIZQT__.TTF", math.floor(size), "OUTLINE");
-    else
-        fontObject:SetFont("Fonts\\FRIZQT__.TTF", math.floor(LayoutConfig.FontSize), "OUTLINE");
+    if not fontObject then return end
+    local color = QUESTCOLORS[key] or QUESTCOLORS.LightBrown;
+    if fontObject.SetTextColor then
+        fontObject:SetTextColor(color[1], color[2], color[3]);
+    end
+    local fontSize = size or (ImmersiveUIDB and ImmersiveUIDB.FontSize) or LayoutConfig.FontSize or 19
+    if fontObject.SetFont then
+        fontObject:SetFont("Fonts\\FRIZQT__.TTF", math.floor(fontSize), "OUTLINE");
     end
 end
 
@@ -1205,6 +1234,12 @@ function DQuestFrame_OnKeyDown()
             local questButton = getglobal("DQuestTitleButton" .. buttonNum);
             if (questButton and questButton:IsVisible()) then questButton:Click(); end
         end
+        return
+    end
+
+    -- YENİ: AI_VoiceOver seslendirmesini diyalogdan çıkmadan atla (varsayılan tuş V, bkz. gossip.frame.lua)
+    if (key == KEY_VOICE and IDUI_VoiceOverSkip) then
+        IDUI_VoiceOverSkip()
     end
 end
 
@@ -1244,7 +1279,6 @@ end
 
 function DQuestFrame_OnHide()
     ClearAllQuestItems()
-    IDUICamOut()
     DQuestFrameGreetingPanel:Hide()
     DQuestFrameDetailPanel:Hide()
     DQuestFrameRewardPanel:Hide()
@@ -1258,7 +1292,8 @@ function DQuestFrame_OnHide()
         QuestFrame:SetAlpha(1)
         QuestFrame:EnableMouse(false)
     end
-    if GossipFrame then
+    -- FIX: Gossip diyaloğu hâlâ açıksa Blizzard GossipFrame'i görünür yapma (iki gossip penceresi birden)
+    if GossipFrame and not (DGossipFrame and DGossipFrame:IsVisible()) then
         GossipFrame:SetAlpha(1)
         GossipFrame:EnableMouse(false)
     end
@@ -1268,6 +1303,22 @@ function DQuestFrame_OnHide()
     DQuestTextFullyDisplayed, DRewardTextFullyDisplayed, DGreetingTextFullyDisplayed, DProgressTextFullyDisplayed = false, false, false, false;
 
     PlaySound("igQuestListClose");
+
+    -- FIX: Görev -> gossip geçişinde (ör. ödül sonrası NPC menüsü yeniden açıldı) gossip penceresi hâlâ
+    -- açıksa arayüzü geri açma; gizlenen çerçeveleri gossip listelerine devret, gossip kapanınca geri gelsin.
+    -- Eskiden 150 ms'lik gecikmeli gizleme gossip diyaloğunun ortasında tüm arayüzü açıp bantları
+    -- kaldırıyor ve kamerayı dışarı alıyordu.
+    if DGossipFrame and DGossipFrame:IsVisible() then
+        GossipHiddenFrames = GossipHiddenFrames or {}
+        GossipVOFrames = GossipVOFrames or {}
+        for _, frame in ipairs(HiddenFrames) do table.insert(GossipHiddenFrames, frame) end
+        for _, data in ipairs(VOFrames) do table.insert(GossipVOFrames, data) end
+        HiddenFrames = {}
+        VOFrames = {}
+        return
+    end
+
+    IDUICamOut()
     RestoreHiddenFrames();
     HideBlackBars();
 

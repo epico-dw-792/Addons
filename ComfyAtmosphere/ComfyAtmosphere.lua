@@ -1930,6 +1930,15 @@ local function HasCVar(name)
 	return ok and value ~= nil;
 end
 
+-- The value, or nil for a CVar this comfyatmos.dll does not have (an older DLL has fewer of them).
+local function CVarValue(name)
+	local ok, value = pcall(GetCVar, name);
+	if ok then
+		return value;
+	end
+	return nil;
+end
+
 local function DllLoaded()
 	return HasCVar("comfyAtmosphere");
 end
@@ -2277,7 +2286,7 @@ local function WindowRefresh()
 		local enabled = true;
 		if option.dependency then
 			for i = 1, table.getn(option.dependency), 2 do
-				if GetCVar(option.dependency[i]) ~= option.dependency[i + 1] then
+				if CVarValue(option.dependency[i]) ~= option.dependency[i + 1] then
 					enabled = false;
 				end
 			end
@@ -3005,7 +3014,7 @@ local function DebugButton(f, name, text, width, x, y, onClick)
 end
 
 local function DebugViewNow()
-	local v = tonumber(GetCVar("comfyDebugView") or "0") or 0;
+	local v = tonumber(CVarValue("comfyDebugView") or "0") or 0;
 	return math.max(0, math.min(v, table.getn(DEBUG_VIEWS) - 1));
 end
 
@@ -3135,7 +3144,7 @@ end;
 local unitShadowOff = nil;
 
 local function SyncUnitShadow(logout)
-	local off = not logout and GetCVar("comfyVolume") == "1" and HasCVar("comfySunShadows")
+	local off = not logout and CVarValue("comfyVolume") == "1" and HasCVar("comfySunShadows")
 		and GetCVar("comfySunShadows") == "1"
 		and (not HasCVar("comfySunShadowsUnits") or GetCVar("comfySunShadowsUnits") == "1")
 		and (not HasCVar("comfyAtmosphere") or GetCVar("comfyAtmosphere") == "1");
@@ -3143,7 +3152,9 @@ local function SyncUnitShadow(logout)
 		return;
 	end
 	unitShadowOff = off;
-	SetCVar("shadowLOD", off and "0" or GetCVarDefault("shadowLOD"));
+	-- "1" is the game's default, should a client lack GetCVarDefault.
+	local default = GetCVarDefault and GetCVarDefault("shadowLOD") or "1";
+	SetCVar("shadowLOD", off and "0" or default);
 end
 
 local syncFrame = CreateFrame("Frame");
@@ -3172,6 +3183,15 @@ local function MinimapButtonPlace()
 		MINIMAP_RADIUS * math.cos(angle), MINIMAP_RADIUS * math.sin(angle));
 end
 
+-- UIDropDownMenu_CreateInfo came with later clients; stock 1.12 FrameXML has no such function, and a
+-- plain table is what it returns.
+local function MenuInfo()
+	if UIDropDownMenu_CreateInfo then
+		return UIDropDownMenu_CreateInfo();
+	end
+	return {};
+end
+
 local function MinimapMenuInit()
 	local entries = {
 		{ "Options", WindowToggle, window and window:IsShown() },
@@ -3181,12 +3201,12 @@ local function MinimapMenuInit()
 	};
 	-- Every row keeps the room for a tick, Probe and the title too: the client moves the text of a row
 	-- with notCheckable 27 pixels to the left, out of line with the others.
-	local info = UIDropDownMenu_CreateInfo();
+	local info = MenuInfo();
 	info.text = "Atmosphere";
 	info.isTitle = 1;
 	UIDropDownMenu_AddButton(info);
 	for _, entry in ipairs(entries) do
-		info = UIDropDownMenu_CreateInfo();
+		info = MenuInfo();
 		info.text = entry[1];
 		info.func = entry[2];
 		info.checked = entry[3] and 1 or nil;
@@ -3269,6 +3289,8 @@ frame:RegisterEvent("VARIABLES_LOADED");
 frame:RegisterEvent("PLAYER_LOGOUT");
 frame:SetScript("OnEvent", function()
 	if not DllLoaded() then
+		-- Nothing will ever answer: stop asking for notices twice a second.
+		noticeFrame:Hide();
 		return;
 	end
 	if event == "PLAYER_LOGOUT" then
@@ -3280,9 +3302,16 @@ frame:SetScript("OnEvent", function()
 		return;
 	end
 	if not AddControls() then
-		DEFAULT_CHAT_FRAME:AddMessage(
-			"|cff88cc88comfyatmosphere|r: this client's options panel has no page for the settings. "
-			.. "Type /atmos to open them.");
+		-- Once, not at every login: the client does not change, and /atmos stays the way in.
+		if not ComfyAtmosphereDB then
+			ComfyAtmosphereDB = {};
+		end
+		if not ComfyAtmosphereDB.noPanelNoticeShown then
+			ComfyAtmosphereDB.noPanelNoticeShown = true;
+			DEFAULT_CHAT_FRAME:AddMessage(
+				"|cff88cc88comfyatmosphere|r: this client's options panel has no page for the settings. "
+				.. "Type /atmos to open them.");
+		end
 	end
 	MinimapButtonBuild();
 	syncFrame:Show();

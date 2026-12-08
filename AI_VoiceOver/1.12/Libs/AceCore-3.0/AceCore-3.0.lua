@@ -128,7 +128,7 @@ end
 
 local function strsplit(delim, s, n)
 	if n and n < 2 then return s end
-	beg = beg or 1
+	local beg = 1 -- was a global ("beg = beg or 1"): leaked into _G and read whatever another addon put there
 	local i,j = string.find(s,delim,beg)
 	if not i then
 		return s, nil

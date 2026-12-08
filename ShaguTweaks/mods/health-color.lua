@@ -20,7 +20,7 @@ module.enable = function(self)
     local string = uf.manabar and uf.manabar.TextString
     if not string then return end
 
-    if not strfind(uf.manabar:GetName(), "Health") then
+    if not strfind(uf.manabar:GetName() or "", "Health") then
       local r, g, b = uf.manabar:GetStatusBarColor()
       string:SetTextColor((r + 2) / 3, (g + 2) / 3, (b + 2) / 3, 1)
     end
@@ -38,7 +38,7 @@ module.enable = function(self)
       local cur = sb:GetValue()
       local percent = max > 0 and floor(cur/max*100) or 0
 
-      if strfind(sb:GetName(), "Health") then
+      if strfind(sb:GetName() or "", "Health") then
         local r, g, b = GetColorGradient(percent/100)
         string:SetTextColor((r + 1) / 2, (g + 1) / 2, (b + 1) / 2, .75)
       end

@@ -11,7 +11,7 @@ end
 
 local function IsNamePlate(frame)
   if frame:GetObjectType() ~= NAMEPLATE_TYPE then return nil end
-  regions = frame:GetRegions()
+  local regions = frame:GetRegions()
 
   if not regions then return nil end
   if not regions.GetObjectType then return nil end

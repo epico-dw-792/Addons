@@ -17,6 +17,10 @@ module.enable = function(self)
   -- only run if reduced actionbar is enabled
   if ShaguTweaks_config[T["Reduced Actionbar Size"]] == 0 then return end
 
+  -- WIIIUI places the bag and micro buttons itself (and the reduced
+  -- actionbar layout is skipped with WIIIUI), so do not take them over.
+  if IsAddOnLoaded("WIIIUI") then return end
+
   local frames = {
     KeyRingButton, CharacterBag3Slot, CharacterBag2Slot, CharacterBag1Slot,
     CharacterBag0Slot, MainMenuBarBackpackButton,

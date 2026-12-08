@@ -173,15 +173,11 @@ local function UpdateXPBar()
         return
     end
     
-    -- 确保组件都显示（防止状态不同步）
-    if not xpBar:IsVisible() then
-        xpBar:Show()
-        leftFrame:Show()
-        rightFrame:Show()
-        middleFrame:Show()
-        overlay:Show()
-    end
-    
+    -- FIX: Burada eskiden "görünmüyorsa göster" yapılıyordu. Diyalog (ImmersiveDialogUI) ya da uçuş
+    -- (CinematicTravel) arayüzü bilerek gizlediğinde görev ödülünün XP'si gelince XP çubuğu kara bantların
+    -- üstünde beliriyordu. Gösterme işi yalnızca XPBar_UpdateDisplay'de (VARIABLES_LOADED ve ayar değişince);
+    -- gizlenen çubuğu diyalog/uçuş bitince kendi geri getirme listeleri gösterir.
+
     -- 更新经验条数据
     local curXP = UnitXP("player") or 0
     local maxXP = UnitXPMax("player") or 1

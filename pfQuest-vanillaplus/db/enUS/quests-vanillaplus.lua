@@ -20,7 +20,7 @@ pfDB["quests"]["enUS-vanillaplus"] = {
     ["T"] = "Broken Key",
   },
   [30000] = {
-    ["D"] = "While my mission here is focused on the centaur, it is my duty as a Keeper to heal the world wherever it may suffer.$B$BSouthwest of here, between the kodo graveyard and the coastline, there is a spirit in this land that cries out in pain. She had no name in life, but the Tauren know her spirit as Palkeote - ? ?†? a€s??N™grey mother? ?†? a€s??Ns, in their tongue.$B$BPalkeote lost one of her sons in this land long ago, before the sundering of the world. Yet she would not leave his side. She remained here for many long years, as the trees grew and the world changed around her, until at last she too passed at the side of her beloved child.$B$BShe remains here as a restless spirit. The long years of her life and her dedication to her single task make her mighty, but she has long passed from the warmth of love for kin. You will need many allies to lay her to rest, hero, but that is what I ask you to do.",
+    ["D"] = "While my mission here is focused on the centaur, it is my duty as a Keeper to heal the world wherever it may suffer.$B$BSouthwest of here, between the kodo graveyard and the coastline, there is a spirit in this land that cries out in pain. She had no name in life, but the Tauren know her spirit as Palkeote - \"grey mother\", in their tongue.$B$BPalkeote lost one of her sons in this land long ago, before the sundering of the world. Yet she would not leave his side. She remained here for many long years, as the trees grew and the world changed around her, until at last she too passed at the side of her beloved child.$B$BShe remains here as a restless spirit. The long years of her life and her dedication to her single task make her mighty, but she has long passed from the warmth of love for kin. You will need many allies to lay her to rest, hero, but that is what I ask you to do.",
     ["O"] = "Find and defeat the spirit of Palkeote.",
     ["T"] = "The Lingering Mother",
   },
@@ -30,7 +30,7 @@ pfDB["quests"]["enUS-vanillaplus"] = {
     ["T"] = "Palkeote",
   },
   [30002] = {
-    ["D"] = "The kodo is the mightiest of the beasts of Mulgore, and therefore the greatest of its hunts. You are ready, young $C, to hunt them yourself.$B$BYou have probably already seen the kodo herds wandering Mulgore during your earlier travels. Find one of the herds, and challenge its matriarch and bull.$B$BKodos are not aggressive creatures, but they are fearsome when provoked ? ?†? a€s???‚Ns you will need all the skills you have learned to overcome their elders, $R.$B$BReturn to me when you have conquered them.",
+    ["D"] = "The kodo is the mightiest of the beasts of Mulgore, and therefore the greatest of its hunts. You are ready, young $C, to hunt them yourself.$B$BYou have probably already seen the kodo herds wandering Mulgore during your earlier travels. Find one of the herds, and challenge its matriarch and bull.$B$BKodos are not aggressive creatures, but they are fearsome when provoked - you will need all the skills you have learned to overcome their elders, $R.$B$BReturn to me when you have conquered them.",
     ["O"] = "Find a herd of kodo in the fields of Mulgore and defeat its Matriarch and Bull.",
     ["T"] = "Kodo Hunt",
   },
@@ -40,7 +40,7 @@ pfDB["quests"]["enUS-vanillaplus"] = {
     ["T"] = "No More-pid!",
   },
   [30004] = {
-    ["D"] = "Some people get all the luck!$B$B<Austil glares at Colman Farthing across the inn.>$B$B? ?†? a€s??N™Oh, I lost my family, the plague took my home from me.? ?†? a€s??Ns On and on and on he goes! We get it! The plague took all of our homes and all of our families. But some of us at least came out of it with a jaw intact!$B$B<Austil cracks a bone back into place.>$B$BIf you want to make yourself useful, bring me some bandages so I can hold what's left of me together!",
+    ["D"] = "Some people get all the luck!$B$B<Austil glares at Colman Farthing across the inn.>$B$B\"Oh, I lost my family, the plague took my home from me.\" On and on and on he goes! We get it! The plague took all of our homes and all of our families. But some of us at least came out of it with a jaw intact!$B$B<Austil cracks a bone back into place.>$B$BIf you want to make yourself useful, bring me some bandages so I can hold what's left of me together!",
     ["O"] = "Bring 10 Linen Bandages to Austil de Mon, in the Gallows\' End Tavern in Brill.$B$BYou can make the bandages with First Aid skill og buy them from another player.",
     ["T"] = "Don\'t Lose (Part Of) Your Head",
   },

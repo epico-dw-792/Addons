@@ -1,4 +1,4 @@
-﻿--[[
+--[[
 Name: Babble-Zone-2.2
 Revision: $Rev: 17779 $
 Author(s): ckknight (ckknight@gmail.com)

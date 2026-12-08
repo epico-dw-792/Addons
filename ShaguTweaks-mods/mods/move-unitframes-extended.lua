@@ -16,7 +16,7 @@ local movables = {
   "PartyMemberFrame4"
 }
 
-local nonmovables = {
+local defaultnonmovables = {
   "Minimap",
   "BuffButton0", -- buffs
   "BuffButton16", -- debuffs
@@ -24,6 +24,18 @@ local nonmovables = {
 }
 
 module.enable = function(self)
+  -- WIIIUI (loaded after ShaguTweaks) owns the minimap and re-anchors the
+  -- buff / weapon buff buttons itself, so only the party frames are movable
+  -- then. The minimap is only moved through its default parent MinimapCluster:
+  -- when another UI reparents it to UIParent, dragging it moved the whole UI.
+  local wiiiui = IsAddOnLoaded("WIIIUI")
+  local nonmovables = {}
+  for _, frame in pairs(defaultnonmovables) do
+    if not wiiiui and (frame ~= "Minimap" or Minimap:GetParent() == MinimapCluster) then
+      table.insert(nonmovables, frame)
+    end
+  end
+
   ShaguTweaks_config = ShaguTweaks_config or {}
   ShaguTweaks_config["MoveUnitframesExtended"] = ShaguTweaks_config["MoveUnitframesExtended"] or {}
   local movedb = ShaguTweaks_config["MoveUnitframesExtended"]
@@ -50,14 +62,14 @@ module.enable = function(self)
          _G[frame]:RegisterForDrag("LeftButton")
 
          if frame == "Minimap" then
-          _G[frame]:GetParent():SetMovable(true)
+          MinimapCluster:SetMovable(true)
           _G[frame]:SetScript("OnDragStart", function()
             -- this:StartMoving()
-            this:GetParent():StartMoving()
+            if this:GetParent() == MinimapCluster then MinimapCluster:StartMoving() end
           end)
           _G[frame]:SetScript("OnDragStop", function()
             -- this:StopMovingOrSizing()
-            this:GetParent():StopMovingOrSizing()
+            MinimapCluster:StopMovingOrSizing()
           end)
          else
           _G[frame]:SetScript("OnDragStart", function() this:StartMoving() end)
@@ -81,7 +93,9 @@ module.enable = function(self)
        _G[frame]:StopMovingOrSizing()
 
        if frame == "Minimap" then
-        movedb[_G[frame]:GetParent():GetName()] = {_G[frame]:GetParent():GetLeft(), _G[frame]:GetParent():GetTop()}
+        if _G[frame]:GetParent() == MinimapCluster then
+          movedb["MinimapCluster"] = {MinimapCluster:GetLeft(), MinimapCluster:GetTop()}
+        end
        else
         movedb[_G[frame]:GetName()] = {_G[frame]:GetLeft(), _G[frame]:GetTop()}
        end

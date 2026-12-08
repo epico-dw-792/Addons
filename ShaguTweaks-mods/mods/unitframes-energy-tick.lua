@@ -72,7 +72,11 @@ energytick:SetScript("OnUpdate", function()
     this.start, this.max, this.current = GetTime(), 2, 0
   end
 
-  local pos = (pwidth ~= "-1" and pwidth or width) * (this.current / this.max)
+  -- use the current bar width (other UIs such as WIIIUI resize the mana bar
+  -- after this module was enabled); was a read of an undefined global "width"
+  local barwidth = this:GetWidth()
+  if not barwidth or barwidth <= 0 then barwidth = pwidth end
+  local pos = barwidth * (this.current / this.max)
   if not pheight then return end
   this.spark:SetPoint("LEFT", pos-((pheight+5)/2), 0)
 end)

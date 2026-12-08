@@ -24,8 +24,8 @@ local function CreateTextCooldown(cooldown)
   cooldown.readable.text:SetFont(STANDARD_TEXT_FONT, 10, "OUTLINE")
   cooldown.readable.text:SetPoint("CENTER", cooldown.readable, "CENTER", 0, 0)
   cooldown.readable:SetScript("OnUpdate", function()
-    parent = this:GetParent()
-    if not parent then this:Hide() end
+    local parent = this:GetParent()
+    if not parent then this:Hide() return end
 
     if not this.next then this.next = GetTime() + .1 end
     if this.next > GetTime() then return end

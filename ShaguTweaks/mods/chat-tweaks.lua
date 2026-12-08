@@ -40,10 +40,16 @@ module.enable = function(self)
   -- repeat message without pressing <alt>
   ChatFrameEditBox:SetAltArrowKeyMode(false)
 
+  -- WIIIUI sets its own chat frame mouse wheel scrolling (it owns the chat
+  -- layout), so the wheel script is left to it when it is loaded.
+  local wiiiui = IsAddOnLoaded("WIIIUI")
+
   for i=1, NUM_CHAT_WINDOWS do
     -- enable mouse wheel scrolling
-    _G["ChatFrame" .. i]:EnableMouseWheel(true)
-    _G["ChatFrame" .. i]:SetScript("OnMouseWheel", ChatOnMouseWheel)
+    if not wiiiui then
+      _G["ChatFrame" .. i]:EnableMouseWheel(true)
+      _G["ChatFrame" .. i]:SetScript("OnMouseWheel", ChatOnMouseWheel)
+    end
 
     -- hide buttons
     --_G["ChatFrame" .. i .. "UpButton"]:Hide()

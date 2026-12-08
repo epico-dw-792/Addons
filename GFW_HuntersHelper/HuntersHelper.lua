@@ -46,7 +46,9 @@ function FHH_OnEvent(event, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9
 
 	if ( event == "PLAYER_ENTERING_WORLD" ) then
 		
-		_, realClass = UnitClass("player");
+		local _, realClass = UnitClass("player");
+		-- PLAYER_ENTERING_WORLD fires after every loading screen; only the first one is needed
+		this:UnregisterEvent("PLAYER_ENTERING_WORLD");
 		if (realClass == "HUNTER") then
 			-- only do stuff related to taming and checking hunter spells if you're a hunter.
 			this:RegisterEvent("UNIT_AURA");
@@ -139,11 +141,27 @@ function FHH_OnEvent(event, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9
 				if (FHH_AbilityInfo == nil) then
 					FHH_AbilityInfo = {};
 				end
-				if (FHH_AbilityInfo[FHH_State.RealmPlayer] == nil or table.getn(FHH_AbilityInfo[FHH_State.RealmPlayer]) == 0) then
-					FHH_AbilityInfo[FHH_State.RealmPlayer] = { };
+				if (FHH_State.RealmPlayer == nil) then return; end
+				-- Same layout as FHH_ScanCraftFrame writes and FHH_ModifyTooltip reads:
+				-- [realm.player][spellID] = { rank, rank, ... }. (This used to replace the
+				-- whole table with a list of "Name Rank" strings that nothing could read.)
+				local known = FHH_AbilityInfo[FHH_State.RealmPlayer];
+				if (known == nil) then
+					known = { };
+					FHH_AbilityInfo[FHH_State.RealmPlayer] = known;
 				end
-				table.insert(FHH_AbilityInfo[FHH_State.RealmPlayer], spellName.." "..rankNum);
-				table.sort(FHH_AbilityInfo[FHH_State.RealmPlayer]);
+				for index = table.getn(known), 1, -1 do
+					if (type(known[index]) == "string") then
+						table.remove(known, index); -- drop entries written by the old code
+					end
+				end
+				local rankValue = tonumber(rankNum);
+				if (known[spellID] == nil) then
+					known[spellID] = { };
+				end
+				if (rankValue and GFWTable.IndexOf(known[spellID], rankValue) == 0) then
+					table.insert(known[spellID], rankValue);
+				end
 			end
 		end
 		
@@ -264,7 +282,7 @@ function FHH_ChatCommandHandler(msg)
 			GFWUtils.Print(GFWUtils.Hilite(spellName).." is not a known beast ability.");
 			return;
 		end
-		FHH_Find(spellID, rankNum);
+		FHH_Find(spellID, rankNum, cmd == "findall");
 		return;
 	end
 	
@@ -306,7 +324,7 @@ function FHH_ModifyTooltip(unit)
 				for _, niceSpellName in beastLoreList do
 					local _, _, spellName, rankNum = string.find(niceSpellName, "^(.+) %(.+ (%d+)%)$");
 					if (spellName == nil or spellName == "" or tonumber(rankNum) == nil) then
-						GFWUtils.PrintOnce(GFWUtils.Red("Hunter's Helper Error: ").."Can't parse spell "..GFWUtils.Hilite(niceSpellName).." from "..GFWUtils.Hilite(critter)..".");
+						GFWUtils.PrintOnce(GFWUtils.Red("Hunter's Helper Error: ").."Can't parse spell "..GFWUtils.Hilite(niceSpellName).." from "..GFWUtils.Hilite(creepName or "?")..".");
 					else
 						spellName = string.gsub(spellName, "^%s+", ""); -- strip leading spaces
 						spellName = string.gsub(spellName, "%s+$", ""); -- and trailing spaces
@@ -368,10 +386,10 @@ function FHH_ModifyTooltip(unit)
 			lineText:SetText(GFWUtils.LtY(string.format(PET_SPELLS_TEMPLATE, abilitiesText)));
 		else
 			GameTooltip:AddLine(GFWUtils.LtY(string.format(PET_SPELLS_TEMPLATE, abilitiesText)), 1.0, 1.0, 1.0);
-			GameTooltip:SetHeight(GameTooltip:GetHeight() + 14);
-			local width = 20 + getglobal(GameTooltip:GetName().."TextLeft"..GameTooltip:NumLines()):GetWidth();
-			if ( GameTooltip:GetWidth() < width ) then
-				GameTooltip:SetWidth(width);
+			-- Show() on a visible tooltip only re-measures it (instead of guessing +14 px
+			-- height / width by hand, which did not fit other tooltip fonts or skins)
+			if ( GameTooltip:IsVisible() ) then
+				GameTooltip:Show();
 			end
 		end
 	end
@@ -391,7 +409,7 @@ function FHH_ScanCraftFrame()
 
 	for i=1, numCrafts do
 		local craftName, craftSubSpellName, _, _, _, _, requiredLevel = GetCraftInfo(i);
-		local _, _, rankNum = string.find(craftSubSpellName, "(%d)");
+		local _, _, rankNum = string.find(craftSubSpellName or "", "(%d+)"); -- "(%d)" read rank 10 as 1
 		if (rankNum and tonumber(rankNum)) then
 			rankNum = tonumber(rankNum);
 		end
@@ -426,7 +444,7 @@ function FHH_ScanCraftFrame()
 	FHH_ProcessAliases();
 end
 
-function FHH_Find(spellID, rankNum)
+function FHH_Find(spellID, rankNum, findAll)
 	local niceSpellName = FHH_SpellIDsToNames[spellID];
 	if (niceSpellName == nil and FHH_NewInfo and FHH_NewInfo.SpellIDsToNames and FHH_NewInfo.SpellIDsToNames[spellID]) then
 		niceSpellName = FHH_NewInfo.SpellIDsToNames[spellID];
@@ -540,7 +558,7 @@ function FHH_Find(spellID, rankNum)
 	--case 3: lookup by spell and rank, report by zone (sanity check first)
 	local spellRankInfo = spellInfo[rankNum];
 	local maxZones = MAX_REPORTED_ZONES;
-	if (cmd == "findall") then
+	if (findAll) then -- was the global "cmd", which is never set: "/hh findall" never worked
 		maxZones = 100; -- arbitrarily high so we find everything.
 	end
 	if (spellRankInfo == nil ) then
@@ -969,7 +987,7 @@ end
 
 function FHH_RecordNewSpellID(spellName)
 	-- we have a new spell on our hands; we'll use its lowercase name as a key for now.
-	spellID = string.lower(spellName);
+	local spellID = string.lower(spellName);
 	if (FHH_NewInfo == nil) then
 		FHH_NewInfo = {};
 	end
@@ -985,7 +1003,7 @@ function FHH_RecordNewSpellID(spellName)
 end
 
 function FHH_RecordNewSpellIcon(spellIcon, spellName)
-	spellID = FHH_RecordNewSpellID(spellName);
+	local spellID = FHH_RecordNewSpellID(spellName);
 	if (FHH_NewInfo == nil) then
 		FHH_NewInfo = {};
 	end

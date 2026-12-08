@@ -239,7 +239,7 @@ UnitFrame_NewComponent('health', {
     frame.bar:SetValue(UnitHealth(frame.unitstr))
 
     -- update health bar color
-    local r, g, b = .8, .8, .8
+    local r, g, b, a = .8, .8, .8, 1
     local _, class = UnitClass(frame.unitstr)
     if class and RAID_CLASS_COLORS[class] then
       r, g, b = RAID_CLASS_COLORS[class].r, RAID_CLASS_COLORS[class].g, RAID_CLASS_COLORS[class].b

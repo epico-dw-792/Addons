@@ -45,7 +45,9 @@
     <Font name="DGameFontHighlight" inherits="DGameFontNormal" virtual="true">
         <Color r="0.87" g="0.86" b="0.75"/>
     </Font>
-    <Font name="GameFontDisable" inherits="DGameFontNormal" virtual="true">
+    <!-- Eskiden "GameFontDisable" adıyla tanımlıydı: Blizzard'ın aynı adlı yazı tipini eziyordu ve
+         DUIPanelButtonTemplate'in aradığı "DGameFontDisable" hiç bulunamıyordu. -->
+    <Font name="DGameFontDisable" inherits="DGameFontNormal" virtual="true">
         <Color r="0.5" g="0.5" b="0.5"/>
     </Font>
 </Ui>

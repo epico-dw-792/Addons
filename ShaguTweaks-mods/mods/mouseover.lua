@@ -46,21 +46,19 @@ module.enable = function(self)
   _G.SLASH_STCASTHELP1 = "/stcasthelp"
   _G.SLASH_STCASTHARM1 = "/stcastharm"
 
-  local function MouseoverUnit()
-    -- mute targeting sounds
-    local _PlaySound = PlaySound
-    PlaySound = function() end
-
+  local function FindMouseoverUnit()
     local unit = "mouseover"
 
     if not UnitExists(unit) then
-      local frame = GetMouseFocus()
-      local fparent = frame:GetParent()
-      if frame.label and frame.id then
+      -- GetMouseFocus() can be nil, and other addons use "label"/"unit"
+      -- fields for other things: only accept strings here
+      local frame = GetMouseFocus() or WorldFrame
+      local fparent = frame.GetParent and frame:GetParent()
+      if type(frame.label) == "string" and frame.id then
         unit = frame.label .. frame.id
-      elseif frame.unit then -- default unitframe support (self)
+      elseif type(frame.unit) == "string" then -- default unitframe support (self)
         unit = frame.unit
-      elseif fparent and fparent.unit then -- CRF support
+      elseif fparent and type(fparent.unit) == "string" then -- CRF support
         unit = fparent.unit
       elseif UnitExists("target") then
         unit = "target"
@@ -71,10 +69,23 @@ module.enable = function(self)
       end
     end
 
+    return unit
+  end
+
+  local function MouseoverUnit()
+    -- mute targeting sounds
+    local _PlaySound = PlaySound
+    PlaySound = function() end
+
+    -- the lookup runs protected, so PlaySound is always restored
+    -- (many addons call the global PlaySound)
+    local ok, unit = pcall(FindMouseoverUnit)
+
     -- unmute
     PlaySound = _PlaySound
 
-    return unit
+    if ok then return unit end
+    return nil
   end 
 
   function SlashCmdList.STCAST(msg)
@@ -140,13 +151,15 @@ module.enable = function(self)
   end
 
   function SlashCmdList.STCASTHELP(msg)
-    if UnitCanAssist("player", MouseoverUnit()) then 
+    local unit = MouseoverUnit()
+    if unit and UnitCanAssist("player", unit) then 
       SlashCmdList.STCAST(msg)
     end
   end
 
   function SlashCmdList.STCASTHARM(msg)
-    if UnitCanAttack("player", MouseoverUnit()) then
+    local unit = MouseoverUnit()
+    if unit and UnitCanAttack("player", unit) then
       SlashCmdList.STCAST(msg)
     end
   end

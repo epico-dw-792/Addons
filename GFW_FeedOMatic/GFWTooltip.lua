@@ -65,6 +65,7 @@ local Hook = getglobal(hookTableName);
 ------------------------------------------------------
 
 local checkTimer; -- Timer for frequency of tooltip checks
+local lSuppressInfoAdd; -- was an (unprefixed) global; nothing reads it outside this file
 local gameToolTipOwner; -- The current owner of the GameTooltip
 local currentTooltip; -- Current Tooltip frame
 local itemsMatrixEnabled; -- Boolean to watch if ItemsMatrix is running
@@ -73,15 +74,18 @@ local function hookFunction(functionName)
 	if (Orig[functionName] == nil) then
 		Orig[functionName] = getglobal(functionName);
 	end
+	if (Orig[functionName] == nil) then return; end -- not present in this client: don't install a hook that would call nil
 	setglobal(functionName, Hook[functionName]);
 end
 
 local function hookMethod(objectName, functionName)
 	local signature = objectName.."_"..functionName;
 	local object = getglobal(objectName);
+	if (object == nil) then return; end
 	if (Orig[signature] == nil) then
 		Orig[signature] = object[functionName];
 	end
+	if (Orig[signature] == nil) then return; end
 	object[functionName] = Hook[signature];
 end
 
@@ -207,7 +211,7 @@ end
 
 local function findItemInBags(findName)
 	for bag = 0, 4, 1 do
-		size = GetContainerNumSlots(bag);
+		local size = GetContainerNumSlots(bag);
 		if (size) then
 			for slot = size, 1, -1 do
 				local link = GetContainerItemLink(bag, slot);
@@ -227,65 +231,74 @@ end
 -- Hook Functions --
 --------------------
 
-function Hook.AuctionFrame_LoadUI()
-	Orig.AuctionFrame_LoadUI();
+function Hook.AuctionFrame_LoadUI(a1, a2, a3, a4)
+	local r1, r2, r3, r4 = Orig.AuctionFrame_LoadUI(a1, a2, a3, a4);
 
 	if (Orig.AuctionFrameItem_OnEnter == nil) then
 		hookFunction("AuctionFrameItem_OnEnter");
 
 		GFWUtils.DebugLog("GFWTooltip AuctionFrame hooks installed.");
 	end
+	return r1, r2, r3, r4;
 end
 
-function Hook.GameTooltip_SetHyperlink(tooltip, link)
-	Orig.GameTooltip_SetHyperlink(tooltip, link);
+function Hook.GameTooltip_SetHyperlink(tooltip, link, a3, a4)
+	local r1, r2, r3, r4 = Orig.GameTooltip_SetHyperlink(tooltip, link, a3, a4);
 
-	local name = GetItemInfo(link);
-	addTooltipInfo(tooltip, name, link, "LINK");
+	if (link) then
+		local name = GetItemInfo(link);
+		addTooltipInfo(tooltip, name, link, "LINK");
+	end
+	return r1, r2, r3, r4;
 end
 
-function Hook.GameTooltip_SetLootItem(this, slot)
-	Orig.GameTooltip_SetLootItem(this, slot);
+function Hook.GameTooltip_SetLootItem(this, slot, a3, a4)
+	local r1, r2, r3, r4 = Orig.GameTooltip_SetLootItem(this, slot, a3, a4);
 
 	local link = GetLootSlotLink(slot);
 	local name = nameFromLink(link);
 	addTooltipInfo(this, name, link, "LOOT");
+	return r1, r2, r3, r4;
 end
 
-function Hook.GameTooltip_SetQuestItem(this, qtype, slot)
-	Orig.GameTooltip_SetQuestItem(this, qtype, slot);
+function Hook.GameTooltip_SetQuestItem(this, qtype, slot, a4)
+	local r1, r2, r3, r4 = Orig.GameTooltip_SetQuestItem(this, qtype, slot, a4);
 
 	local link = GetQuestItemLink(qtype, slot);
 	local name = nameFromLink(link);
 	addTooltipInfo(this, name, link, "QUEST");
+	return r1, r2, r3, r4;
 end
 
-function Hook.GameTooltip_SetQuestLogItem(this, qtype, slot)
-	Orig.GameTooltip_SetQuestLogItem(this, qtype, slot);
+function Hook.GameTooltip_SetQuestLogItem(this, qtype, slot, a4)
+	local r1, r2, r3, r4 = Orig.GameTooltip_SetQuestLogItem(this, qtype, slot, a4);
 
 	local link = GetQuestLogItemLink(qtype, slot);
 	local name = nameFromLink(link);
 	addTooltipInfo(this, name, link, "QUESTLOG");
+	return r1, r2, r3, r4;
 end
 
-function Hook.GameTooltip_SetMerchantItem(this, slot)
-	Orig.GameTooltip_SetMerchantItem(this, slot);
+function Hook.GameTooltip_SetMerchantItem(this, slot, a3, a4)
+	local r1, r2, r3, r4 = Orig.GameTooltip_SetMerchantItem(this, slot, a3, a4);
 
 	local link = GetMerchantItemLink(slot);
 	local name = nameFromLink(link);
 	addTooltipInfo(this, name, link, "MERCHANT");
+	return r1, r2, r3, r4;
 end
 
-function Hook.AuctionFrameItem_OnEnter(type, index)
-	Orig.AuctionFrameItem_OnEnter(type, index);
+function Hook.AuctionFrameItem_OnEnter(type, index, a3, a4)
+	local r1, r2, r3, r4 = Orig.AuctionFrameItem_OnEnter(type, index, a3, a4);
 
 	local link = GetAuctionItemLink(type, index);
 	local name = nameFromLink(link);
 	addTooltipInfo(GameTooltip, name, link, "AUCTION");
+	return r1, r2, r3, r4;
 end
 
-function Hook.GameTooltip_SetInventoryItem(this, unit, slot)
-	local hasItem, hasCooldown, repairCost = Orig.GameTooltip_SetInventoryItem(this, unit, slot);
+function Hook.GameTooltip_SetInventoryItem(this, unit, slot, a4)
+	local hasItem, hasCooldown, repairCost = Orig.GameTooltip_SetInventoryItem(this, unit, slot, a4);
 	local link = GetInventoryItemLink(unit, slot);
 	local name = nameFromLink(link);
 	addTooltipInfo(this, name, link, "INVENTORY");
@@ -293,8 +306,8 @@ function Hook.GameTooltip_SetInventoryItem(this, unit, slot)
 	return hasItem, hasCooldown, repairCost;
 end
 
-function Hook.GameTooltip_SetCraftItem(this, skill, slot)
-	Orig.GameTooltip_SetCraftItem(this, skill, slot);
+function Hook.GameTooltip_SetCraftItem(this, skill, slot, a4)
+	local r1, r2, r3, r4 = Orig.GameTooltip_SetCraftItem(this, skill, slot, a4);
 	local link;
 	if (slot) then
 		link = GetCraftReagentItemLink(skill, slot);
@@ -305,10 +318,11 @@ function Hook.GameTooltip_SetCraftItem(this, skill, slot)
 		local name = nameFromLink(link);
 		addTooltipInfo(this, name, link, "CRAFT_ITEM");
 	end
+	return r1, r2, r3, r4;
 end
 
-function Hook.GameTooltip_SetTradeSkillItem(this, skill, slot)
-	Orig.GameTooltip_SetTradeSkillItem(this, skill, slot);
+function Hook.GameTooltip_SetTradeSkillItem(this, skill, slot, a4)
+	local r1, r2, r3, r4 = Orig.GameTooltip_SetTradeSkillItem(this, skill, slot, a4);
 	local link;
 	if (slot) then
 		link = GetTradeSkillReagentItemLink(skill, slot);
@@ -319,10 +333,11 @@ function Hook.GameTooltip_SetTradeSkillItem(this, skill, slot)
 		local name = nameFromLink(link);
 		addTooltipInfo(this, name, link, "TRADESKILL_ITEM");
 	end
+	return r1, r2, r3, r4;
 end
 
-function Hook.GameTooltip_SetAuctionSellItem(this)
-	Orig.GameTooltip_SetAuctionSellItem(this);
+function Hook.GameTooltip_SetAuctionSellItem(this, a2, a3, a4)
+	local r1, r2, r3, r4 = Orig.GameTooltip_SetAuctionSellItem(this, a2, a3, a4);
     local name, texture, quantity, quality, canUse, price = GetAuctionSellItemInfo();
 	if (name) then
 		local bag, slot = findItemInBags(name);
@@ -331,20 +346,26 @@ function Hook.GameTooltip_SetAuctionSellItem(this)
 			addTooltipInfo(this, name, link, "AUCTION_SELL");
 		end
 	end
+	return r1, r2, r3, r4;
 end
 
-function Hook.ContainerFrameItemButton_OnEnter()
-	Orig.ContainerFrameItemButton_OnEnter();
+function Hook.ContainerFrameItemButton_OnEnter(a1, a2, a3, a4)
+	-- chained hook: callers may pass the button explicitly (falls back to "this")
+	local r1, r2, r3, r4 = Orig.ContainerFrameItemButton_OnEnter(a1, a2, a3, a4);
 	autoInfoOff();
 
 	if (itemsMatrixEnabled) then
 		autoInfoOn();
-		return;
+		return r1, r2, r3, r4;
 	end
 
-	if (not InRepairMode()) then
-		local frameID = this:GetParent():GetID();
-		local buttonID = this:GetID();
+	local button = a1;
+	if (type(button) ~= "table" or not button.GetParent) then
+		button = this;
+	end
+	if (button and button.GetParent and button:GetParent() and not InRepairMode()) then
+		local frameID = button:GetParent():GetID();
+		local buttonID = button:GetID();
 		local link = GetContainerItemLink(frameID, buttonID);
 		local name = nameFromLink(link);
 
@@ -355,18 +376,19 @@ function Hook.ContainerFrameItemButton_OnEnter()
 		end
 	end
 	autoInfoOn();
+	return r1, r2, r3, r4;
 end
 
-function Hook.ContainerFrame_Update(frame)
-	Orig.ContainerFrame_Update(frame);
+function Hook.ContainerFrame_Update(frame, a2, a3, a4)
+	local r1, r2, r3, r4 = Orig.ContainerFrame_Update(frame, a2, a3, a4);
 	autoInfoOff();
 
 	if (itemsMatrixEnabled) then
 		autoInfoOn();
-		return;
+		return r1, r2, r3, r4;
 	end
 
-	if( not InRepairMode() and GameTooltip:IsVisible() ) then
+	if( frame and frame.size and not InRepairMode() and GameTooltip:IsVisible() ) then
 		local frameID = frame:GetID();
 		local frameName = frame:GetName();
 		local iButton;
@@ -386,10 +408,11 @@ function Hook.ContainerFrame_Update(frame)
 		end
 	end
 	autoInfoOn();
+	return r1, r2, r3, r4;
 end
 
-function Hook.GameTooltip_OnHide()
-	Orig.GameTooltip_OnHide();
+function Hook.GameTooltip_OnHide(a1, a2, a3, a4)
+	local r1, r2, r3, r4 = Orig.GameTooltip_OnHide(a1, a2, a3, a4);
 	GFWTooltip_LastLink = nil;
 	GFWTooltip_LastName = nil;
 	GameTooltip.gfwDone = nil;
@@ -397,19 +420,25 @@ function Hook.GameTooltip_OnHide()
 		currentTooltip.gfwDone = nil;
 		currentTooltip = nil;
 	end
+	return r1, r2, r3, r4;
 end
 
-function Hook.GameTooltip_SetOwner(this, owner, anchor)
-	Orig.GameTooltip_SetOwner(this, owner, anchor);
+-- SetOwner(owner, anchor, xOffset, yOffset): the offsets used to be dropped here, which
+-- misplaced tooltips of addons that pass them (pfQuest browser, AtlasLoot loot buttons).
+function Hook.GameTooltip_SetOwner(this, owner, anchor, xOffset, yOffset, a6)
 	gameToolTipOwner = owner;
+	return Orig.GameTooltip_SetOwner(this, owner, anchor, xOffset, yOffset, a6);
 end
 
-function Hook.SetItemRef(link, text, button)
+function Hook.SetItemRef(link, text, button, a4, a5)
 	if (not ItemRefTooltip:IsVisible()) then
 		ItemRefTooltip.gfwDone = nil;
 	end
-	Orig.SetItemRef(link, text, button);
-	checkTooltipInfo(ItemRefTooltip, link, "ITEMREF");
+	local r1, r2, r3, r4 = Orig.SetItemRef(link, text, button, a4, a5);
+	if (link) then
+		checkTooltipInfo(ItemRefTooltip, link, "ITEMREF");
+	end
+	return r1, r2, r3, r4;
 end
 
 -- AIOI Hooks
@@ -463,8 +492,8 @@ function Hook.MyInventoryFrame_Update(frame)
 		local itemButton = getglobal(name.."Item"..j);
 
 		if (GameTooltip:IsVisible() and GameTooltip:IsOwned(itemButton)) then
-			tooltip = getglobal("GameTooltip");
-			tooltipName = "GameTooltip";
+			local tooltip = getglobal("GameTooltip");
+			local tooltipName = "GameTooltip";
 
 			if ( not tooltip ) then
 				return false;

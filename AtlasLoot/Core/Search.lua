@@ -9,6 +9,8 @@ local ORANGE = "|cffFF8400";
 local AL = AceLibrary("AceLocale-2.2"):new("AtlasLoot");
 local currentPage = 1;
 local SearchResult = nil;
+-- WoW 1.12 (Lua 5.0) has no string.gmatch; another addon may add it, but do not rely on that
+local string_gfind = string.gmatch or string.gfind;
 
 function AtlasLoot:ShowSearchResult()
 	AtlasLoot_ShowItemsFrame("SearchResult", "SearchResultPage"..currentPage, string.format((AL["Search Result: %s"]), AtlasLootCharDB.LastSearchedText or ""), pFrame);
@@ -98,7 +100,7 @@ function AtlasLoot:VPlusItems()
 end
 function AtlasLoot:Search(Text)
 	if not Text then return end
-	Text = strtrim(Text);
+	Text = AtlasLoot_StrTrim(Text);
 	if Text == "" then return end
 	local text = string.lower(Text);
 	local search = function(dataSource)
@@ -111,7 +113,8 @@ function AtlasLoot:Search(Text)
 					if not itemName then itemName = gsub(v[3], "=q%d=", "") end
 					local found;
 					if partial then
-						found = string.find(string.lower(itemName), text);
+						-- plain find: characters like ( [ % in the search text are not patterns
+						found = string.find(string.lower(itemName), text, 1, true);
 					else
 						found = string.lower(itemName) == text;
 					end
@@ -131,7 +134,7 @@ function AtlasLoot:Search(Text)
 					end
 					local found;
 					if partial then
-						found = string.find(string.lower(spellName), text);
+						found = string.find(string.lower(spellName), text, 1, true);
 					else
 						found = string.lower(spellName) == text;
 					end
@@ -150,7 +153,7 @@ function AtlasLoot:Search(Text)
 					end
 					local found;
 					if partial then
-						found = string.find(string.lower(spellName), text);
+						found = string.find(string.lower(spellName), text, 1, true);
 					else
 						found = string.lower(spellName) == text;
 					end
@@ -181,7 +184,7 @@ function AtlasLoot:ShowSearchOptions(button)
 	if dewdrop:IsOpen(button) then
 		dewdrop:Close(1);
 	else
-		function FilterStatus(FilterCategory)
+		local function FilterStatus(FilterCategory)
 			local count = 0
 			for k, v in pairs(AtlasLootSearchFilters[FilterCategory]) do
 				if v == true then
@@ -217,7 +220,7 @@ function AtlasLoot:ShowSearchOptions(button)
 				);
 				for k,v in pairs(AtlasLootSearchFilters) do
 					local splitTable, finalString = {}, ""
-					for word in string.gmatch(k, "%u%U*") do
+					for word in string_gfind(k, "%u%U*") do
 						tinsert(splitTable, word)
 					end 
 					finalString = table.concat(splitTable, " ")

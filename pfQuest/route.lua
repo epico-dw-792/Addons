@@ -323,7 +323,7 @@ local invalid, lasttarget
 local xplayer, yplayer, wrongmap, wrongmap
 local xDelta, yDelta, dir, angle
 local player, perc, column, row, xstart, ystart, xend, yend
-local area, alpha, texalpha, color
+local area, alpha, texalpha, color, target, cell
 local defcolor = "|cffffcc00"
 local r, g, b
 
@@ -424,6 +424,9 @@ pfQuest.route.arrow:SetScript("OnUpdate", function()
       desc = string.gsub(desc, "ff33ffcc", "ffffffff")
     end
     this.description:SetText(desc.."|r.")
+
+    -- remember the target, so the texts are not rebuilt on every frame
+    lasttarget = target
   end
 
   -- only refresh distance text on change

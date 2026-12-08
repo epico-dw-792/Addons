@@ -1,7 +1,24 @@
 local BMRECLEVEL_ID = "bmreclevel_"
+-- PLAYER_LEVEL_UP fires before UnitLevel("player") returns the new level: arg1 holds it.
+local BRL_LevelOverride = nil;
+local function BRL_PlayerLevel()
+	local level = UnitLevel("player");
+	if (BRL_LevelOverride and BRL_LevelOverride > level) then
+		return BRL_LevelOverride;
+	end
+	return level;
+end
+-- plain (non-pattern) substring test; zone names are not Lua patterns
+local function BRL_HasText(text, part)
+	if (text == nil or part == nil or part == "") then
+		return nil;
+	end
+	return string.find(text, part, 1, true);
+end
+
 function BMRecLevel_OnLoad()
 	this:RegisterEvent("VARIABLES_LOADED");
-	this:RegisterEvent("UNIT_NAME_UPDATE");
+	-- UNIT_NAME_UPDATE was registered but never used (it fires for every unit name change)
 	this:RegisterEvent("PLAYER_ENTERING_WORLD");
 	this:RegisterEvent("MINIMAP_ZONE_CHANGED");
 	this:RegisterEvent("ZONE_CHANGED_NEW_AREA");
@@ -24,7 +41,13 @@ function BMRecLevel_OnEvent()
 		--BRL_UI_initialize();
 	end
 
-	if (event == "MINIMAP_ZONE_CHANGED" or event == "ZONE_CHANGED_NEW_AREA" or event == "PLAYER_LEVEL_UP") then
+	if (event == "PLAYER_LEVEL_UP") then
+		BRL_LevelOverride = tonumber(arg1);
+	end
+
+	-- PLAYER_ENTERING_WORLD was registered but not handled: the frame kept its placeholder text
+	-- until the first zone change.
+	if (event == "MINIMAP_ZONE_CHANGED" or event == "ZONE_CHANGED_NEW_AREA" or event == "PLAYER_LEVEL_UP" or event == "PLAYER_ENTERING_WORLD") then
 		BMRecLevel_Update_Text();
 	end
 
@@ -170,11 +193,15 @@ function BMRecLevel_initialize()
 end
 
 function BMRecLevel_Update_Text()	
-  local player_level = UnitLevel("player");
+  -- not initialized yet (VARIABLES_LOADED not handled) or the data tables failed to load
+  if (BM_RECOMMEND == nil or BRL_CONFIG == nil or BM_PLAYERNAME_REALM == nil or BRL_CONFIG[BM_PLAYERNAME_REALM] == nil) then return; end
+  local player_level = BRL_PlayerLevel();
   local czone = "";
+  local zoneText = GetZoneText();
   BM_REC_LEVEL_BUTTON_TEXT = "";
 	for i = 0, table.getn(BM_RECOMMEND), 1 do
-		if (string.find(BM_RECOMMEND[i].zone, GetZoneText())) then
+		-- an empty zone name (loading screen) used to match every zone
+		if (BRL_HasText(BM_RECOMMEND[i].zone, zoneText)) then
 			BMRecLevel_Update_Tooltip_Text(i);
 			czone = BM_RECOMMEND[i].zone;
 			if (BM_RECOMMEND[i].player_faction ~= BRL_CITY) then
@@ -193,6 +220,11 @@ function BMRecLevel_Update_Text()
 			
 		end
 	end
+	if (czone == "") then
+		-- zone not in the table (dungeon, battleground, unknown area): still refresh the
+		-- recommendations instead of keeping the previous zone's tooltip
+		BMRecLevel_Update_Tooltip_Text(nil);
+	end
 	if (BRL_CONFIG[BM_PLAYERNAME_REALM].show_zone == true ) then
 		BMRecLevelText:SetText(czone .. ": " .. BM_REC_LEVEL_BUTTON_TEXT);
 		BMRecLevel:SetWidth(BMRecLevelText:GetWidth());
@@ -206,15 +238,17 @@ function BMRecLevel_Update_Text()
 end
 
 function  BMRecLevel_Update_Tooltip_Text(BM_TEMP)	
-	local player_level = UnitLevel("player");
+	local player_level = BRL_PlayerLevel();
 	BM_REC_LEVEL_TOOLTIP_TEXT = "";
-	if (BM_RECOMMEND[BM_TEMP].player_faction == BRL_CITY) then
+	if (BM_TEMP == nil or BM_RECOMMEND[BM_TEMP] == nil) then
+		BM_REC_LEVEL_TOOLTIP_TEXT =  BM_REC_LEVEL_TOOLTIP_TEXT .. BM_GREEN .. BRL_TOOLTIP_CZONE .. BM_FONT_OFF .. BM_WHITE .. "\t" .. (GetZoneText() or "") .. BM_FONT_OFF .. "\n";
+	elseif (BM_RECOMMEND[BM_TEMP].player_faction == BRL_CITY) then
 		BM_REC_LEVEL_TOOLTIP_TEXT =  BM_REC_LEVEL_TOOLTIP_TEXT .. BM_GREEN .. BRL_TOOLTIP_CZONE .. BM_FONT_OFF .. BM_WHITE .. "\t" .. GetZoneText() .. " " .. BRL_CITY .. BM_FONT_OFF .. "\n";
 	else
 		BM_REC_LEVEL_TOOLTIP_TEXT =  BM_REC_LEVEL_TOOLTIP_TEXT .. BM_GREEN .. BRL_TOOLTIP_CZONE .. BM_FONT_OFF .. BM_WHITE .. "\t" .. GetZoneText() .. " " .. "(" .. BM_RECOMMEND[BM_TEMP].low_level .. "-" .. BM_RECOMMEND[BM_TEMP].high_level .. ")" ..BM_FONT_OFF .. "\n";
 	end
 	--BM_GREEN .. BRL_TOOLTIP_CZONE .. BM_FONT_OFF .. BM_WHITE .. "\t" .. GetZoneText() .. BM_FONT_OFF .. "\n";
-	if (BRL_CONFIG[BM_PLAYERNAME_REALM].show_tooltip_instance) then
+	if (BRL_CONFIG[BM_PLAYERNAME_REALM].show_tooltip_instance and BM_TEMP and BM_RECOMMEND[BM_TEMP]) then
 		BM_REC_LEVEL_TOOLTIP_TEXT = BM_REC_LEVEL_TOOLTIP_TEXT .. LIGHTYELLOW_FONT_COLOR_CODE .. BRL_TOOLTIP_RINSTANCES  .. BM_FONT_OFF .. "\n";
 		for key, value in BM_RECOMMEND[BM_TEMP].instances do
 			if (value.instance ~= BRL_NONE) then
@@ -271,13 +305,13 @@ function  BMRecLevel_Update_Tooltip_Text(BM_TEMP)
 		for key, value in BM_RECOMMEND[i].instances do
 			if (value.instance ~= BRL_NONE) then
 				local range = value.high_level - value.low_level;
-				if (value.itype == "instance" and not string.find(temp_instance, value.instance)) then
+				if (value.itype == "instance" and not BRL_HasText(temp_instance, value.instance)) then
 					if (value.faction == UnitFactionGroup("player") or value.faction == BRL_NONE) then
 						if ( value.high_level - player_level <= range and value.high_level - player_level >= 0 ) then
 							temp_instance = temp_instance .. BM_GREEN .. value.instance .. " (" .. value.low_level .. "+ " .. BRL_RECOMMEND_TO .. value.high_level .. "+)" .. BM_FONT_OFF .. "\n";
 						end
 					end
-				elseif (value.itype == "battlegrounds" and not string.find(temp_battleground, value.instance)) then
+				elseif (value.itype == "battlegrounds" and not BRL_HasText(temp_battleground, value.instance)) then
 					if (value.faction == UnitFactionGroup("player") or value.faction == BRL_NONE) then
 						if ( value.high_level - player_level <= range and value.high_level - player_level >= 0 ) then
 							temp_battleground = temp_battleground .. BM_GREEN .. value.instance  .. "(" .. value.low_level .. BRL_RECOMMEND_AND_UP .. ")" ..  BM_FONT_OFF .. "\n";
@@ -304,42 +338,55 @@ end
 
 -- when the mouse goes over the main frame, this gets called
 function BMRecLevel_OnEnter()
-	if (BRL_CONFIG[BM_PLAYERNAME_REALM].tooltip_enable) then
+	if (BRL_CONFIG[BM_PLAYERNAME_REALM] and BRL_CONFIG[BM_PLAYERNAME_REALM].tooltip_enable) then
 		if (BRL_SET_BOTTOM_TOP == "BOTTOM") then
 			GameTooltip:SetOwner(this, "ANCHOR_NONE");
 			GameTooltip:SetPoint("TOP" .. BRL_SET_LEFT_RIGHT, this, "BOTTOM" .. BRL_SET_LEFT_RIGHT, 0, 0);
 			-- set the tool tip text
 			GameTooltip:SetText(BRL_TOOPTIP_TITLE);
-			GameTooltip:AddLine(BM_REC_LEVEL_TOOLTIP_TEXT);
+			GameTooltip:AddLine(BM_REC_LEVEL_TOOLTIP_TEXT or "");
 			GameTooltip:Show();
 		elseif (BRL_SET_BOTTOM_TOP == "TOP") then
 			GameTooltip:SetOwner(this, "ANCHOR_NONE");
 			GameTooltip:SetPoint("BOTTOM" .. BRL_SET_LEFT_RIGHT, this, "TOP" .. BRL_SET_LEFT_RIGHT, 0, 0);
 			-- set the tool tip text
 			GameTooltip:SetText(BRL_TOOPTIP_TITLE);
-			GameTooltip:AddLine(BM_REC_LEVEL_TOOLTIP_TEXT);
+			GameTooltip:AddLine(BM_REC_LEVEL_TOOLTIP_TEXT or "");
 			GameTooltip:Show();
 		end
 	end
 end
 
 function BMRecLevel_OnLeave()
-	if (BRL_CONFIG[BM_PLAYERNAME_REALM].tooltip_enable == true) then
+	if (BRL_CONFIG[BM_PLAYERNAME_REALM] and BRL_CONFIG[BM_PLAYERNAME_REALM].tooltip_enable == true) then
 		-- put the tool tip in the default position
 		GameTooltip_SetDefaultAnchor(GameTooltip, UIParent);
 		GameTooltip:Hide();
 	end
 end
 
+-- last state the world map text was built for (the handler runs every frame while the map is open)
+local BRL_MapValid, BRL_MapArea, BRL_MapPoi, BRL_MapLabel, BRL_MapLevel;
 function BMRecLevelWorldMapButton_OnUpdate()
-	local player_level = UnitLevel("player");
+	if (BMRecLevelWorldMapText == nil or BM_RECOMMEND == nil) then return; end
+	local player_level = BRL_PlayerLevel();
+	local labelText = nil;
+	if (WorldMapFrameAreaLabel) then
+		labelText = WorldMapFrameAreaLabel:GetText();
+	end
+	-- nothing changed since the last frame: keep the text, skip the zone table walk
+	if (BRL_MapValid and BRL_MapArea == WorldMapFrame.areaName and BRL_MapPoi == WorldMapFrame.poiHighlight
+		and BRL_MapLabel == labelText and BRL_MapLevel == player_level) then
+		return;
+	end
+	BRL_MapValid, BRL_MapArea, BRL_MapPoi, BRL_MapLabel, BRL_MapLevel = true, WorldMapFrame.areaName, WorldMapFrame.poiHighlight, labelText, player_level;
 	local maptext = "";
 	local temp_instance = "";
 	local temp_battleground = "";
 	 if (WorldMapFrame.areaName ~= nil) then 	
 		 maptext = "";
 		 for i = 0, table.getn(BM_RECOMMEND), 1 do
-			if (string.find(BM_RECOMMEND[i].zone, WorldMapFrame.areaName)) then
+			if (BRL_HasText(BM_RECOMMEND[i].zone, WorldMapFrame.areaName)) then
 				if (player_level <= (BM_RECOMMEND[i].low_level-4)) then
 					maptext = format(REC_WORLDMAP_TEXT_RED, BM_RECOMMEND[i].low_level, BM_RECOMMEND[i].high_level) .. "\n";
 					for key, value in BM_RECOMMEND[i].instances do
@@ -406,7 +453,7 @@ function BMRecLevelWorldMapButton_OnUpdate()
 	if (WorldMapFrame.poiHighlight == 1) then
 		maptext = "";
 		for i = 0, table.getn(BM_RECOMMEND), 1 do
-			if (string.find(BM_RECOMMEND[i].zone, WorldMapFrameAreaLabel:GetText())) then
+			if (BRL_HasText(BM_RECOMMEND[i].zone, labelText)) then
 				maptext = format(REC_WORLDMAP_TEXT, BM_RECOMMEND[i].player_faction) .. "\n";
 				for key, value in BM_RECOMMEND[i].instances do
 					if (value.instance ~= BRL_NONE) then

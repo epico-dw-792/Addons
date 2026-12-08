@@ -200,7 +200,11 @@ function SoundQueue:RemoveSoundFromQueue(soundData, finishedPlaying)
     end
 
     if removedIndex == 1 and not Addon.db.char.IsPaused then
-        Utils:StopSound(soundData)
+        -- 1.12 can only "stop" a sound by restarting all sound effects (MasterSoundEffects 0/1), which also
+        -- cuts every other effect that is playing. Don't do that when the line has already ended on its own.
+        if not (finishedPlaying and Version.IsLegacyVanilla) then
+            Utils:StopSound(soundData)
+        end
         Addon:CancelTimer(soundData.nextSoundTimer)
 
         local nextSoundData = self:GetCurrentSound()

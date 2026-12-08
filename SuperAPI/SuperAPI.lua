@@ -14,31 +14,52 @@ SuperAPI.frame = CreateFrame("Frame", "SuperAPI", UIParent)
 
 function SuperAPI:OnEnable()
 	-- Let macro frame allow 511 characters
-	MacroFrame_LoadUI();
-	MacroFrameText:SetMaxLetters(511);
+	if MacroFrame_LoadUI then
+		MacroFrame_LoadUI();
+	end
+	if MacroFrameText then
+		MacroFrameText:SetMaxLetters(511);
+	end
 	MACROFRAME_CHAR_LIMIT = "%d/511 Characters Used";
 
 	-- Change chat bubbles options name
 	OPTION_TOOLTIP_PARTY_CHAT_BUBBLES = "Shows whisper, party, raid, and battleground chat text in speech bubbles above characters' heads.";
 	PARTY_CHAT_BUBBLES_TEXT = "Show Whisper and Group Chat Bubbles";
 
-	SuperAPI.SetItemRefOriginal = SetItemRef
-	SuperAPI.SpellButton_OnClickOriginal = SpellButton_OnClick
-	SuperAPI.SetItemButtonCountOriginal = SetItemButtonCount
-	SuperAPI.SetActionOriginal = GameTooltip.SetAction
-	SuperAPI.UnitFrame_OnEnterOriginal = UnitFrame_OnEnter
-	SuperAPI.UnitFrame_OnLeaveOriginal = UnitFrame_OnLeave
-	SuperAPI.CombatText_AddMessageOriginal = CombatText_AddMessage
+	-- install the hooks only once: if OnEnable ran again (standby toggle) the
+	-- "original" would be our own hook and every call would recurse forever
+	if not SuperAPI.hooksInstalled then
+		SuperAPI.hooksInstalled = true
 
-	-- activate hooks
-	SetItemRef = SuperAPI.SetItemRef
-	SpellButton_OnClick = SuperAPI.SpellButton_OnClick
-	SetItemButtonCount = SuperAPI.SetItemButtonCount
-	GameTooltip.SetAction = SuperAPI.SetAction
-	UnitFrame_OnEnter = SuperAPI.UnitFrame_OnEnter
-	UnitFrame_OnLeave = SuperAPI.UnitFrame_OnLeave
-	CombatText_AddMessage = SuperAPI.CombatText_AddMessage
-	
+		SuperAPI.SetItemRefOriginal = SetItemRef
+		SuperAPI.SpellButton_OnClickOriginal = SpellButton_OnClick
+		SuperAPI.SetItemButtonCountOriginal = SetItemButtonCount
+		SuperAPI.SetActionOriginal = GameTooltip.SetAction
+		SuperAPI.UnitFrame_OnEnterOriginal = UnitFrame_OnEnter
+		SuperAPI.UnitFrame_OnLeaveOriginal = UnitFrame_OnLeave
+
+		-- activate hooks
+		SetItemRef = SuperAPI.SetItemRef
+		SpellButton_OnClick = SuperAPI.SpellButton_OnClick
+		SetItemButtonCount = SuperAPI.SetItemButtonCount
+		GameTooltip.SetAction = SuperAPI.SetAction
+		UnitFrame_OnEnter = SuperAPI.UnitFrame_OnEnter
+		UnitFrame_OnLeave = SuperAPI.UnitFrame_OnLeave
+
+		-- Blizzard_CombatText is load-on-demand: it only exists at login when floating
+		-- combat text is switched on. Otherwise hook it as soon as it gets loaded.
+		if not SuperAPI.HookCombatText() then
+			local combatTextWatcher = CreateFrame("Frame")
+			combatTextWatcher:RegisterEvent("ADDON_LOADED")
+			combatTextWatcher:SetScript("OnEvent", function()
+				if arg1 == "Blizzard_CombatText" then
+					this:UnregisterEvent("ADDON_LOADED")
+					SuperAPI.HookCombatText()
+				end
+			end)
+		end
+	end
+
 
 	-- SuperAPI.frame:RegisterEvent("BAG_UPDATE")
 	-- SuperAPI.frame:RegisterEvent("BAG_UPDATE_COOLDOWN")
@@ -70,16 +91,25 @@ end
 
 -- HOOKS --
 -- Global function to get a spell link from its exact id
+-- (returns nil when the id is unknown or SuperWoW's SpellInfo is missing)
 SuperAPI.GetSpellLink = function(id)
+	if not id or not SpellInfo then
+		return nil
+	end
 	local spellname = SpellInfo(id)
+	if not spellname then
+		return nil
+	end
 	local link = "\124cffffffff\124Henchant:" .. id .. "\124h[" .. spellname .. "]\124h\124r"
 	return link
 end
 
 -- reformat "Enchant" itemlinks to better supported "Spell" itemlinks
 SuperAPI.SetItemRef = function(link, text, button)
-	link = gsub(link, "spell:", "enchant:")
-	SuperAPI.SetItemRefOriginal(link, text, button)
+	if type(link) == "string" then
+		link = gsub(link, "spell:", "enchant:")
+	end
+	return SuperAPI.SetItemRefOriginal(link, text, button)
 end
 
 -- hooking spellbook frame to get a spell link on shift clicking a spell's button with chatframe open
@@ -88,10 +118,13 @@ SuperAPI.SpellButton_OnClick = function(drag)
 		local bookId = SpellBook_GetSpellID(this:GetID());
 		local _, _, spellID = GetSpellName(bookId, SpellBookFrame.bookType)
 		local link = SuperAPI.GetSpellLink(spellID)
-		ChatFrameEditBox:Insert(link)
-	else
-		SuperAPI.SpellButton_OnClickOriginal(drag)
+		if link then
+			ChatFrameEditBox:Insert(link)
+			return
+		end
 	end
+	-- no link (empty slot, unknown id): keep the default behaviour
+	return SuperAPI.SpellButton_OnClickOriginal(drag)
 end
 
 -- hooking bags item button frames to show uses count
@@ -99,16 +132,29 @@ SuperAPI.SetItemButtonCount = function(button, count)
 	if not button or not count then
 		return SuperAPI.SetItemButtonCountOriginal(button, count)
 	end
+	local buttonName = button:GetName()
+	local countText = buttonName and getglobal(buttonName .. "Count")
+	if not countText then
+		return SuperAPI.SetItemButtonCountOriginal(button, count)
+	end
 	if (count < 0) then
+		-- SuperWoW reports item charges as a negative count
+		button.count = count
 		if (count < -999) then
-			count = "*";
+			countText:SetText("*");
+		else
+			countText:SetText(-count);
 		end
-		getglobal(button:GetName() .. "Count"):SetText(-count);
-		getglobal(button:GetName() .. "Count"):Show();
-		getglobal(button:GetName() .. "Count"):SetFontObject(NumberFontNormalYellow);
+		countText:Show();
+		countText:SetFontObject(NumberFontNormalYellow);
+		button.superAPIChargeFont = true
 	else
-		getglobal(button:GetName() .. "Count"):SetFontObject(NumberFontNormal);
-		SuperAPI.SetItemButtonCountOriginal(button, count)
+		-- only undo our own yellow charge font, leave other fonts alone
+		if button.superAPIChargeFont then
+			countText:SetFontObject(NumberFontNormal);
+			button.superAPIChargeFont = nil
+		end
+		return SuperAPI.SetItemButtonCountOriginal(button, count)
 	end
 end
 
@@ -133,19 +179,44 @@ end
 -- Add Mouseover casting to default blizzard unitframes and all unitframe addons that use the same function
 SuperAPI.UnitFrame_OnEnter = function()
 	SuperAPI.UnitFrame_OnEnterOriginal()
-	SetMouseoverUnit(this.unit)
+	if SetMouseoverUnit then
+		SetMouseoverUnit(this.unit)
+	end
 end
 
 SuperAPI.UnitFrame_OnLeave = function()
 	SuperAPI.UnitFrame_OnLeaveOriginal()
-	SetMouseoverUnit()
+	if SetMouseoverUnit then
+		SetMouseoverUnit()
+	end
 end
 
 -- Fix scrolling combat text healer name
 SuperAPI.CombatText_AddMessage = function(message, scrollFunction, r, g, b, displayType, isStaggered)
-	local newMessage = gsub(message, "(%s%[)(0x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x)(%])", function(bracket1, hex, bracket2)
-		if UnitIsUnit(hex, "player") then return nil
-		else return " ["..UnitName(hex).."]" end
-	end)
-	return SuperAPI.CombatText_AddMessageOriginal(newMessage, scrollFunction, r, g, b, displayType, isStaggered)
+	local newMessage = message
+	if type(message) == "string" then
+		newMessage = gsub(message, "(%s%[)(0x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x)(%])", function(bracket1, hex, bracket2)
+			-- own heals: no name (like the default UI); unknown unit (out of range): drop the GUID
+			if UnitIsUnit(hex, "player") then return "" end
+			local name = UnitName(hex)
+			if name then return " [" .. name .. "]" end
+			return ""
+		end)
+	end
+	if SuperAPI.CombatText_AddMessageOriginal then
+		return SuperAPI.CombatText_AddMessageOriginal(newMessage, scrollFunction, r, g, b, displayType, isStaggered)
+	end
+end
+
+-- Put the combat text hook on top of the current CombatText_AddMessage (Blizzard's or
+-- another addon's hook, e.g. UnitXP_SP3_Addon's). Returns true when the hook is active.
+SuperAPI.HookCombatText = function()
+	if not CombatText_AddMessage then
+		return false
+	end
+	if CombatText_AddMessage ~= SuperAPI.CombatText_AddMessage then
+		SuperAPI.CombatText_AddMessageOriginal = CombatText_AddMessage
+		CombatText_AddMessage = SuperAPI.CombatText_AddMessage
+	end
+	return true
 end

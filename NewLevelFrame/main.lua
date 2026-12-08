@@ -1,4 +1,4 @@
-﻿local f = CreateFrame("Frame")
+local f = CreateFrame("Frame")
 f:RegisterEvent("PLAYER_LOGIN")
 f:RegisterEvent("PLAYER_LEVEL_UP")
 
@@ -9,7 +9,7 @@ newLevelFrameTexture = newLevelFrame:CreateTexture(nil, "BACKGROUND")
 
 function showNewLevelFrame(level)
     if newLevelFrame.footer then
-        newLevelFrame.footer:SetText(string.format(NEW_LEVEL_NUM_STR, level))
+        newLevelFrame.footer:SetText(string.format(NEW_LEVEL_NUM_STR, tonumber(level) or 0))
         if not newLevelFrame:IsVisible() or newLevelFrame:GetAlpha() < 0.1 then
             newLevelFrame:Show()
             UIFrameFadeIn(newLevelFrame, 2, 0, 1)
@@ -19,6 +19,10 @@ function showNewLevelFrame(level)
                 newLevelFrame.timeShown = newLevelFrame.timeShown + elapsed
                 if newLevelFrame.timeShown >= 5 then
                     UIFrameFadeOut(newLevelFrame, 2, 1, 0)
+                    -- hide when faded out, instead of staying shown at alpha 0
+                    if newLevelFrame.fadeInfo then
+                        newLevelFrame.fadeInfo.finishedFunc = function() newLevelFrame:Hide() end
+                    end
                     newLevelFrame:SetScript("OnUpdate", nil)
                 end
             end)

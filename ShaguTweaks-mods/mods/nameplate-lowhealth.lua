@@ -33,7 +33,7 @@ module.enable = function(self)
       local red, green, blue = this.healthbar:GetStatusBarColor()
       local unittype = GetUnitType(red, green, blue) or "ENEMY_NPC"
 
-      if unittype == ("FRIENDLY_NPC" or "FRIENDLY_PLAYER") then
+      if unittype == "FRIENDLY_NPC" or unittype == "FRIENDLY_PLAYER" then
         this.healthbar:SetStatusBarColor(0/255, 204/255, 255/255)
       else
         this.healthbar:SetStatusBarColor(255/255, 128/255, 0/255)

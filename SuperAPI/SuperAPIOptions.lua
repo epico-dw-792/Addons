@@ -1,5 +1,6 @@
 -- No superwow, no superapi
-if not SetAutoloot then
+-- (SuperAPI.lua returns early without SuperWoW, so SuperAPI can be nil here)
+if not SetAutoloot or not SuperAPI then
 	return
 end
 
@@ -78,13 +79,15 @@ SuperAPI.cmdtable = {
 			desc = "Allows you to click through corpses to loot corpses underneath them.",
 			order = 20,
 			get = function()
-				return Clickthrough() == 1
+				return Clickthrough ~= nil and Clickthrough() == 1
 			end,
 			set = function(v)
-				if v == true then
-					Clickthrough(1)
-				else
-					Clickthrough(0)
+				if Clickthrough then
+					if v == true then
+						Clickthrough(1)
+					else
+						Clickthrough(0)
+					end
 				end
 				SuperAPI.db.profile.clickthrough = v
 			end,

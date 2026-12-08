@@ -6,10 +6,10 @@
 		MBFC_Visible(1)
 	</Binding>
 	<Binding name="MBF_ADD" description="Add the button under the mouse to MBF">
-		includeButton(GetMouseFocus());
+		if GetMouseFocus() then includeButton(GetMouseFocus()) end
 	</Binding>
 	<Binding name="MBF_REMOVE" description="Remove the button under the mouse from MBF">
-		if (GetMouseFocus():GetName() ~= "WorldFrame") then
+		if GetMouseFocus() and (GetMouseFocus():GetName() ~= "WorldFrame") then
 				removeButton(GetMouseFocus(), 0)
 		end
 	</Binding>

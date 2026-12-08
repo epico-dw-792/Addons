@@ -217,12 +217,14 @@ module.enable = function(self)
         GameTooltip:Hide()
     end)
 
-    -- Move battleground button
-    MiniMapBattlefieldFrame:ClearAllPoints()
-    if Minimap.border then
-        MiniMapBattlefieldFrame:SetPoint("CENTER", MinimapFPS, "TOPLEFT", 4, 12)
-    else
-        MiniMapBattlefieldFrame:SetPoint("CENTER", MinimapFPS, "TOP", 0, 12)
+    -- Move battleground button (WIIIUI places and drags it itself)
+    if not IsAddOnLoaded("WIIIUI") then
+        MiniMapBattlefieldFrame:ClearAllPoints()
+        if Minimap.border then
+            MiniMapBattlefieldFrame:SetPoint("CENTER", MinimapFPS, "TOPLEFT", 4, 12)
+        else
+            MiniMapBattlefieldFrame:SetPoint("CENTER", MinimapFPS, "TOP", 0, 12)
+        end
     end
 
     local events = CreateFrame("Frame", nil, UIParent)

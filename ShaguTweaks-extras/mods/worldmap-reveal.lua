@@ -197,13 +197,15 @@ module.enable = function(self)
     WorldMapTooltip:Hide()
   end
 
+  -- overlay data with an empty-table fallback for unknown zones
+  -- (kept in an upvalue: "this" can be any frame that triggers the update)
+  local overlayData = setmetatable(ShaguTweaks.MapOverlayData, {__index = function(t,k)
+    local v = {}
+    rawset(t,k,v)
+    return v
+  end})
+
   local function ShaguTweaksWorldMapFrame_Update()
-    -- create metatable if not yet created
-    this.overlayData = this.overlayData or setmetatable(ShaguTweaks.MapOverlayData, {__index = function(t,k)
-      local v = {}
-      rawset(t,k,v)
-      return v
-    end})
 
     local mapFileName, textureHeight, textureWidth = GetMapInfo()
 
@@ -224,7 +226,7 @@ module.enable = function(self)
       frame:Hide()
     end
 
-    local zoneData = this.overlayData[mapFileName]
+    local zoneData = overlayData[mapFileName]
     local textureCount = 0
     local texturePixelWidth, textureFileWidth, texturePixelHeight, textureFileHeight
     for i, hash in ipairs(zoneData) do

@@ -8,10 +8,13 @@ message = function(msg)
 end
 print = print or message
 
-error = function(msg)
+-- print lua errors into the chat frame. The handler is passed to
+-- seterrorhandler only: the global lua function "error" must keep its
+-- real behaviour (raise and abort), because every other addon relies on it.
+local ShaguTweaksErrorHandler = function(msg)
   DEFAULT_CHAT_FRAME:AddMessage("|cffff0000".. (msg or "nil" ))
 end
-seterrorhandler(error)
+seterrorhandler(ShaguTweaksErrorHandler)
 
 ShaguTweaks = CreateFrame("Frame")
 ShaguTweaks.mods = {}

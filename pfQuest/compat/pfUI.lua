@@ -155,7 +155,7 @@ pfUI.api.SkinButton = pfUI.api.SkinButton or function(button, cr, cg, cb)
   if not b then b = button end
   if not b then return end
   if not cr or not cg or not cb then
-    _, class = UnitClass("player")
+    local _, class = UnitClass("player")
     local color = RAID_CLASS_COLORS[class]
     cr, cg, cb = color.r , color.g, color.b
   end

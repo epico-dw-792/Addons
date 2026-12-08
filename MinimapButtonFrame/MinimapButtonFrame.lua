@@ -77,7 +77,8 @@ local MinimapShapes = {
 
 local BlizzButtons = { "MiniMapTrackingFrame", "MiniMapMeetingStoneFrame", "MinimapZoomIn", "MinimapZoomOut", "MiniMapMailFrame", "MiniMapBattlefieldFrame", "GameTimeFrame" };
 local BlizzUI = { "ActionBar", "BonusActionButton", "MainMenu", "ShapeshiftButton", "MultiBar", "KeyRingButton", "PlayerFrame", "TargetFrame", "PartyMemberFrame", "ChatFrame", "ExhaustionTick", "TargetofTargetFrame", "WorldFrame", "ActionButton", "CharacterMicroButton", "SpellbookMicroButton", "TalentMicroButton", "QuestLogMicroButton", "SocialsMicroButton", "LFGMicroButton", "HelpMicroButton", "CharacterBag", "PetFrame",  "MinimapCluster", "MinimapBackdrop", "UIParent", "WorldFrame", "Minimap", "BuffButton", "BuffFrame", "TimeManagerClockButton" };
-local UserUIProtected = { "TitanPanel", "AutoBarButton", "FuBarFrame", "RicoMinimap_CoordinatesFrame", "MinimapZoom", "MinimapButtonFrame", "Xparky", "MBFRestoreButton", "BasicMiniMap", "CT_RASetsFrame", "simpleMinimapFrame",};
+-- "Clock", "FPS", "MS": ShaguTweaks MiniMap Clock / ShaguTweaks-mods MiniMap Framerate & Latency info boxes (children of Minimap, not buttons)
+local UserUIProtected = { "TitanPanel", "AutoBarButton", "FuBarFrame", "RicoMinimap_CoordinatesFrame", "MinimapZoom", "MinimapButtonFrame", "Xparky", "MBFRestoreButton", "BasicMiniMap", "CT_RASetsFrame", "simpleMinimapFrame", "Clock", "FPS", "MS",};
 local MinimapIcons = { "Note", "JQuest", "Naut_", "MinimapIcon", "GatherMatePin", "WestPointer", "Chinchilla_", "SmartMinimapZoom","QuestieNote", "smm", "FishingExtra","pfMiniMapPin","Spy_" };
 local ParentStop = { "WorldFrame", "Minimap", "MinimapBackdrop", "UIParent", "MinimapCluster", "CECBMiniMapButtonFrame", "CT_RASetsFrame", "simpleMinimapFrame" };
 
@@ -93,6 +94,22 @@ MBF_Vars = { 5, 3, .8, false, 1, false, false, "Nothing", true, false, false, fa
 
 local initMBF_Vars = MBF_Vars;
 local initMBF_FrameLocation = MBF_FrameLocation;
+
+-- Ignored buttons stay where their own addon puts them (InnkeeperRumors, LibDBIcon, ... place their
+-- button by offset from the Minimap centre; rescaling them every scan pulled them off the minimap edge).
+local scaleIgnoredButtons = false;
+
+-- strlower() results are cached: the active scan runs every second over every Minimap child
+-- (pfQuest pins included) and used to create hundreds of throw-away strings per scan.
+local lowerCache = {};
+local function lc(s)
+	local r = lowerCache[s];
+	if (r == nil) then
+		r = strlower(s);
+		lowerCache[s] = r;
+	end
+	return r;
+end
 
 -- Init and Event Handler Functions
 
@@ -348,9 +365,9 @@ function MBF_SlashCommandHandler(msg)
 		printf(MBF_SLASH_Version .. " " .. version);
 		printf(MBF_SLASH_Overview);
 	end
-	if (firstWord == MBF_SLASH_Info) then
+	if (firstWord == MBF_SLASH_Info) and GetMouseFocus() then
 		displayInfo(GetMouseFocus());
-	end 
+	end
 	if (firstWord == MBF_SLASH_Show) then
 		MBFC_Visible(3);
 	end
@@ -378,11 +395,11 @@ function MBF_SlashCommandHandler(msg)
 		MBFC_Toggle();
 	end
 	if (firstWord == MBF_SLASH_Remove) then
-		if (GetMouseFocus():GetName() ~= "WorldFrame") then
+		if GetMouseFocus() and (GetMouseFocus():GetName() ~= "WorldFrame") then
 			removeButton(GetMouseFocus(), 0)
 		end
 	end
-	if (firstWord == MBF_SLASH_Add) then
+	if (firstWord == MBF_SLASH_Add) and GetMouseFocus() then
 		includeButton(GetMouseFocus());
 	end
 	if (firstWord == MBF_SLASH_Sort) then
@@ -508,8 +525,12 @@ function setMBFLocation()
 end
 
 isInTable = function(tab, frameName)
+	if (frameName == nil) then
+		return false;
+	end
+	local name = lc(frameName);
 	for k,v in ipairs(tab) do
-		if (strlower(v) == strlower(frameName)) then
+		if (lc(v) == name) then
 			return true;
 		end
 	end
@@ -529,9 +550,11 @@ end
 
 isPartialMatch = function(frameName, tab)
 	local result = false
+	local startpos, endpos
+	local name = lc(frameName)
 
 	for k,v in ipairs(tab) do
-		startpos, endpos = strfind(strlower(frameName), strlower(v))
+		startpos, endpos = strfind(name, lc(v))
 		if (startpos == 1) then
 			result = true;
 		end
@@ -567,11 +590,12 @@ end
 
 isMinimapIcon = function(frame)
 	local foundPos = 0;
-	local frameName = strlower(frame);
+	local frameName = lc(frame);
 	local result = false;
+	local found;
 
 	for k,v in ipairs(MinimapIcons) do
-		found = strfind(frameName,strlower(v),1);
+		found = strfind(frameName,lc(v),1);
 		
 		if (found) then
 			if (frameName ~= "notesiconframe") then
@@ -642,8 +666,11 @@ isButtonFrame = function(frame)
 end
 
 function removeFromTable(tab, buttonName)
+	if (buttonName == nil) then
+		return;
+	end
 	for k,v in ipairs(tab) do
-		if (strlower(v) == strlower(buttonName)) then
+		if (lc(v) == lc(buttonName)) then
 			tremove(tab,k);
 		end
 	end
@@ -708,18 +735,21 @@ function saveAndDisableChildScripts(button)
 
 	for i, child in ipairs({button:GetChildren()}) do
 		childName = child:GetName();
+		-- unnamed children cannot be stored by name (was a "table index is nil" error); leave them alone
+		if (childName ~= nil) then
 		childParentName = child:GetParent():GetName();
 		childOnDragStart = child:GetScript('OnDragStart');
 		childOnDragStop = child:GetScript('OnDragStop');
 		childOnEvent = child:GetScript('OnEvent');
 
-		MBF_ChildEventStorage[childName] = {childParentName, childName, childOnDragStart, childOnDragStop, childOnEvent};	
+		MBF_ChildEventStorage[childName] = {childParentName, childName, childOnDragStart, childOnDragStop, childOnEvent};
 
 		child:SetScript('OnDragStart', nil);
 		child:SetScript('OnDragStop', nil);
-		
+
 		if (isInTable(BlizzButtons, childName) == false) then
 			child:SetScript('OnEvent', nil);
+		end
 		end
 	end
 end
@@ -766,11 +796,14 @@ function restoreChildScripts(button)
 
 	for i, child in ipairs({button:GetChildren()}) do
 
+		-- only children that were stored by saveAndDisableChildScripts (named ones) are restored
+		if (child:GetName() ~= nil) and (MBF_ChildEventStorage[child:GetName()] ~= nil) then
 		childParentName, childName, childOnDragStart, childOnDragStop, childOnEvent = unpack(MBF_ChildEventStorage[child:GetName()]);
 
 		child:SetScript('OnDragStart', childOnDragStart);
 		child:SetScript('OnDragStop', childOnDragStop);
 		child:SetScript('OnEvent', childOnEvent);
+		end
 	end
 	
 	success = removeChildScriptStorageRow(buttonName);
@@ -917,6 +950,10 @@ function removeButton(button, clear)
 	local success = false;
 	local isBlizz = false;
 
+	if (button == nil) then
+		return;
+	end
+
 	if (button:GetParent() == MinimapButtonFrame and (button:GetName() ~= "MinimapButtonFrameDragButton")) then
 
 		if (button:GetName() == "MiniMapMailFrameDisabled") then
@@ -938,12 +975,12 @@ function removeButton(button, clear)
 				end 
 			end
 		elseif (success == false) then
-			printf(MBF_ERR1 .. " : " .. button:GetName());
+			printf(MBF_ERR1 .. " : " .. (button:GetName() or MBF_UnnamedObject or "?"));
 		end
 	else
-		if (isInTable(ParentStop, button:GetParent():GetName()) == true) then
-			printf(MBF_ERR2 .. " : " .. button:GetName());
-		elseif (button:GetName() ~= "MinimapButtonFrameDragButton") then 
+		if (button:GetParent() == nil) or (isInTable(ParentStop, button:GetParent():GetName()) == true) then
+			printf(MBF_ERR2 .. " : " .. (button:GetName() or MBF_UnnamedObject or "?"));
+		elseif (button:GetName() ~= "MinimapButtonFrameDragButton") then
 			removeButton(button:GetParent(), clear);
 		end
 	end
@@ -981,10 +1018,13 @@ local mbfHide = mbfHidden;
 end
 
 function includeButton(button)
+	if (button == nil) then
+		return;
+	end
 	local buttonName = button:GetName();
 	local parentName;
 
-	if (buttonName ~= "WorldFrame") then
+	if (buttonName ~= "WorldFrame") and (button:GetParent() ~= nil) then
 		parentName = button:GetParent():GetName();
 		if (isValidAdd(button,false)) then
 			if (isInTable(ParentStop, parentName)) then
@@ -999,10 +1039,10 @@ function includeButton(button)
 				includeButton(button:GetParent())
 			end
 		else
-			printf(MBF_ERR4 .. " : " .. button:GetName().." not valid");
-		end 
+			printf(MBF_ERR4 .. " : " .. (buttonName or MBF_UnnamedObject or "?").." not valid");
+		end
 	else
-		printf(MBF_ERR4 .. " : " .. button:GetName());
+		printf(MBF_ERR4 .. " : " .. (buttonName or MBF_UnnamedObject or "?"));
 	end
 end
 
@@ -1079,9 +1119,16 @@ function updatePositions()
 
 	for i, buttonName in ipairs(sortChildren()) do
 
-		button = getglobal(buttonName);
+		local button = getglobal(buttonName);
 		if ((buttonName ~= "MinimapButtonFrameDragButton") and (button:GetName() ~= "MiniMapMailFrameDisabled")) then
-			
+
+			-- LibDBIcon (AI_VoiceOver, UnitXP_SP3) gives its button the drag handlers back on Refresh/Unlock while
+			-- it sits in MBF; take only OnDragStart away again (OnDragStop stays so a drag already started can end).
+			-- The saved originals are restored by /mbf remove. Its re-anchoring to the Minimap is undone just below.
+			if (button:GetScript("OnDragStart") ~= nil) then
+				button:SetScript("OnDragStart", nil);
+			end
+
 			button:SetFrameStrata("MEDIUM");
 			button:SetFrameLevel(MinimapButtonFrame:GetFrameLevel() + 1);
 			if (isButtonFrame(button)) then
@@ -1154,7 +1201,10 @@ function MBF_Scan()
 end
 
 function scaleButtons(frame)
-	
+	if (not scaleIgnoredButtons) then
+		return;
+	end
+
 	for i, child in ipairs({frame:GetChildren()}) do
 		-- if (isValidAdd(child, true)) then
 		--	addButton(child);
@@ -1170,7 +1220,7 @@ end
 
 function updateMBFVars()
 
-	MBF_Vars = { padding, columns_or_rows, addonScale, debug, opacity, sort_by_rows, locked, colorLocked, MBFminimapButton, mbfHidden, grabBlizzButtons, grabMBFButton, colorOpacity, MBFBackdropColor, activeScanning, sortOrder, MBFHideMiniMapTrackingFrame, MBFHideMiniMapVoiceChatFrame, MBFHideMiniMapWorldMapButton, MBFHideMinimapZoomIn, MBFHideMiniMapMailFrame, MBFHideGameTimeFrame, disabledMail, rollUp };
+	MBF_Vars = { padding, columns_or_rows, addonScale, debug, opacity, sort_by_rows, locked, colorLocked, MBFminimapButton, mbfHidden, grabBlizzButtons, grabMBFButton, colorOpacity, MBFBackdropColor, activeScanning, sortOrder, MBFHideMiniMapTrackingFrame, MBFHideMiniMapVoiceChatFrame, MBFHideMiniMapWorldMapButton, MBFHideMinimapZoomIn, MBFHideMiniMapMailFrame, MBFHideGameTimeFrame, disabledMail, rollUp, autoHide };
 end
 
 function MBFC_Toggle ()
@@ -1256,6 +1306,7 @@ function MBFC_AutohideToggle()
 		autoHide = true
 		MBF_timeToHide = 0;
 	end
+	updateMBFVars();
 end
 
 function MBFC_SortbyRowsToggle()
@@ -1556,8 +1607,8 @@ function MBFC_Defaults()
 	MBF_Ignore = CloneTable(MBF_Default_Ignore)
 	MBF_Include = CloneTable(MBF_Default_Include)
 	MBF_FrameLocation = { "CENTER", "CENTER", 0, 0 };
-	MBF_Vars = { 5, 3, .8, false, 1, false, false, "Nothing", true, false, false, false, 1, { 0, 0, 0}, true, "Alpha", false, false, false, false, false, false, true, false };
-	padding, columns_or_rows, addonScale, debug, opacity, sort_by_rows, locked, colorLocked, MBFminimapButton, mbfHidden, grabBlizzButtons, grabMBFButton, colorOpacity, MBFBackdropColor, activeScanning, sortOrder, MBFHideMiniMapTrackingFrame, MBFHideMiniMapVoiceChatFrame, MBFHideMiniMapWorldMapButton, MBFHideMinimapZoomIn, MBFHideMiniMapMailFrame, MBFHideGameTimeFrame, disabledMail, rollUp = unpack(MBF_Vars);
+	MBF_Vars = { 5, 3, .8, false, 1, false, false, "Nothing", true, false, false, false, 1, { 0, 0, 0}, true, "Alpha", false, false, false, false, false, false, true, false, false };
+	padding, columns_or_rows, addonScale, debug, opacity, sort_by_rows, locked, colorLocked, MBFminimapButton, mbfHidden, grabBlizzButtons, grabMBFButton, colorOpacity, MBFBackdropColor, activeScanning, sortOrder, MBFHideMiniMapTrackingFrame, MBFHideMiniMapVoiceChatFrame, MBFHideMiniMapWorldMapButton, MBFHideMinimapZoomIn, MBFHideMiniMapMailFrame, MBFHideGameTimeFrame, disabledMail, rollUp, autoHide = unpack(MBF_Vars);
 
 	setMBFLocation();
 	MinimapButtonFrame:SetUserPlaced(false);
@@ -1698,10 +1749,10 @@ function snapMinimap()
 						   "CORNER-TOPLEFT" 
 			}
 			minimapShape = skins[simpleMinimap_Skins.db.profile.skin];
-		elseif pfUI and pfUI_config["disabled"]["minimap"] ~= "1" then
+		elseif pfUI and pfUI_config and pfUI_config["disabled"] and pfUI_config["disabled"]["minimap"] ~= "1" then
 			minimapShape = "SQUARE";
 		end
-		local quadTable = MinimapShapes[minimapShape]; 
+		local quadTable = MinimapShapes[minimapShape] or MinimapShapes["ROUND"];
 		
 		local a = atan(height/width);
 		if ( width < 0 ) then

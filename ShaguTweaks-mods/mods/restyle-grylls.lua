@@ -12,6 +12,11 @@ module.enable = function(self)
     local _G = ShaguTweaks.GetGlobalEnv()
     local restyle = CreateFrame("Frame", nil, UIParent)
 
+    -- WIIIUI (loaded after ShaguTweaks) owns the minimap layout, the chat
+    -- frame layout, the bottom action bars and the cast bar position. The
+    -- parts below that move or lock those frames are skipped with WIIIUI.
+    local wiiiui = IsAddOnLoaded("WIIIUI")
+
     local function lock(frame)
         frame.ClearAllPoints = function() end
         frame.SetAllPoints = function() end
@@ -395,6 +400,7 @@ module.enable = function(self)
     end
 
     function restyle:minimap()
+        if wiiiui then return end
         -- Move minimap elements
         local styleFrame = CreateFrame("Frame", nil, MinimapCluster)
         styleFrame:SetFrameStrata("HIGH")
@@ -517,6 +523,7 @@ module.enable = function(self)
 
         -- if not reduced action bar end
         if MainMenuExpBar:GetWidth() > 512 then return end
+        if wiiiui then return end
 
         ChatFrame1:ClearAllPoints()
         ChatFrame1:SetPoint("BOTTOMRIGHT", "MainMenuExpBar", "TOPLEFT", -100, 15)
@@ -572,7 +579,9 @@ module.enable = function(self)
     end
 
     function restyle:debufftimer()
-        if not pfCooldownFrame then return end
+        -- pfCooldownFrame only exists after the first timed target debuff, so
+        -- also check if the ShaguTweaks "Debuff Timer" module is enabled
+        if not pfCooldownFrame and ShaguTweaks_config[T["Debuff Timer"]] ~= 1 then return end
         -- move Debuff Timer up out of the way of the debuff stacks
         local HookTargetDebuffButton_Update = TargetDebuffButton_Update
         TargetDebuffButton_Update = function()
@@ -580,7 +589,7 @@ module.enable = function(self)
 
             for i=1, MAX_TARGET_DEBUFFS do
                 local button = _G["TargetFrameDebuff"..i]
-                local cooldown = button.cd
+                local cooldown = button and button.cd
                 if not cooldown then return end
 
                 if cooldown.readable and cooldown.readable.text:IsShown() and not cooldown.restyle then
@@ -595,6 +604,7 @@ module.enable = function(self)
     function restyle:reducedactionbar()
         -- if not reduced action bar end
         if MainMenuExpBar:GetWidth() > 512 then return end
+        if wiiiui then return end
 
         local move = {
             MainMenuBar, MultiBarBottomLeft, MultiBarBottomRight,

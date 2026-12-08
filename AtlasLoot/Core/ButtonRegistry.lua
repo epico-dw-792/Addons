@@ -1,4 +1,4 @@
-﻿
+
 local AL = AceLibrary("AceLocale-2.2"):new("AtlasLoot"); 
 local BC = AceLibrary("Babble-Class-2.2")
 local BS = AceLibrary("Babble-Spell-2.2")

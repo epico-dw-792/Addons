@@ -13,10 +13,14 @@ module.enable = function(self)
   local _Target_SetStatusBarColor = TargetFrameHealthBar.SetStatusBarColor
   local bighealth 
 
+  -- WIIIUI colors the player health bar itself (by health), so with WIIIUI
+  -- only the target health bar is colored here.
+  local wiiiui = IsAddOnLoaded("WIIIUI")
+
   local HookUnitFrameHealthBar_Update = UnitFrameHealthBar_Update
   function UnitFrameHealthBar_Update(sb, unit)
     HookUnitFrameHealthBar_Update(sb, unit)
-    if (unit == sb.unit) then
+    if sb and (unit == sb.unit) and not (wiiiui and unit == "player") then
       local hp = UnitHealth(unit)
       local hpmax = UnitHealthMax(unit)
       local percent = hp / hpmax

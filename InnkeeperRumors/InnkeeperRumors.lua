@@ -8,7 +8,7 @@
     Written for World of Warcraft 1.12.1 (Lua 5.0).
 --]]
 
-local IR_VERSION = "2.2"
+local IR_VERSION = "2.2.2"
 
 -- ============================================================
 -- LOCALS (Lua 5.0 names only)
@@ -271,6 +271,16 @@ end
 -- PLACES & DISTANCES
 -- ============================================================
 
+-- capitals and the zone around them count as one place
+local LINKED = {
+    [1519] = 12, [12] = 1519,       -- Stormwind City / Elwynn Forest
+    [1537] = 1, [1] = 1537,         -- Ironforge / Dun Morogh
+    [1657] = 141, [141] = 1657,     -- Darnassus / Teldrassil
+    [1637] = 14, [14] = 1637,       -- Orgrimmar / Durotar
+    [1638] = 215, [215] = 1638,     -- Thunder Bluff / Mulgore
+    [1497] = 85, [85] = 1497,       -- Undercity / Tirisfal Glades
+}
+
 local function SubzoneAt(zoneID, x, y)
     local list = MD and MD.subzones[zoneID]
     if not list or not x or not y then return nil end
@@ -283,6 +293,24 @@ local function SubzoneAt(zoneID, x, y)
     if not best or bestScore > 1.6 then return nil end
     if bestScore <= 1 then return best.name end
     return "near " .. best.name
+end
+
+-- the place name for a spot; spots inside a capital fall back to the capital's own map
+-- (pfQuest lists e.g. Darnassus NPCs on the Teldrassil map too, where no subzone covers them)
+local function PlaceName(coords, zoneID, x, y)
+    local sub = SubzoneAt(zoneID, x, y)
+    if sub then return sub end
+    local link = LINKED[zoneID]
+    if not link or type(coords) ~= "table" then return nil end
+    for _, c in pairs(coords) do
+        if type(c) == "table" and c[3] == link then
+            local city = ZoneName(link)
+            local inner = SubzoneAt(link, c[1], c[2])
+            if inner and city then return inner .. ", " .. city end
+            return city
+        end
+    end
+    return nil
 end
 
 local DIRS = { "N", "NE", "E", "SE", "S", "SW", "W", "NW" }
@@ -495,7 +523,7 @@ local function GiverInfo(qid)
         local d = tbl[id]
         local c = d and d["coords"] and d["coords"][1]
         if not c or not c[3] or c[3] <= 0 then return namer(id) end
-        return namer(id), ZoneName(c[3]), SubzoneAt(c[3], c[1], c[2])
+        return namer(id), ZoneName(c[3]), PlaceName(d["coords"], c[3], c[1], c[2])
     end
     if st["U"] then return first(st["U"], MD.units, NpcName) end
     if st["O"] then return first(st["O"], MD.objects, ObjName) end
@@ -507,15 +535,6 @@ end
 -- LOCAL WORK ONLY
 -- ============================================================
 
--- capitals and the zone around them count as one place
-local LINKED = {
-    [1519] = 12, [12] = 1519,       -- Stormwind City / Elwynn Forest
-    [1537] = 1, [1] = 1537,         -- Ironforge / Dun Morogh
-    [1657] = 141, [141] = 1657,     -- Darnassus / Teldrassil
-    [1637] = 14, [14] = 1637,       -- Orgrimmar / Durotar
-    [1638] = 215, [215] = 1638,     -- Thunder Bluff / Mulgore
-    [1497] = 85, [85] = 1497,       -- Undercity / Tirisfal Glades
-}
 
 -- battlegrounds (and Vanilla Plus' Azshara Crater)
 local BG_ZONES = { [2597] = true, [3277] = true, [3358] = true, [268] = true }
@@ -673,13 +692,13 @@ local function FindItemSources(iid)
     return out
 end
 
-local function MakeEntry(qid, title, name, kind, c, ox, oy)
+local function MakeEntry(qid, title, name, kind, c, ox, oy, coords)
     local zoneID = c[3]
     local d, dir = Offset(zoneID, ox, oy, c[1], c[2])
     return {
         row = "rumor", qid = qid, title = title, npc = name, startKind = kind,
         x = c[1], y = c[2], zoneID = zoneID, zoneName = ZoneName(zoneID),
-        sub = SubzoneAt(zoneID, c[1], c[2]), dist = d, dir = dir,
+        sub = PlaceName(coords, zoneID, c[1], c[2]), dist = d, dir = dir,
     }
 end
 
@@ -692,7 +711,7 @@ local function StarterFor(qid, q, title, zoneID, ox, oy, rSq, faction)
             local ud = MD.units[uid]
             if ud and ud["coords"] and FactionOK(ud["fac"], faction) then
                 local c = NearestCoord(ud["coords"], zoneID, ox, oy, rSq)
-                if c then return MakeEntry(qid, title, NpcName(uid), "npc", c, ox, oy) end
+                if c then return MakeEntry(qid, title, NpcName(uid), "npc", c, ox, oy, ud["coords"]) end
             end
         end
     end
@@ -702,7 +721,7 @@ local function StarterFor(qid, q, title, zoneID, ox, oy, rSq, faction)
             local od = MD.objects[oid]
             if od and od["coords"] then
                 local c = NearestCoord(od["coords"], zoneID, ox, oy, rSq)
-                if c then return MakeEntry(qid, title, ObjName(oid), "object", c, ox, oy) end
+                if c then return MakeEntry(qid, title, ObjName(oid), "object", c, ox, oy, od["coords"]) end
             end
         end
     end
@@ -714,7 +733,7 @@ local function StarterFor(qid, q, title, zoneID, ox, oy, rSq, faction)
                 local src = sources[i]
                 local c = NearestCoord(src.coords, zoneID, ox, oy, rSq)
                 if c then
-                    local e = MakeEntry(qid, title, src.name, src.kind, c, ox, oy)
+                    local e = MakeEntry(qid, title, src.name, src.kind, c, ox, oy, src.coords)
                     e.itemName = ItemName(iid)
                     return e
                 end
@@ -1059,7 +1078,7 @@ local Board = CreateFrame("Frame", "InnkeeperRumorBoard", UIParent)
 Board:SetWidth(FRAME_W)
 Board:SetHeight(FRAME_H)
 Board:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
-Board:SetFrameStrata("HIGH")
+Board:SetFrameStrata("DIALOG") -- WIIIUI and others put chat frames on DIALOG; stay above them
 Board:SetFrameLevel(50)
 Board:SetMovable(true)
 Board:EnableMouse(true)
@@ -2185,6 +2204,11 @@ local function UpdateGossipButton()
         btn:SetScript("OnClick", AskFromGossip)
         btn:Hide()
         IR.gossipBtn = btn
+    end
+    -- ImmersiveDialogUI only makes the Blizzard window transparent and already lists our option
+    if IR.gossipHooked and DGossipFrame then
+        IR.gossipBtn:Hide()
+        return
     end
     if IsInnkeeperOrFlightMaster() then IR.gossipBtn:Show() else IR.gossipBtn:Hide() end
 end

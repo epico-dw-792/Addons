@@ -9,7 +9,8 @@ local module = ShaguTweaks:register({
 })
 
 module.enable = function(self)
-    local exp = CreateFrame("Frame", "exp", UIParent)
+    -- unnamed: a frame named "exp" replaced the global math function exp()
+    local exp = CreateFrame("Frame", nil, UIParent)
     exp:SetFrameStrata("HIGH")
     local font, size, outline = "Fonts\\frizqt__.TTF", 12, "OUTLINE"
     exp.expstring = exp:CreateFontString(nil, "OVERLAY", "GameFontWhite")
