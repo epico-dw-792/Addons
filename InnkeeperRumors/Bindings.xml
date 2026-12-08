@@ -1,0 +1,5 @@
+<Bindings>
+	<Binding name="INNKEEPERRUMORS_TOGGLE" header="INNKEEPERRUMORS">
+		InnkeeperRumors_Toggle()
+	</Binding>
+</Bindings>

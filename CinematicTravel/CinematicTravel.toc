@@ -1,0 +1,7 @@
+## Interface: 11200
+## Title: Cinematic Travel
+## Notes: Uçuş rotalarında arayüzü gizler ve sinematik siyah barlar ekler.
+## Author: Mert
+## Version: 1.0
+
+CinematicTravel.lua

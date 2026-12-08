@@ -1,0 +1,5 @@
+<Bindings>
+    <Binding name="BAGSORTER_SORT" header="BAGSORTER">
+        TBS_StartSorting()
+    </Binding>
+</Bindings>

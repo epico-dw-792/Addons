@@ -1,0 +1,4 @@
+## Interface: 11200
+## Title: AlwaysWeapon
+## Notes: Savas bitiminde silahlari otomatik takar.
+AlwaysWeapon.lua

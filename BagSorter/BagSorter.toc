@@ -1,0 +1,5 @@
+## Interface: 11200
+## Title: Bag Sorter
+## Notes: Ozel canta duzenleme eklentisi.
+## Version: 1.0
+core.lua

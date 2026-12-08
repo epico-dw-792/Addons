@@ -1,0 +1,7 @@
+## Interface: 11200
+## Title: ElegantSubZones
+## Notes: Varsayılan alt bölge yazılarını şık ve sinematik bir yazıyla değiştirir.
+## Author: Mert
+## Version: 1.0
+
+ElegantSubZones.lua

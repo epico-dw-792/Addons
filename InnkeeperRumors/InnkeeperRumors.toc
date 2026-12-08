@@ -1,0 +1,9 @@
+## Interface: 11200
+## Title: Innkeeper Rumors |cff999999(RPG Notice Board)|r
+## Notes: Ask innkeepers and flight masters about local work. Quest rumors powered by pfQuest.
+## Version: 2.2
+## Dependencies: pfQuest
+## OptionalDeps: pfQuest-vanillaplus, ImmersiveDialogUI, WIIIUI
+## SavedVariablesPerCharacter: InnkeeperRumors_LastZone, InnkeeperRumors_DB
+
+InnkeeperRumors.lua

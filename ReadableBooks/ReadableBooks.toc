@@ -1,0 +1,5 @@
+## Interface: 11200
+## Title: ReadableBooks
+## Notes: Kitap ve not fontlarını daha okunaklı hale getirir.
+
+core.lua

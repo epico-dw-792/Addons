@@ -1,0 +1,16 @@
+## Interface: 11200
+## Title: |cff33ffccpf|cffffffffQuest |cffcccccc[Vanilla Plus DB]
+## Author: hawaiisa
+## Contributors: Bennylavaa
+## Notes: A Vanilla Plus DB extension for pfQuest
+## Version: 1.0.0
+## Dependencies: pfQuest
+## SavedVariables: pfQuest_vanillapluscount
+
+init\data-vanillaplus.xml
+init\enUS-vanillaplus.xml
+
+overwrites.lua
+updatenotify.lua
+
+patchtable.lua

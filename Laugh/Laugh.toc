@@ -1,0 +1,6 @@
+## Interface: 11200
+## Title: Laugh
+## Notes: Sadece kritik vuruşlarda karakteri güldürür.
+## Version: 1.0
+
+Laugh.lua

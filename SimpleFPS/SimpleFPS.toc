@@ -1,0 +1,7 @@
+## Interface: 11200
+## Title: SimpleFPS
+## Notes: Ekranın sağ alt köşesinde küçük bir FPS göstergesi.
+## Author: Mert
+## Version: 1.0
+
+SimpleFPS.lua
