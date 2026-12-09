@@ -1,0 +1,10 @@
+## Interface: 11200
+## Title: Inner Voice |cff999999(Ic Ses)|r
+## Notes: Your character's thoughts, written only to your own chat.
+## Author: made for epico-dw-792
+## Version: 1.0
+## OptionalDeps: AdventurersJournal
+## SavedVariablesPerCharacter: InnerVoiceDB
+
+Lines.lua
+InnerVoice.lua

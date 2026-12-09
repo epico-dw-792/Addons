@@ -1,0 +1,9 @@
+## Interface: 11200
+## Title: Adventurer's Journal |cff999999(Macera Gunlugu)|r
+## Notes: A diary that writes itself while you play.
+## Author: made for epico-dw-792
+## Version: 1.1
+## SavedVariablesPerCharacter: AdventurersJournalDB
+
+Texts.lua
+Journal.lua

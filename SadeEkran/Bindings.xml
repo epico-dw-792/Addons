@@ -1,0 +1,4 @@
+<Bindings>
+	<Binding name="SADEEKRAN_PEEK" header="SADEEKRAN">SadeEkran_TogglePeek()</Binding>
+	<Binding name="SADEEKRAN_TOGGLE">SadeEkran_ToggleEnabled()</Binding>
+</Bindings>

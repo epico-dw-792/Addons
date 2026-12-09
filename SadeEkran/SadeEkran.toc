@@ -1,0 +1,9 @@
+## Interface: 11200
+## Title: Sade Ekran |cff999999(Quiet HUD for WIIIUI)|r
+## Notes: Fades the WIIIUI interface out of combat. The minimap stays.
+## Author: made for epico-dw-792
+## Version: 1.0.3
+## Dependencies: WIIIUI
+## SavedVariables: SadeEkranDB
+
+SadeEkran.lua

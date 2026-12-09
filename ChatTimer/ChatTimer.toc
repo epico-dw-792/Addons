@@ -1,4 +1,6 @@
 ## Interface: 11200
 ## Title: ChatTimer
-## Notes: Chat yazi kaybolma suresini ayarlar.
+## Notes: Chat yazi kaybolma suresini ayarlar. /chattime delay <saniye>
+## Version: 1.1
+## SavedVariables: ChatTimerDB
 core.lua
