@@ -6,15 +6,17 @@ Tek oyunculu RPG'lerdeki (Skyrim gibi) kamera, WoW 1.12'de:
   solunda, önün ve sağın açık.
 - **Bir şey seçince** (bir düşman, bir NPC, konuştuğun biri ya da okuduğun bir görev panosu) ya da
   **savaş başlayınca** kamera yarım saniyede kayarak arkana, ortaya gelir, biraz yükselir ve fare
-  tekerleğinin iki tıkı kadar geri çekilir (yükselmeyle aynı sürede). Bitince **tıklamadan önceki
-  kamerana** döner: açısı ve uzaklığı tam olarak (görüş 3'te saklanır). Tavşan, sincap gibi küçük
+  tekerleğinin iki tıkı kadar geri çekilir; yükselme ve geri çekilme tek bir hareket gibi, aynı
+  eğriyle aynı anda başlayıp biter. Bitince **tıklamadan önceki
+  kamerana** döner: açısı ve uzaklığı tam olarak (görüş 4'te saklanır). Tavşan, sincap gibi küçük
   hayvanları seçmek kamerayı oynatmaz.
 - **Savaştan sonra** kamera 5 saniye daha savaş görünümünde kalır (yağmalarken ya da hemen ardından
   ikinci düşmanı çekerken gidip gelmesin diye). Bir NPC'den ayrılınca yine 1 saniye bekler.
 - **Handa ya da şehirde** (dinlenme alanında) kamera iki buçuk tık yaklaşır ve biraz alçalır; 4 yardadan
   yakına hiç gelmez. Çıkınca o tıklar geri alınır, açı senin bıraktığın gibi kalır.
-- **Konuşurken** diyalog kamerası da iki tık geri çekilir; NPC'yi önce seçip sonra konuşsan da,
-  doğrudan sağ tıklasan da aynı görünür.
+- **Konuşurken** kamera tamamen ImmersiveDialogUI'nindir: diyalog kamerası tam kaydettiğin gibi açılır,
+  konuşma bitince varsayılan kameran gelir ve konuştuğun kişiden ayrılana kadar RPG Camera uzaklığa
+  dokunmaz.
 - **Seçim kalkıp savaş bitince** bir saniye bekler (Tab ile bir düşmandan ötekine geçerken sağa sola
   sallanmasın diye), sonra omzunun üstüne geri süzülür. Ölüp yerde kalan, yağmalamak için seçili
   tuttuğun düşman kamerayı ortada tutmaz.
@@ -83,16 +85,28 @@ oyunda kendine göre ayarla.
   Kameranın şu anki değerleri onun ayar tablosuna da yazılır, böylece düğmeleri hep doğru yerden
   başlar. Girişte kendi kayıtlı kamerasını geri koyar; RPG Camera yarım saniye sonra devralır. Her
   yükleme ekranından sonra kamera yeniden yerine konur.
-- **ImmersiveDialogUI:** Diyalog kamerası (SetView 2/5) yakınlığı ve açıyı değiştirir, RPG Camera
-  yana ve yukarı kaydırmayı; ikisi birlikte çalışır. Onun görüşlerine (2 ve 5) dokunulmaz; RPG Camera
-  boş duran görüş 3'ü kullanır. Konuşma sürerken uzaklığa dokunulmaz; konuşma bitince NPC seçili
-  kalırsa iki tık geri çekilir, seçim kalkınca tıklamadan önceki kameraya döner. Geri çekilmişken
+- **ImmersiveDialogUI:** "Set Dialog Camera" görüş 2'ye, "Set Default Camera" görüş 5'e kaydeder.
+  RPG Camera bu ikisine hiç dokunmaz: yalnızca kendi görüşünde (3) yakınlaşıp uzaklaşır; adım atmadan
+  önce kamerayı olduğu gibi görüş 3'e kopyalar ve ona geçer (kamera kıpırdamaz). Böylece oyun açık
+  olan görüşü kameranın hareketiyle güncelliyor olsa bile senin iki ayarın değişmez. Tıklamadan
+  önceki kamera görüş 4'te saklanır (Home ve End tuşları görüşler arasında gezerken 3 ve 4'te
+  RPG Camera'nınkileri görürsün). Konuşmada ve ImmersiveDialogUI'nin (ya da Home/End'in) bir görüşe
+  geçmesinden sonra, hedefin kamerası bitene kadar RPG Camera uzaklığa karışmaz. Geri çekilmişken
   "Set Default Camera"ya basma: o uzaklığı varsayılan diye kaydeder.
 - **CinematicTravel:** Uçuşta kamera ortada kalır, bantlar ve gizlenen arayüz onda.
 - 1.12'de yapılamayanlar: görüş açısı (FOV), duvara göre omuz değiştirme, hedefe kendiliğinden dönen
   kamera.
 
 ## Sürümler
+- 1.8: Yükselme ve geri çekilme (hana girip çıkarken alçalma ve yaklaşma da) artık tek, yumuşak bir
+  hareket. Geri çekilme önceden oyunun kendi zoom'una tek seferde bırakılıyordu, kayma ile aynı anda
+  bitmiyordu; şimdi her karede küçük adımlarla, kaymayla aynı eğride (başta ve sonda yavaş) ve aynı
+  sürede yapılır. Oyunun zoom hızı ayarına artık hiç dokunulmaz.
+- 1.7: ImmersiveDialogUI'nin iki kamerası (diyalog ve varsayılan) artık hiç değişmez. 1.6 konuşmada,
+  konuşmadan sonra ve handa onların görüşü açıkken yakınlaşıp uzaklaşıyordu; oyun açık görüşü
+  kameranın hareketiyle güncellerse bu, kaydettiğin uzaklıkları kaydırıyordu (çıkışta da öyle
+  kaydediliyordu). Artık RPG Camera yalnızca kendi görüşünde (3) adım atar, konuşmada ve ondan sonra
+  hedefin kamerası bitene kadar karışmaz; tıklamadan önceki kamera görüş 4'te saklanır.
 - 1.6: Han ve şehir kamerası iki buçuk tık yaklaşır (1.5'in bir tıkı belli olmuyordu), yine 4
   yardadan yakına gelmez. Konuşmada diyalog kamerası da iki tık geri çekilir; önce seçip konuşmak ile
   doğrudan sağ tıklamak artık aynı görünür (dost bir hedefte geri çekilme yarım saniye bekler, diyalog
