@@ -227,6 +227,10 @@ açılışta otomatik taşınır.
   filtre, kıvrık çizgili başlıklar, kırmızı düğmeler, ince kaydırma çubukları. Takipçide altın başlık
   çubuğu, grup çubukları ve görev işaretleri. Eski ayrı pano da metal çerçevede. Pencere 1000x560.
   `/rumors tabs` artık gerekmiyor.
+- 3.0.3: Oyun bir ödül eşyasını henüz yüklememişken adı boş geliyordu ve "[]" olarak kaydediliyordu; söylenti de
+  "They say it pays [] or [], your pick" diyordu. Artık adı gelmeyen eşya kaydedilmiyor; eksik bir kayıt,
+  adlarıyla kaydedilmiş eskisinin üstüne yazılmıyor. Eski sürümlerden kalan adsız kayıtlar "your pick of two things"
+  diye anlatılıyor, eşyalar görüldüğünde adları geliyor.
 - 3.0.2: Halkadaki resimler aynı boyda (Rumors'un kupası ve Journal'ın resmi artık büyük durmuyor).
   Journal'ın resmi bir parşömen rulosu, Adventurer's Journal'ın deri kitabından ayrı. Listede bölge
   başlıkları ince bir şeridin üstünde.

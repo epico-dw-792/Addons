@@ -64,6 +64,36 @@ local function Lore()
     return l
 end
 
+-- an item as text: its link, else [its name]; nil while the game has not loaded the item (its name is empty
+-- then), so no "[]" is kept
+local function ItemText(link, name)
+    if link and link ~= "" then return link end
+    if name and name ~= "" then return "[" .. name .. "]" end
+    return nil
+end
+
+-- the items of a kept list that have a name (3.0.2 and before kept "[]" for an item not loaded yet)
+local function Named(list)
+    local out = {}
+    for i = 1, tgetn(list or {}) do
+        local t = list[i]
+        if type(t) == "string" and t ~= "" and not sfind(t, "^%[%]") then tinsert(out, t) end
+    end
+    return out
+end
+
+-- what a quest pays, for all your characters; a list that names fewer items than the one kept (items the game had
+-- not loaded yet) does not replace it
+local function StoreRewards(qid, rec)
+    local old = Lore().rewards[qid]
+    if type(old) == "table" then
+        if tgetn(rec.c) < tgetn(Named(old.c)) then rec.c = old.c end
+        if tgetn(rec.r) < tgetn(Named(old.r)) then rec.r = old.r end
+        if rec.s == nil then rec.s = old.s end
+    end
+    Lore().rewards[qid] = rec
+end
+
 -- where you first heard of a quest you took: [title] = { who, zone, time }
 local function Origins()
     local db = A.GetDB()
@@ -1003,7 +1033,8 @@ local function Rewards(e)
             for i = 1, nChoice do
                 local name, texture, count, _, usable = GetQuestLogChoiceInfo(i)
                 Item("choice", "item", i, name, texture, count, usable)
-                tinsert(rec.c, (GetQuestLogItemLink and GetQuestLogItemLink("choice", i)) or ("[" .. (name or "?") .. "]"))
+                local text = ItemText(GetQuestLogItemLink and GetQuestLogItemLink("choice", i), name)
+                if text then tinsert(rec.c, text) end
             end
         end
         if nReward > 0 or spellTex or money > 0 then
@@ -1011,14 +1042,14 @@ local function Rewards(e)
             for i = 1, nReward do
                 local name, texture, count, _, usable = GetQuestLogRewardInfo(i)
                 Item("reward", "item", i, name, texture, count, usable)
-                local link = (GetQuestLogItemLink and GetQuestLogItemLink("reward", i)) or ("[" .. (name or "?") .. "]")
-                tinsert(rec.r, (count and count > 1) and (link .. " x" .. count) or link)
+                local link = ItemText(GetQuestLogItemLink and GetQuestLogItemLink("reward", i), name)
+                if link then tinsert(rec.r, (count and count > 1) and (link .. " x" .. count) or link) end
             end
             if spellTex then Item("reward", "spell", 1, spellName, spellTex, 1, true) end
             if money > 0 then Add("QuestFont", Money(money), 6) end
         end
     end
-    if e and e.qid then Lore().rewards[e.qid] = rec end
+    if e and e.qid then StoreRewards(e.qid, rec) end
 end
 
 -- "they say it pays ..." from what was seen of a quest, by any of your characters
@@ -1026,9 +1057,19 @@ local function PaysText(qid)
     local rec = qid and Lore().rewards[qid]
     if not rec then return nil end
     local parts = {}
-    local choose = ListWords(rec.c or {}, "or")
-    if choose then tinsert(parts, choose .. (tgetn(rec.c) > 1 and ", your pick" or "")) end
-    for i = 1, tgetn(rec.r or {}) do tinsert(parts, rec.r[i]) end
+    local c, r = Named(rec.c), Named(rec.r)
+    -- items kept without a name (3.0.2 and before): still a reward, told without the name
+    local nc, nr = tgetn(rec.c or {}) - tgetn(c), tgetn(rec.r or {}) - tgetn(r)
+    local choose = ListWords(c, "or")
+    if choose then
+        tinsert(parts, choose .. (tgetn(c) > 1 and ", your pick" or ""))
+    elseif nc > 1 then
+        tinsert(parts, "your pick of " .. (({ "two", "three", "four", "five", "six" })[nc - 1] or nc) .. " things")
+    elseif nc == 1 then
+        tinsert(parts, "a thing of some worth")
+    end
+    for i = 1, tgetn(r) do tinsert(parts, r[i]) end
+    if nr > 0 then tinsert(parts, "something more") end
     if rec.s then tinsert(parts, "the knowledge of " .. rec.s) end
     local coin = MoneyWords(rec.m)
     if coin then tinsert(parts, coin) end
@@ -1970,7 +2011,7 @@ local function LearnFromQuestFrame()
     local function item(kind, i, list)
         local link = GetQuestItemLink and GetQuestItemLink(kind, i)
         local name, _, count = GetQuestItemInfo(kind, i)
-        link = link or (name and ("[" .. name .. "]"))
+        link = ItemText(link, name)
         if link then tinsert(list, (kind == "reward" and count and count > 1) and (link .. " x" .. count) or link) end
     end
     for i = 1, (GetNumQuestChoices and GetNumQuestChoices() or 0) do item("choice", i, rec.c) end
@@ -1980,7 +2021,7 @@ local function LearnFromQuestFrame()
         local _, spell = GetRewardSpell()
         rec.s = spell
     end
-    Lore().rewards[qid] = rec
+    StoreRewards(qid, rec)
 end
 
 local learn = CreateFrame("Frame")

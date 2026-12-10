@@ -994,7 +994,8 @@ local function RememberTurnIn(choice)
     local function item(kind, i)
         local link = GetQuestItemLink and GetQuestItemLink(kind, i)
         local name, _, count = GetQuestItemInfo(kind, i)
-        link = link or (name and ("[" .. name .. "]"))
+        -- the game gives an empty name for an item it has not loaded yet: no "[]"
+        if not link and name and name ~= "" then link = "[" .. name .. "]" end
         if link then tinsert(got, (count and count > 1) and (link .. " x" .. count) or link) end
     end
     if choice and choice > 0 and GetQuestItemInfo then item("choice", choice) end
