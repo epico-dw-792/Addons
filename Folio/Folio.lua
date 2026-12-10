@@ -873,39 +873,107 @@ function F.IconFrame(parent, size, kind)
 end
 
 --[[ F.Bar(parent, width): a progress bar in the professions' frame.
-     b:SetValue(value, max), b:SetText(text), b:SetColor(r, g, b) (nil = the green fill). ]]
+     b:SetValue(value, max), b:SetText(text), b:SetColor(r, g, b) (nil = the green fill).
+     The fill is three pieces of bar-ends, each the bar's full height: a rounded end in each cap
+     (cut to the inside of the cap's curve) and, between them, one straight column of an end
+     stretched, so the three match row for row; all three are cut short where the progress ends.
+     The dark ground under the track is made the same way. ]]
+local CAP = 13                -- a cap's width on screen (17 texels of prof-parts)
+local END_IN = 3.2 * 13 / 17  -- where the rounded end's first lit pixel is, from the bar's edge
+
+-- part: "L", "R" or "M" (a straight column of the left end)
+local function EndCoords(t, part, white)
+    local y = white and 64 or 0
+    if part == "M" then
+        t:SetTexCoord(66 / 256, 67 / 256, y / 128, (y + 60) / 128)
+        return
+    end
+    local x = part == "R" and 72 or 0
+    t.u0, t.u1, t.v0, t.v1 = x / 256, (x + 68) / 256, y / 128, (y + 60) / 128
+end
+
+-- show the first `a` pixels of a piece `full` wide (a <= 0: none)
+local function Crop(t, a, full)
+    if a <= 0 then t:Hide() return end
+    if a > full then a = full end
+    t:SetWidth(a)
+    t:SetTexCoord(t.u0, t.u0 + (t.u1 - t.u0) * a / full, t.v0, t.v1)
+    t:Show()
+end
+
+local function PaintBar(b)
+    local w, share = b.w, b.share or 0
+    local edge = 0
+    if share > 0 then edge = END_IN + (w - 2 * END_IN) * share end
+    Crop(b.endL, edge, CAP)
+    local m = edge - CAP
+    if m > w - 2 * CAP then m = w - 2 * CAP end
+    if m > 0 then b.fill:SetWidth(m) b.fill:Show() else b.fill:Hide() end
+    Crop(b.endR, edge - (w - CAP), CAP)
+end
+
 function F.Bar(parent, width, height)
     local b = CreateFrame("Frame", nil, parent)
     width = width or 200
     height = height or 14
     b:SetWidth(width)
     b:SetHeight(height)
-    local capL = b:CreateTexture(nil, "OVERLAY")
+    b.w = width
+    -- the track: two rounded caps and a stretched middle, a dark see-through strip with copper
+    -- edges, all under the fill
+    local capL = b:CreateTexture(nil, "BORDER")
     Cut(capL, "prof-parts", 256, 128, 1, 62, 17, 15)
-    capL:SetWidth(13)
+    capL:SetWidth(CAP)
     capL:SetPoint("TOPLEFT", b, "TOPLEFT", 0, 0)
     capL:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 0, 0)
-    local capR = b:CreateTexture(nil, "OVERLAY")
+    local capR = b:CreateTexture(nil, "BORDER")
     Cut(capR, "prof-parts", 256, 128, 0, 80, 17, 15)
-    capR:SetWidth(13)
+    capR:SetWidth(CAP)
     capR:SetPoint("TOPRIGHT", b, "TOPRIGHT", 0, 0)
     capR:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", 0, 0)
-    -- the track (a dark see-through strip with copper edges) under the fill
     local mid = b:CreateTexture(nil, "BORDER")
     Cut(mid, "prof-parts", 256, 128, 0, 1, 256, 15)
     mid:SetPoint("TOPLEFT", capL, "TOPRIGHT", 0, 0)
     mid:SetPoint("BOTTOMRIGHT", capR, "BOTTOMLEFT", 0, 0)
+    -- a dark ground under the track, the shape of its inside: rounded at the two ends (a square
+    -- one showed its corners through the round caps)
     local back = b:CreateTexture(nil, "BACKGROUND")
-    back:SetTexture(0.08, 0.06, 0.04, 0.6)
-    back:SetPoint("TOPLEFT", b, "TOPLEFT", 3, -2)
-    back:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -3, 2)
+    back:SetTexture(TEX .. "bar-ends")
+    back:SetTexCoord(210 / 256, 211 / 256, 0, 60 / 128)
+    back:SetPoint("TOPLEFT", b, "TOPLEFT", CAP, 0)
+    back:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -CAP, 0)
+    local backL = b:CreateTexture(nil, "BACKGROUND")
+    backL:SetTexture(TEX .. "bar-ends")
+    backL:SetTexCoord(144 / 256, 212 / 256, 0, 60 / 128)
+    backL:SetWidth(CAP)
+    backL:SetPoint("TOPLEFT", b, "TOPLEFT", 0, 0)
+    backL:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 0, 0)
+    local backR = b:CreateTexture(nil, "BACKGROUND")
+    backR:SetTexture(TEX .. "bar-ends")
+    backR:SetTexCoord(144 / 256, 212 / 256, 64 / 128, 124 / 128)
+    backR:SetWidth(CAP)
+    backR:SetPoint("TOPRIGHT", b, "TOPRIGHT", 0, 0)
+    backR:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", 0, 0)
+    -- the fill: rounded ends over the caps, the middle between them
     local fill = b:CreateTexture(nil, "ARTWORK")
-    Cut(fill, "bar-fill", 256, 16, 0, 0, 256, 12)
-    fill:SetPoint("TOPLEFT", b, "TOPLEFT", 4, -3)
-    fill:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 4, 3)
+    fill:SetTexture(TEX .. "bar-ends")
+    fill:SetPoint("TOPLEFT", b, "TOPLEFT", CAP, 0)
+    fill:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", CAP, 0)
     fill:SetWidth(1)
+    EndCoords(fill, "M", false)
     b.fill = fill
-    b.inner = width - 8
+    local endL = b:CreateTexture(nil, "ARTWORK")
+    endL:SetTexture(TEX .. "bar-ends")
+    endL:SetPoint("TOPLEFT", b, "TOPLEFT", 0, 0)
+    endL:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 0, 0)
+    EndCoords(endL, "L", false)
+    b.endL = endL
+    local endR = b:CreateTexture(nil, "ARTWORK")
+    endR:SetTexture(TEX .. "bar-ends")
+    endR:SetPoint("TOPLEFT", b, "TOPRIGHT", -CAP, 0)
+    endR:SetPoint("BOTTOMLEFT", b, "BOTTOMRIGHT", -CAP, 0)
+    EndCoords(endR, "R", false)
+    b.endR = endR
     b.text = b:CreateFontString(nil, "OVERLAY")
     b.text:SetFont(F.FONT, 10, "OUTLINE")
     b.text:SetTextColor(1, 1, 1)
@@ -913,23 +981,27 @@ function F.Bar(parent, width, height)
     b.SetValue = function(self, v, max)
         local share = (max and max > 0) and (v or 0) / max or 0
         if share < 0 then share = 0 elseif share > 1 then share = 1 end
-        if share <= 0 then self.fill:Hide() else self.fill:Show() end
-        self.fill:SetWidth(mmax(1, self.inner * share))
+        self.share = share
+        PaintBar(self)
     end
     b.SetText = function(self, t) self.text:SetText(t or "") end
     b.SetColor = function(self, r, g, bl)
-        if r then
-            Cut(self.fill, "bar-white", 256, 16, 0, 0, 256, 12)
-            self.fill:SetVertexColor(r, g, bl)
-        else
-            Cut(self.fill, "bar-fill", 256, 16, 0, 0, 256, 12)
-            self.fill:SetVertexColor(1, 1, 1)
-        end
+        local white = r and true or false
+        EndCoords(self.fill, "M", white)
+        EndCoords(self.endL, "L", white)
+        EndCoords(self.endR, "R", white)
+        if not white then r, g, bl = 1, 1, 1 end
+        self.fill:SetVertexColor(r, g, bl)
+        self.endL:SetVertexColor(r, g, bl)
+        self.endR:SetVertexColor(r, g, bl)
+        PaintBar(self)
     end
     b.SetBarWidth = function(self, w)
         self:SetWidth(w)
-        self.inner = w - 8
+        self.w = w
+        PaintBar(self)
     end
+    PaintBar(b)
     return b
 end
 

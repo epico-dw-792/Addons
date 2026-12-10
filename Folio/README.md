@@ -26,6 +26,17 @@ Yeni bir addon ve yeni resim dosyaları olduğu için **oyunu tamamen kapatıp a
 `/reload` yetmez.
 
 ## Sürümler
+**1.2.4** - Çubuğun arkasındaki koyu zemin de uçlarda yuvarlak. Zemin düz bir dikdörtgendi;
+köşeleri yuvarlak uçların içinden görünüyordu. Dolgunun ortası da uçlarla aynı resimden
+çiziliyor; uçlar ile orta satır satır aynı, aralarında yarım piksellik kayma kalmadı.
+
+**1.2.3** - İlerleme çubuğunun dolgusu uçlarda yuvanın kıvrımını izliyor. Dolgu üç parça: iki
+yuvarlak uç (yeni `bar-ends` resmi) ve aradaki orta; üçü de ilerlemenin bittiği yerde kesiliyor.
+
+**1.2.2** - İlerleme çubuklarının iki ucu artık koyu değil. Çubuğun yuvarlak uçları dolgunun
+üstünde çiziliyordu ve iki ucu karartıyordu; artık dolgunun altındalar. (Ama dolgunun uçları
+köşeliydi, 1.2.3'te yuvarlandı.)
+
 **1.2.1** - Altın çerçevedeki ikon tam ortada. Çerçevenin içi bir piksel kaydırılmış ölçülmüştü; bu
 yüzden ikonun solunda siyah çizgi daha kalın, sağında daha inceydi. Artık her yanda aynı.
 
