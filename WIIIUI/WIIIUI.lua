@@ -3273,6 +3273,27 @@ function EnableChatScroll()
 	end
 end
 
+-- Blizzard's UIParent_ManageFramePositions and ShapeshiftBar_UpdatePosition anchor the
+-- shapeshift bar back onto MainMenuBar whenever the quest tracker, the pet bar, the watched
+-- reputation bar or the bottom action bars change. That threw the bar off the place chosen
+-- in the WIIIUI options until the next spell change. While WIIIUI places the bar
+-- (options 1-4), those MainMenuBar anchors are ignored.
+local function WIIIUI_GuardShapeshiftBar()
+	if(ShapeshiftBarFrame.wiiiuiGuard)then
+		return
+	end
+	ShapeshiftBarFrame.wiiiuiGuard = true
+	local origSetPoint = ShapeshiftBarFrame.SetPoint
+	ShapeshiftBarFrame.SetPoint = function(self, ...)
+		local relativeTo = arg[2]
+		if((relativeTo == "MainMenuBar" or (MainMenuBar and relativeTo == MainMenuBar))
+			and wc3UI_Options and wc3UI_Options.shapeshiftAuraPos and wc3UI_Options.shapeshiftAuraPos < 5)then
+			return
+		end
+		return origSetPoint(self, unpack(arg))
+	end
+end
+
 function AlignShapeshiftButtons()
 
 	local alignX
@@ -3282,6 +3303,7 @@ function AlignShapeshiftButtons()
 	local shapeshiftPosOption
 	local themeAlignerX, themeAlignerY
 
+	WIIIUI_GuardShapeshiftBar()
 	ShapeshiftBarFrame:SetParent(UIParent)
 	ShapeshiftBarFrame:Show()
 	ShapeshiftBarFrame:SetFrameStrata("BACKGROUND")
@@ -3322,6 +3344,7 @@ function AlignShapeshiftButtons()
 	shapeshiftPosOption = wc3UI_Options.shapeshiftAuraPos
 	if(shapeshiftPosOption == 1) then
 		
+		ShapeshiftBarFrame:ClearAllPoints()
 		if(Minimap:IsVisible())then
 			ShapeshiftBarFrame:SetPoint("BOTTOMLEFT", Minimap, "TOPLEFT", wc3UI_Options.uiScale*-0.057692, wc3UI_Options.uiScale*0.080769)
 		else
@@ -3341,6 +3364,7 @@ function AlignShapeshiftButtons()
 		elseif(wc3UI_Options.theme == "nightelf")then
 			themeAlignerX = -wc3UI_Options.uiScale*0.0192307
 		end
+		ShapeshiftBarFrame:ClearAllPoints()
 		if(CustomPlayerModelPortrait:IsVisible())then
 			ShapeshiftBarFrame:SetPoint("BOTTOMLEFT", CustomPlayerModelPortrait, "TOPLEFT", -wc3UI_Options.uiScale*0.05 - themeAlignerX, wc3UI_Options.uiScale*0.16730769 - themeAlignerY)
 		else

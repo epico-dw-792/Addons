@@ -1,0 +1,8 @@
+<Bindings>
+	<Binding name="RPGCAMERA_SWAP" header="RPGCAMERA">
+		RPGCamera_Swap();
+	</Binding>
+	<Binding name="RPGCAMERA_TOGGLE">
+		RPGCamera_Toggle();
+	</Binding>
+</Bindings>

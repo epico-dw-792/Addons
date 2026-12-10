@@ -8,7 +8,7 @@
     Written for World of Warcraft 1.12.1 (Lua 5.0).
 --]]
 
-local IR_VERSION = "2.2.2"
+local IR_VERSION = "2.9.0"
 
 -- ============================================================
 -- LOCALS (Lua 5.0 names only)
@@ -324,7 +324,7 @@ local function Offset(zoneID, ox, oy, x, y)
     local d = sqrt(east * east + south * south)
     local a = deg(atan2(east, -south))
     if a < 0 then a = a + 360 end
-    return d, DIRS[mod(floor((a + 22.5) / 45), 8) + 1]
+    return d, DIRS[mod(floor((a + 22.5) / 45), 8) + 1], a
 end
 
 local function FormatDistance(d, dir)
@@ -910,7 +910,8 @@ local function JournalKey(qid, title)
     return "t" .. (title or "")
 end
 
-local function JournalRecord(qid, title, lvl)
+-- memory: who took the quest back, where, and the quest's own words
+local function JournalRecord(qid, title, lvl, memo)
     if not title or title == "" then return end
     IR.journalGen = (IR.journalGen or 0) + 1
     local db = GetDB()
@@ -918,9 +919,12 @@ local function JournalRecord(qid, title, lvl)
     if db.journal[key] then return end
     local npc, zone, sub
     if qid then npc, zone, sub = GiverInfo(qid) end
+    memo = memo or {}
     db.journal[key] = {
         qid = qid, title = title, npc = npc, zoneName = zone, sub = sub,
         lvl = lvl or 0, time = time(),
+        ender = memo.ender, endPlace = memo.endPlace, tale = memo.tale,
+        desc = memo.desc, obj = memo.obj, got = memo.got, money = memo.money, heardFrom = memo.heardFrom,
     }
 end
 
@@ -970,17 +974,51 @@ end
 -- TURN-IN TRACKING
 -- ============================================================
 
-local function RememberTurnIn()
+local function RememberTurnIn(choice)
     local title = CleanTitle(GetTitleText())
     if not title or title == "" then return end
     local snap = QuestLogSnapshot()
     local e = snap.byTitle[title]
-    IR.pending[title] = { t = GetTime(), qid = e and e.qid, lvl = e and e.lvl }
+    -- 2.3: the journal keeps who you brought it to, where, and what they said
+    local memo = { ender = UnitName("npc"), tale = GetRewardText and GetRewardText() or nil }
+    local sub, zone = GetSubZoneText and GetSubZoneText() or "", GetRealZoneText() or ""
+    memo.endPlace = (sub ~= "" and sub ~= zone) and (sub .. ", " .. zone) or zone
+    if e and e.index and GetQuestLogSelection and SelectQuestLogEntry and GetQuestLogQuestText then
+        local sel = GetQuestLogSelection()
+        SelectQuestLogEntry(e.index)
+        memo.desc, memo.obj = GetQuestLogQuestText()
+        SelectQuestLogEntry(sel or 0)
+    end
+    -- 2.6: what you were given, and who had told you of the work
+    local got = {}
+    local function item(kind, i)
+        local link = GetQuestItemLink and GetQuestItemLink(kind, i)
+        local name, _, count = GetQuestItemInfo(kind, i)
+        link = link or (name and ("[" .. name .. "]"))
+        if link then tinsert(got, (count and count > 1) and (link .. " x" .. count) or link) end
+    end
+    if choice and choice > 0 and GetQuestItemInfo then item("choice", choice) end
+    if GetNumQuestRewards and GetQuestItemInfo then
+        for i = 1, (GetNumQuestRewards() or 0) do item("reward", i) end
+    end
+    if GetRewardSpell then
+        local _, spell = GetRewardSpell()
+        if spell then tinsert(got, spell) end
+    end
+    memo.got = tgetn(got) > 0 and got or nil
+    memo.money = GetRewardMoney and GetRewardMoney() or nil
+    if memo.money == 0 then memo.money = nil end
+    local origin = GetDB().origin
+    if type(origin) == "table" and origin[title] then
+        memo.heardFrom = origin[title].who
+        origin[title] = nil
+    end
+    IR.pending[title] = { t = GetTime(), qid = e and e.qid, lvl = e and e.lvl, memo = memo }
 end
 
 local origGetQuestReward = GetQuestReward
 GetQuestReward = function(choice)
-    pcall(RememberTurnIn)
+    pcall(RememberTurnIn, choice)
     return origGetQuestReward(choice)
 end
 
@@ -992,7 +1030,7 @@ local function ProcessPending(log)
     for title, p in pairs(IR.pending) do
         if not log.byTitle[title] then
             if p.qid then db.done[p.qid] = time() end
-            JournalRecord(p.qid, title, p.lvl)
+            JournalRecord(p.qid, title, p.lvl, p.memo)
             IR.pending[title] = nil
             changed = true
         elseif now - p.t > 30 then
@@ -1047,7 +1085,10 @@ local function LinkQuest(q)
 end
 
 local function OpenQuestLog(index)
-    if not index or not QuestLogFrame then return end
+    if not index then return end
+    -- 2.5: the Quests tab of this addon's window takes the place of Blizzard's quest log
+    if IR.ui and IR.ui.ShowQuest and IR.ui.ShowQuest(index) then return end
+    if not QuestLogFrame then return end
     if not QuestLogFrame:IsShown() then ShowUIPanel(QuestLogFrame) end
     if QuestLog_SetSelection then
         pcall(QuestLog_SetSelection, index)
@@ -1061,11 +1102,12 @@ end
 -- WINDOW
 -- ============================================================
 
-local FRAME_W, FRAME_H = 870, 580
-local COL_W = 420
-local COL_X = { 15, 435 }
-local ROW_H, ROW_PITCH = 34, 36
-local ROWS_PER_COL = 11
+-- 2.3: larger rows and type; the board was hard to read at 1080p
+local FRAME_W, FRAME_H = 940, 610
+local COL_W = 455
+local COL_X = { 15, 470 }
+local ROW_H, ROW_PITCH = 40, 42
+local ROWS_PER_COL = 10
 local PER_PAGE = ROWS_PER_COL * 2
 local LIST_TOP = 88
 
@@ -1088,13 +1130,8 @@ Board.tab = TAB_RUMORS
 Board.page = 1
 tinsert(UISpecialFrames, "InnkeeperRumorBoard")
 
-Board:SetBackdrop({
-    bgFile   = "Interface\\Tooltips\\UI-Tooltip-Background",
-    edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
-    tile = true, tileSize = 32, edgeSize = 32,
-    insets = { left = 8, right = 8, top = 8, bottom = 8 },
-})
-Board:SetBackdropColor(0.06, 0.06, 0.08, 0.96)
+-- 3.0: Folio's metal frame over dark stone, the mug of the inn in the ring
+Folio.Dress(Board, { title = "Innkeeper Rumors", portrait = "Interface\\Icons\\INV_Drink_05", round = true, body = "rock" })
 
 Board:SetScript("OnDragStart", function() this:StartMoving() end)
 Board:SetScript("OnDragStop", function()
@@ -1104,23 +1141,11 @@ Board:SetScript("OnDragStop", function()
     if point then GetDB().pos = { point = point, relPoint = relPoint, x = x, y = y } end
 end)
 
-Board.close = CreateFrame("Button", nil, Board, "UIPanelCloseButton")
-Board.close:SetPoint("TOPRIGHT", Board, "TOPRIGHT", -4, -4)
-
--- header banner
-Board.header = Board:CreateTexture(nil, "ARTWORK")
-Board.header:SetTexture("Interface\\DialogFrame\\UI-DialogBox-Header")
-Board.header:SetWidth(420)
-Board.header:SetHeight(64)
-Board.header:SetPoint("TOP", Board, "TOP", 0, 12)
-
-Board.titleText = Board:CreateFontString(nil, "OVERLAY")
-Board.titleText:SetFont(FONT, 14)
-Board.titleText:SetPoint("TOP", Board, "TOP", 0, -2)
-Board.titleText:SetTextColor(1, 0.82, 0)
+-- the title is written on the frame's title bar
+Board.titleText = Board.title
 
 Board.subText = Board:CreateFontString(nil, "OVERLAY")
-Board.subText:SetFont(FONT, 10)
+Board.subText:SetFont(FONT, 12)
 Board.subText:SetPoint("TOP", Board, "TOP", 0, -30)
 Board.subText:SetTextColor(0.75, 0.75, 0.78)
 
@@ -1295,24 +1320,24 @@ Board:SetScript("OnMouseDown", function() search:ClearFocus() end)
 -- BOTTOM BAR
 -- ============================================================
 
-local bottomBg = Board:CreateTexture(nil, "BACKGROUND")
+local bottomBg = Board:CreateTexture(nil, "BORDER")   -- over Folio's stone
 bottomBg:SetPoint("BOTTOMLEFT", Board, "BOTTOMLEFT", 8, 12)
 bottomBg:SetPoint("BOTTOMRIGHT", Board, "BOTTOMRIGHT", -8, 12)
 bottomBg:SetHeight(40)
 bottomBg:SetTexture(0.03, 0.03, 0.04, 0.85)
 
 Board.counter = Board:CreateFontString(nil, "OVERLAY")
-Board.counter:SetFont(FONT, 10)
+Board.counter:SetFont(FONT, 12)
 Board.counter:SetPoint("BOTTOMLEFT", Board, "BOTTOMLEFT", 24, 27)
 Board.counter:SetTextColor(0.85, 0.85, 0.85)
 
 Board.hint = Board:CreateFontString(nil, "OVERLAY")
-Board.hint:SetFont(FONT, 10)
+Board.hint:SetFont(FONT, 12)
 Board.hint:SetPoint("BOTTOM", Board, "BOTTOM", 0, 27)
 Board.hint:SetTextColor(0.6, 0.6, 0.65)
 
 Board.pageText = Board:CreateFontString(nil, "OVERLAY")
-Board.pageText:SetFont(FONT, 10)
+Board.pageText:SetFont(FONT, 12)
 Board.pageText:SetPoint("BOTTOMRIGHT", Board, "BOTTOMRIGHT", -88, 27)
 Board.pageText:SetTextColor(1, 1, 1)
 
@@ -1331,7 +1356,7 @@ Board.next:SetPushedTexture("Interface\\Buttons\\UI-SpellbookIcon-NextPage-Down"
 Board.next:SetDisabledTexture("Interface\\Buttons\\UI-SpellbookIcon-NextPage-Disabled")
 
 Board.empty = Board:CreateFontString(nil, "OVERLAY")
-Board.empty:SetFont(FONT, 13)
+Board.empty:SetFont(FONT, 15)
 Board.empty:SetPoint("CENTER", Board, "CENTER", 0, 0)
 Board.empty:SetTextColor(0.85, 0.85, 0.85)
 Board.empty:SetWidth(520)
@@ -1544,25 +1569,25 @@ local function GetRow(i)
     r.accent:SetPoint("BOTTOMLEFT", r, "BOTTOMLEFT", 0, 0)
 
     r.icon = r:CreateTexture(nil, "ARTWORK")
-    r.icon:SetWidth(16) r.icon:SetHeight(16)
+    r.icon:SetWidth(18) r.icon:SetHeight(18)
     r.icon:SetPoint("LEFT", r, "LEFT", 8, 0)
 
     r.lvl = r:CreateFontString(nil, "OVERLAY")
-    r.lvl:SetFont(FONT, 13)
-    r.lvl:SetPoint("LEFT", r, "LEFT", 26, 7)
-    r.lvl:SetWidth(26) r.lvl:SetHeight(14)
+    r.lvl:SetFont(FONT, 15)
+    r.lvl:SetPoint("LEFT", r, "LEFT", 28, 8)
+    r.lvl:SetWidth(30) r.lvl:SetHeight(17)
     r.lvl:SetJustifyH("RIGHT")
 
     r.title = r:CreateFontString(nil, "OVERLAY")
-    r.title:SetFont(FONT, 13)
-    r.title:SetPoint("TOPLEFT", r, "TOPLEFT", 58, -3)
-    r.title:SetWidth(COL_W - 88) r.title:SetHeight(14)
+    r.title:SetFont(FONT, 15)
+    r.title:SetPoint("TOPLEFT", r, "TOPLEFT", 64, -3)
+    r.title:SetWidth(COL_W - 96) r.title:SetHeight(17)
     r.title:SetJustifyH("LEFT")
 
     r.line = r:CreateFontString(nil, "OVERLAY")
-    r.line:SetFont(FONT, 10)
-    r.line:SetPoint("TOPLEFT", r, "TOPLEFT", 58, -19)
-    r.line:SetWidth(COL_W - 88) r.line:SetHeight(12)
+    r.line:SetFont(FONT, 12)
+    r.line:SetPoint("TOPLEFT", r, "TOPLEFT", 64, -22)
+    r.line:SetWidth(COL_W - 96) r.line:SetHeight(14)
     r.line:SetJustifyH("LEFT")
 
     r.done = CreateFrame("Button", nil, r)
@@ -1779,6 +1804,8 @@ local function JournalEntries()
                 row = "journal", key = key, qid = rec.qid, title = rec.title or "?",
                 npc = rec.npc, zoneName = rec.zoneName, sub = rec.sub, lvl = rec.lvl or 0,
                 time = rec.time, manual = rec.manual,
+                ender = rec.ender, endPlace = rec.endPlace, tale = rec.tale, desc = rec.desc, obj = rec.obj,
+                got = rec.got, money = rec.money, heardFrom = rec.heardFrom,
             })
         end
     end
@@ -2031,6 +2058,7 @@ function IR:Redraw()
     end
     Board.counter:SetText(counter)
     Board.hint:SetText(HINTS[tab])
+    if IR.ui and IR.ui.Refresh then IR.ui.Refresh() end
 end
 
 -- re-read data that may have changed, then redraw
@@ -2044,7 +2072,52 @@ end
 -- SHOW BOARD
 -- ============================================================
 
+-- 2.3: the rumors can be shown in the quest log's own window (QuestLog.lua)
+function IR:LoadZone(zoneName, fromNpc)
+    local m = BuildIndex()
+    zoneName = zoneName or GetRealZoneText()
+    if (not zoneName or not m.zoneIDByName[zoneName]) and InnkeeperRumors_LastZone then
+        zoneName = InnkeeperRumors_LastZone
+    end
+    if zoneName and m.zoneIDByName[zoneName] then InnkeeperRumors_LastZone = zoneName end
+    local db = GetDB()
+    if fromNpc and zoneName then
+        local x, y = PlayerPos(zoneName)
+        db.heard[zoneName] = { x = x, y = y, who = self.speaker or "an innkeeper", time = time() }
+        self:Invalidate()
+    end
+    self.zoneName = zoneName
+    self.log = QuestLogSnapshot()
+    self.data = self:GetData(zoneName)
+    if fromNpc and zoneName then
+        local n = 0
+        local data = self.data and self.data.list or {}
+        for i = 1, tgetn(data) do
+            local e = data[i]
+            if not db.hidden[e.qid] and not IsActive(self.log, e.qid, e.title) then n = n + 1 end
+        end
+        local who = self.speaker or "The innkeeper"
+        if n == 0 then
+            Print(who .. " has no news about " .. zoneName .. " for you.")
+        else
+            Print(who .. " shares " .. n .. (n == 1 and " rumor" or " rumors") .. " about " .. zoneName .. ".")
+            if AdventurersJournal_AddRumor then pcall(AdventurersJournal_AddRumor, self.speaker, zoneName, n) end
+        end
+    end
+    return zoneName
+end
+
+-- the rumors live in the quest log (QuestLog.lua) unless the old board was asked for
+local function UseQuestLog()
+    return IR.ui and IR.ui.Ready and IR.ui.Ready() and not GetDB().classicBoard
+end
+
 function IR:ShowBoard(zoneName, silent, fromNpc)
+    if UseQuestLog() then
+        self:LoadZone(zoneName, fromNpc)
+        self.ui.Open("rumors")
+        return
+    end
     local m = BuildIndex()
     zoneName = zoneName or GetRealZoneText()
     if (not zoneName or not m.zoneIDByName[zoneName]) and InnkeeperRumors_LastZone then
@@ -2092,11 +2165,16 @@ function IR:ShowBoard(zoneName, silent, fromNpc)
             Print(who .. " has no news about " .. zoneName .. " for you.")
         else
             Print(who .. " shares " .. n .. (n == 1 and " rumor" or " rumors") .. " about " .. zoneName .. ".")
+            if AdventurersJournal_AddRumor then pcall(AdventurersJournal_AddRumor, self.speaker, zoneName, n) end
         end
     end
 end
 
 function IR:Toggle()
+    if UseQuestLog() then
+        self.ui.Toggle("rumors")
+        return
+    end
     if Board:IsShown() then
         Board:Hide()
     else
@@ -2277,7 +2355,9 @@ mini:SetScript("OnDragStop", function()
     this:SetScript("OnUpdate", nil)
 end)
 mini:SetScript("OnClick", function()
-    if arg1 == "RightButton" then
+    if arg1 == "RightButton" and UseQuestLog() then
+        IR.ui.Toggle("quests")
+    elseif arg1 == "RightButton" then
         if not Board:IsShown() then IR:ShowBoard(GetRealZoneText()) end
         Board.tab = TAB_TAKEN
         Board.page = 1
@@ -2305,11 +2385,13 @@ local function Help()
     DEFAULT_CHAT_FRAME:AddMessage("  /rumors - open or close the notice board")
     DEFAULT_CHAT_FRAME:AddMessage("  /rumors sort level|distance|name")
     DEFAULT_CHAT_FRAME:AddMessage("  /rumors radius <10-100> - how far rumors reach (now " .. (GetDB().radius or DEFAULT_RADIUS) .. ")")
-    DEFAULT_CHAT_FRAME:AddMessage("  /rumors scale <0.5-1.2> - window size")
+    DEFAULT_CHAT_FRAME:AddMessage("  /rumors scale <0.5-1.6> - window size (now " .. (GetDB().scale or 1.1) .. ")")
     DEFAULT_CHAT_FRAME:AddMessage("  /rumors minimap - show or hide the minimap button")
     DEFAULT_CHAT_FRAME:AddMessage("  /rumors unhide - bring back every hidden rumor")
     DEFAULT_CHAT_FRAME:AddMessage("  /rumors clearjournal - empty the quest journal")
     DEFAULT_CHAT_FRAME:AddMessage("  /rumors forget - forget everything innkeepers told you")
+    DEFAULT_CHAT_FRAME:AddMessage("  /rumors board - the old notice board instead of the new window")
+    if IR.extraHelp then IR.extraHelp() end
 end
 
 SLASH_INNKEEPERRUMORS1 = "/rumors"
@@ -2338,7 +2420,7 @@ SlashCmdList["INNKEEPERRUMORS"] = function(msg)
     elseif cmd == "scale" then
         local s = tonumber(arg)
         if s then
-            s = mmax(0.5, mmin(1.2, s))
+            s = mmax(0.5, mmin(1.6, s))
             db.scale = s
             Board:SetScale(s)
         else
@@ -2366,6 +2448,10 @@ SlashCmdList["INNKEEPERRUMORS"] = function(msg)
     elseif cmd == "minimap" then
         db.hideMinimap = not db.hideMinimap
         if db.hideMinimap then mini:Hide() else mini:Show() end
+    elseif cmd == "board" then
+        db.classicBoard = not db.classicBoard
+        Print(db.classicBoard and "the old notice board is back (Shift+L, minimap button)."
+            or "rumors open in the new window again.")
     elseif cmd == "debug" then
         IR.debug = not IR.debug
         Print("debug " .. (IR.debug and "on" or "off"))
@@ -2422,7 +2508,7 @@ IR:SetScript("OnEvent", function()
         if arg1 ~= "InnkeeperRumors" then return end
         DB = nil   -- bind to the table WoW just loaded
         local db = GetDB()
-        if db.scale then Board:SetScale(db.scale) end
+        Board:SetScale(db.scale or 1.1)   -- 2.3: a little larger by default
         if db.pos and db.pos.point then
             Board:ClearAllPoints()
             Board:SetPoint(db.pos.point, UIParent, db.pos.relPoint or db.pos.point, db.pos.x or 0, db.pos.y or 0)
@@ -2433,6 +2519,17 @@ IR:SetScript("OnEvent", function()
     elseif event == "PLAYER_ENTERING_WORLD" then
         BuildIndex()
         Migrate()
+        -- 2.3: Shift+L opens the board, once, if the key and the action are both free
+        local db = GetDB()
+        if not db.bindChecked and GetBindingKey and SetBinding then
+            db.bindChecked = true
+            if not AdventurersJournal_Toggle and not GetBindingKey("INNKEEPERRUMORS_TOGGLE")
+                and (GetBindingAction("SHIFT-L") or "") == "" then
+                SetBinding("SHIFT-L", "INNKEEPERRUMORS_TOGGLE")
+                if SaveBindings then SaveBindings(GetCurrentBindingSet and GetCurrentBindingSet() or 1) end
+                Print("Shift+L now opens the notice board. Change it under Key Bindings.")
+            end
+        end
         HookImmersiveGossip()
         CreateTaxiRumorButton()
         IR.logDirty = true
@@ -2476,4 +2573,41 @@ IR:SetScript("OnUpdate", function()
     end
     ProcessPending(IR.log)
     if Board:IsShown() then IR:Refresh(IR.log) end
+    if IR.onLogUpdated then IR.onLogUpdated(IR.log) end
 end)
+
+-- ============================================================
+-- SHARED WITH THE OTHER FILES OF THIS ADDON (Tracker.lua)
+-- ============================================================
+
+IR.api = {
+    GetDB = GetDB, Print = Print, PfReady = PfReady, BuildIndex = BuildIndex,
+    MD = function() return MD end,
+    QuestLogSnapshot = QuestLogSnapshot, QuestZones = QuestZones, LevelColor = LevelColor,
+    TurnInInfo = TurnInInfo, Offset = Offset, FormatDistance = FormatDistance,
+    NearestCoord = NearestCoord, FindItemSources = FindItemSources,
+    UnitCoords = UnitCoords, ObjectCoords = ObjectCoords, ToList = ToList,
+    NpcName = NpcName, ItemName = ItemName, ObjName = ObjName, ZoneName = ZoneName,
+    PlayerPos = PlayerPos, OpenQuestLog = OpenQuestLog, LinkQuest = LinkQuest,
+    TakenTooltip = TakenTooltip, RumorTooltip = RumorTooltip, JournalTooltip = JournalTooltip,
+    BuildLists = BuildLists, SortRumors = SortRumors, SortByTime = SortByTime, Matches = Matches,
+    ShowOnMap = ShowOnMap, GiverInfo = GiverInfo, QuestLoc = QuestLoc, QuestTitle = QuestTitle,
+    FormatAgo = FormatAgo, FormatDate = FormatDate, PlaceLine = PlaceLine,
+    ObjectivesLine = ObjectivesLine, Coords = Coords, QuestText = QuestText, CleanTitle = CleanTitle,
+    GuessQuestID = function(title, level) return MD and GuessQuestID(title, level) or nil end,
+    LevelRange = function()
+        local lvl = UnitLevel("player")
+        if GetDB().showLow then return 1, lvl + LEVEL_ABOVE end
+        return mmax(1, lvl - LEVEL_BELOW), lvl + LEVEL_ABOVE
+    end,
+    ShowTaken = function()
+        if UseQuestLog() then
+            IR.ui.Open("quests")
+            return
+        end
+        if not Board:IsShown() then IR:ShowBoard(GetRealZoneText()) end
+        Board.tab = TAB_TAKEN
+        Board.page = 1
+        IR:Redraw()
+    end,
+}

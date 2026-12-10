@@ -13,7 +13,7 @@ local getn, tinsert, tconcat = table.getn, table.insert, table.concat
 local sfind, sgsub, slower, sformat, ssub = string.find, string.gsub, string.lower, string.format, string.sub
 local floor = math.floor
 
-local SESSION_GAP = 20 * 60      -- a break longer than this starts a new day
+local SESSION_GAP = 20 * 60      -- a break longer than this is written down ("later that day ...")
 local PROFESSIONS = {
 	["Alchemy"] = true, ["Blacksmithing"] = true, ["Enchanting"] = true, ["Engineering"] = true,
 	["Herbalism"] = true, ["Leatherworking"] = true, ["Mining"] = true, ["Skinning"] = true,
@@ -22,7 +22,23 @@ local PROFESSIONS = {
 }
 local SKILL_STEPS = { [75] = true, [150] = true, [225] = true, [300] = true }
 local GOLD_STEPS = { 1, 10, 50, 100, 250, 500, 1000, 5000 }
-local PARCHMENT = { 0.18, 0.12, 0.06 }
+-- ink on the parchment page (1.3: plain fonts set by hand, no shadows)
+local FONT_HEAD = "Fonts\\MORPHEUS.TTF"
+local FONT_TEXT = STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
+local INK = {
+	title = { 0.22, 0.12, 0.03 },   -- day heading, Morpheus 18
+	body  = { 0.10, 0.07, 0.03 },   -- the story, Friz 13
+	meta  = { 0.33, 0.22, 0.10 },   -- level and places, Friz 12
+}
+-- colours made for dark tooltips, deepened so they read on paper (item links keep their hue)
+local PAPER_HEX = {
+	["ffffffff"] = "ff2a1d0e",   -- white (common) -> ink
+	["ff9d9d9d"] = "ff55504a",   -- grey (poor)
+	["ff1eff00"] = "ff137000",   -- green (uncommon)
+	["ffe6cc80"] = "ff7a5c14",   -- pale gold (artifact)
+	["ffffd100"] = "ff7a5800",   -- normal gold text
+	["ffffff00"] = "ff7a6a00",   -- yellow
+}
 
 local function Print(msg)
 	DEFAULT_CHAT_FRAME:AddMessage("|cffd8c08aJournal:|r " .. msg)
@@ -120,6 +136,14 @@ local function CurrentDay()
 	return DB and DB.days[getn(DB.days)]
 end
 
+-- 1.5: a day of the journal is a day of the calendar: everything on one date goes under it
+local function DateKey(t)
+	return date("%Y-%m-%d", t or time())
+end
+local function IsToday(day)
+	return day and day.d and DateKey(day.d) == DateKey() or false
+end
+
 -- Right after login the game can still report an empty zone name. Such a day starts
 -- without a zone; CheckZone fills it in quietly once the name is known.
 local function ZoneNow()
@@ -158,7 +182,9 @@ local Refresh   -- defined with the UI
 
 local function Add(kind, args, listName, count)
 	if not DB then return end
-	local day = CurrentDay() or StartDay()
+	local day = CurrentDay()
+	-- played past midnight: what happens now belongs to the new date
+	if not day or (getn(day.e) > 0 and not IsToday(day)) then day = StartDay() end
 	local e = { k = kind, a = args or {}, t = time(), p = Period(), z = ZoneNow() }
 	if listName and count then e.v = Pick(listName, count) end
 	tinsert(day.e, e)
@@ -182,6 +208,62 @@ end
 function AdventurersJournal_AddNote(text)
 	if type(text) ~= "string" or text == "" then return end
 	Add("note", { text = text })
+end
+
+-- public (Innkeeper Rumors): an innkeeper told what work there is around
+function AdventurersJournal_AddRumor(who, zone, count)
+	if not DB or not zone then return end
+	who = who or "the innkeeper"
+	count = tonumber(count) or 0
+	if count == 0 then
+		Add("rumor", { who = who, zone = zone, count = 0 }, "rumorNone", getn(T.rumorNone))
+	else
+		Add("rumor", { who = who, zone = zone, count = count }, "rumorHeard", getn(T.rumorHeard))
+	end
+end
+
+-- "2 silver and 15 copper"
+local function MoneyWords(c)
+	c = math.floor(c or 0)
+	local g, s, k = math.floor(c / 10000), math.mod(math.floor(c / 100), 100), math.mod(c, 100)
+	local parts = {}
+	if g > 0 then tinsert(parts, g .. " gold") end
+	if s > 0 then tinsert(parts, s .. " silver") end
+	if k > 0 then tinsert(parts, k .. " copper") end
+	if getn(parts) == 0 then return nil end
+	return tconcat(parts, " ")   -- "1 gold 20 silver", one item in a list
+end
+
+local function AndList(list)
+	local n = getn(list)
+	if n == 0 then return nil end
+	if n == 1 then return list[1] end
+	local out = list[1]
+	local i
+	for i = 2, n - 1 do out = out .. ", " .. list[i] end
+	return out .. " and " .. list[n]
+end
+
+-- what the quest frame shows as the reward being given (choice: the item picked)
+local function RewardText(choice)
+	local got = {}
+	local function item(kind, i)
+		local link = GetQuestItemLink and GetQuestItemLink(kind, i)
+		local name, _, count = GetQuestItemInfo(kind, i)
+		link = link or (name and ("[" .. name .. "]"))
+		if link then
+			if count and count > 1 then link = count .. " " .. link end
+			tinsert(got, link)
+		end
+	end
+	if choice and choice > 0 and GetQuestItemInfo then item("choice", choice) end
+	if GetNumQuestRewards and GetQuestItemInfo then
+		local i
+		for i = 1, (GetNumQuestRewards() or 0) do item("reward", i) end
+	end
+	local coin = MoneyWords(GetRewardMoney and GetRewardMoney() or 0)
+	if coin then tinsert(got, coin) end
+	return AndList(got)
 end
 
 -- ------------------------------------------------------------
@@ -224,8 +306,18 @@ local function Sentence(e)
 		if a.mode == "new" and T.dungeonFlavor[a.zone] then s = s .. " " .. T.dungeonFlavor[a.zone] end
 		return s
 	elseif k == "explore" then return Fill(FromList(T.explore, v), f)
-	elseif k == "accept" then return Fill(FromList(a.npc and T.accept or T.acceptNoNpc, v), f)
-	elseif k == "complete" then return Fill(FromList(a.npc and T.complete or T.completeNoNpc, v), f)
+	elseif k == "accept" then
+		local s = Fill(FromList(a.npc and T.accept or T.acceptNoNpc, v), f)
+		if a.who then s = s .. " " .. Fill(FromList(T.acceptRumor, a.wv), f) end
+		return s
+	elseif k == "complete" then
+		local s = Fill(FromList(a.npc and T.complete or T.completeNoNpc, v), f)
+		if a.got then s = s .. " " .. Fill(FromList(a.npc and T.completeGot or T.completeGotNoNpc, a.gv), f) end
+		return s
+	elseif k == "rumor" then
+		if (a.count or 0) == 0 then return Fill(FromList(T.rumorNone, v), f) end
+		f.count = a.count == 1 and "one task" or (a.count .. " tasks")
+		return Fill(FromList(T.rumorHeard, v), f)
 	elseif k == "abandon" then return Fill(FromList(T.abandon, v), f)
 	elseif k == "level" then
 		if T.levelSpecial[a.level] then return T.levelSpecial[a.level] end
@@ -256,6 +348,7 @@ local function Sentence(e)
 		return Fill(FromList(T.money, v), f)
 	elseif k == "learn" then return Fill(FromList(T.learn, v), f)
 	elseif k == "note" then return T.noteIntro .. " \"" .. (a.text or "") .. "\""
+	elseif k == "resume" then return Fill(FromList(T.resume, v), f)
 	end
 	return ""
 end
@@ -266,7 +359,8 @@ local function DayTitle(i, day)
 	return sformat("Day %d  -  %d %s %s", i, tonumber(date("%d", day.d)) or 1, MONTHS[m] or "", date("%Y", day.d))
 end
 
-local function RenderDay(day)
+-- a day as (header line, story): the book shows them in their own type
+local function DayParts(day)
 	local out = {}
 	-- small header line: levels and places
 	local zones, seenZ = {}, {}
@@ -279,7 +373,6 @@ local function RenderDay(day)
 	local lv = "Level " .. (day.lv or "?")
 	if day.lvEnd and day.lvEnd ~= day.lv then lv = lv .. " to " .. day.lvEnd end
 	if getn(zones) > 0 then lv = lv .. "  -  " .. tconcat(zones, ", ") end
-	tinsert(out, "|cff5a3c1e" .. lv .. "|r")
 
 	-- opening
 	local para = {}
@@ -302,7 +395,8 @@ local function RenderDay(day)
 			tinsert(para, Fill(FromList(T.turn[e.p], i), { zone = e.z or lastZone or dayZone }))
 			newPara = true
 		end
-		if not newPara and ((e.z and lastZone and e.z ~= lastZone) or getn(para) >= 4 or e.k == "death") then
+		if not newPara and ((e.z and lastZone and e.z ~= lastZone) or getn(para) >= 4 or e.k == "death"
+			or e.k == "resume") then
 			tinsert(out, tconcat(para, " "))
 			para = {}
 		end
@@ -311,9 +405,60 @@ local function RenderDay(day)
 		lastZone, lastP = e.z or lastZone, e.p or lastP
 	end
 	if getn(para) > 0 then tinsert(out, tconcat(para, " ")) end
-	return tconcat(out, "\n\n")
+	return lv, tconcat(out, "\n\n")
+end
+
+-- the whole day as one text (kept for other addons and the tests)
+local function RenderDay(day)
+	local lv, story = DayParts(day)
+	return "|cff5a3c1e" .. lv .. "|r\n\n" .. story
 end
 AdventurersJournal_RenderDay = RenderDay
+
+-- deepen light colour codes for the paper page
+local function OnPaper(text)
+	return (sgsub(text or "", "|c(%x%x%x%x%x%x%x%x)", function(hex)
+		return "|c" .. (PAPER_HEX[slower(hex)] or hex)
+	end))
+end
+
+-- public (Innkeeper Rumors 2.9 shows this journal as a tab of its book)
+function AdventurersJournal_NumDays()
+	return DB and getn(DB.days) or 0
+end
+-- cheap facts for a list: title, time, first place, level at the start
+function AdventurersJournal_DayInfo(i)
+	local day = DB and DB.days[i]
+	if not day then return nil end
+	local zone = day.z
+	if (not zone or zone == "") and day.e and day.e[1] then zone = day.e[1].z end
+	return DayTitle(i, day), day.d, zone, day.lv
+end
+-- the page itself: the small line with levels and places, and the story, inked for paper
+function AdventurersJournal_DayText(i)
+	local day = DB and DB.days[i]
+	if not day then return nil end
+	local lv, story = DayParts(day)
+	return lv, OnPaper(story)
+end
+-- the day a moment belongs to
+function AdventurersJournal_DayAt(t)
+	if not DB or not t then return nil end
+	local found
+	local i
+	for i = 1, getn(DB.days) do
+		if DB.days[i].d and DB.days[i].d <= t then found = i end
+	end
+	return found
+end
+
+-- the Innkeeper Rumors book shows the journal, unless you asked for this addon's own window
+local function InBook(action, arg)
+	if DB and DB.ownWindow then return false end
+	if not InnkeeperRumors_Book then return false end
+	local ok, shown = pcall(InnkeeperRumors_Book, action, arg)
+	return ok and shown
+end
 
 -- ------------------------------------------------------------
 -- what happens in the world
@@ -336,7 +481,16 @@ local function RecordAccept(title, npc)
 	if not title or title == "" or RecentlyRecorded("accept", title) then return end
 	MarkRecorded("accept", title)
 	local list = npc and T.accept or T.acceptNoNpc
-	Add("accept", { title = title, npc = npc }, npc and "accept" or "acceptNoNpc", getn(list))
+	local args = { title = title, npc = npc }
+	-- Innkeeper Rumors knows who first told of it
+	if InnkeeperRumors_QuestContext then
+		local ok, ctx = pcall(InnkeeperRumors_QuestContext, "accept", title)
+		if ok and type(ctx) == "table" and ctx.rumorFrom then
+			args.who = ctx.rumorFrom
+			args.wv = math.random(getn(T.acceptRumor))
+		end
+	end
+	Add("accept", args, npc and "accept" or "acceptNoNpc", getn(list))
 end
 
 local function CheckZone()
@@ -580,7 +734,13 @@ local function HookAll()
 			if title and title ~= "" and not RecentlyRecorded("complete", title) then
 				MarkRecorded("complete", title)
 				local list = npc and T.complete or T.completeNoNpc
-				Add("complete", { title = title, npc = npc }, npc and "complete" or "completeNoNpc", getn(list))
+				local args = { title = title, npc = npc }
+				local ok, got = pcall(RewardText, a1)
+				if ok and got then
+					args.got = got
+					args.gv = math.random(getn(T.completeGot))
+				end
+				Add("complete", args, npc and "complete" or "completeNoNpc", getn(list))
 			end
 			return orig(a1, a2, a3)
 		end
@@ -660,13 +820,41 @@ local function MigrateV2()
 	DB.v = 2
 end
 
+-- 1.5: days used to start after every long break, so one date could hold several days.
+-- Join them: each later one goes on under the first, after a "later that day" line.
+local function MigrateV3()
+	local merged = {}
+	local i, j
+	for i = 1, getn(DB.days) do
+		local day = DB.days[i]
+		local prev = merged[getn(merged)]
+		if prev and prev.d and day.d and DateKey(prev.d) == DateKey(day.d) then
+			-- a later "day" with only a waking thought had nothing happen in it: it is dropped
+			if getn(day.e) > 0 then
+				if getn(prev.e) > 0 or prev.wake then
+					tinsert(prev.e, { k = "resume", a = { zone = day.z }, t = day.d, p = day.p, z = day.z,
+						v = math.mod(i, getn(T.resume)) + 1 })
+				end
+				for j = 1, getn(day.e) do tinsert(prev.e, day.e[j]) end
+			end
+			local top = day.lvEnd or day.lv or 0
+			if top > (prev.lvEnd or prev.lv or 0) then prev.lvEnd = top end
+			if not prev.z then prev.z = day.z end
+		else
+			tinsert(merged, day)
+		end
+	end
+	DB.days = merged
+	DB.v = 3
+end
+
 local function InitDB()
 	if type(AdventurersJournalDB) ~= "table" then AdventurersJournalDB = {} end
 	DB = AdventurersJournalDB
 	if not DB.v then
 		-- a new journal; whether the character is brand new is decided at
 		-- PLAYER_ENTERING_WORLD, because the level can read 0 this early
-		DB.v = 2
+		DB.v = 3
 		DB.days = {}
 	end
 	DB.days = DB.days or {}
@@ -677,6 +865,7 @@ local function InitDB()
 	end
 	DB.scale = DB.scale or 1
 	if DB.v < 2 then MigrateV2() end
+	if DB.v < 3 then MigrateV3() end
 end
 
 AJ:SetScript("OnEvent", function()
@@ -692,7 +881,14 @@ AJ:SetScript("OnEvent", function()
 			AJ.session = true
 			if DB.fresh == nil then DB.fresh = UnitLevel("player") <= 2 end
 			local day = CurrentDay()
-			if not day or not DB.last or time() - DB.last > SESSION_GAP then
+			if day and IsToday(day) then
+				-- 1.5: the same date goes on in the same day; a long break is written down
+				AJ.dayZones, AJ.dayDungeons = {}, {}
+				AJ.lastZone = (day.e[getn(day.e)] and day.e[getn(day.e)].z) or day.z
+				if getn(day.e) > 0 and DB.last and time() - DB.last > SESSION_GAP then
+					Add("resume", { zone = ZoneNow() or AJ.lastZone }, "resume", getn(T.resume))
+				end
+			elseif not day or not DB.last or time() - DB.last > SESSION_GAP or not IsToday(day) then
 				if day and getn(day.e) == 0 then ReuseDay(day) else StartDay() end
 			else
 				AJ.dayZones, AJ.dayDungeons = {}, {}
@@ -769,16 +965,14 @@ end)
 -- the book
 -- ------------------------------------------------------------
 
-local Book = CreateFrame("Frame", "AdventurersJournalFrame", UIParent)
-Book:Hide()
-Book:SetWidth(384)
-Book:SetHeight(512)
+-- 1.6: Folio's frame (the same as the Innkeeper Rumors book): dark metal, the book in the
+-- ring, a red close button; inside, a torn parchment page on dark stone
+local F = Folio
+local Book = F.Window("AdventurersJournalFrame", { width = 400, height = 548, title = "Adventurer's Journal",
+	portrait = F.TEX .. "portrait-book", body = "rock" })
+Book:ClearAllPoints()
 Book:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 40, -104)
-Book:SetFrameStrata("DIALOG")
-Book:EnableMouse(true)
-Book:SetMovable(true)
 Book:RegisterForDrag("LeftButton")
-Book:SetHitRectInsets(0, 30, 0, 70)
 Book:SetScript("OnDragStart", function() this:StartMoving() end)
 Book:SetScript("OnDragStop", function()
 	this:StopMovingOrSizing()
@@ -787,79 +981,84 @@ Book:SetScript("OnDragStop", function()
 end)
 tinsert(UISpecialFrames, "AdventurersJournalFrame")
 
-local function Tex(file, w, h, x, y, layer)
-	local t = Book:CreateTexture(nil, layer or "BORDER")
-	t:SetTexture(file)
-	t:SetWidth(w)
-	t:SetHeight(h)
-	t:SetPoint("TOPLEFT", Book, "TOPLEFT", x, y)
-	return t
-end
-Tex("Interface\\Spellbook\\Spellbook-Icon", 58, 58, 10, -8, "BACKGROUND")
-Tex("Interface\\ItemTextFrame\\UI-ItemText-TopLeft", 256, 256, 0, 0)
-Tex("Interface\\Spellbook\\UI-SpellbookPanel-TopRight", 128, 256, 256, 0)
-Tex("Interface\\ItemTextFrame\\UI-ItemText-BotLeft", 256, 256, 0, -256)
-Tex("Interface\\Spellbook\\UI-SpellbookPanel-BotRight", 128, 256, 256, -256)
+local paper = Book:CreateTexture(nil, "BORDER")
+paper:SetTexture(F.TEX .. "parchment")
+paper:SetTexCoord(0, 300 / 512, 0, 408 / 512)
+paper:SetWidth(362)
+paper:SetHeight(486)
+paper:SetPoint("TOP", Book, "TOP", 2, -54)
 
-local title = Book:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-title:SetPoint("CENTER", Book, "CENTER", 6, 230)
-title:SetText("Adventurer's Journal")
-
-local pageTitle = Book:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-pageTitle:SetPoint("TOP", Book, "TOP", 10, -50)
+-- on the stone above the paper: the page counter between the two arrows
+local pageTitle = Book:CreateFontString(nil, "OVERLAY")
+F.Pen(pageTitle, 12)
+pageTitle:SetPoint("TOP", Book, "TOP", 0, -32)
 pageTitle:SetWidth(200)
-
-local close = CreateFrame("Button", "AdventurersJournalCloseButton", Book, "UIPanelCloseButton")
-close:SetPoint("CENTER", Book, "TOPRIGHT", -45, -26)
 
 local scroll = CreateFrame("ScrollFrame", "AdventurersJournalScroll", Book, "UIPanelScrollFrameTemplate")
 scroll:SetWidth(280)
-scroll:SetHeight(330)
-scroll:SetPoint("TOPRIGHT", Book, "TOPRIGHT", -66, -76)
+scroll:SetHeight(370)
+scroll:SetPoint("TOPLEFT", paper, "TOPLEFT", 28, -30)
+F.SkinScroll(scroll, true)
 local child = CreateFrame("Frame", "AdventurersJournalScrollChild", scroll)
 child:SetWidth(280)
 child:SetHeight(10)
 scroll:SetScrollChild(child)
-local body = child:CreateFontString(nil, "OVERLAY")
-if ItemTextFontNormal then body:SetFontObject(ItemTextFontNormal) else body:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", 14) end
-body:SetPoint("TOPLEFT", child, "TOPLEFT", 0, -8)
-body:SetWidth(270)
-body:SetJustifyH("LEFT")
-body:SetTextColor(PARCHMENT[1], PARCHMENT[2], PARCHMENT[3])
-
-local function PageButton(name, up, down, disabled, point, x)
-	local b = CreateFrame("Button", name, Book)
-	b:SetWidth(32)
-	b:SetHeight(32)
-	b:SetPoint("CENTER", Book, point, x, -56)
-	b:SetNormalTexture(up)
-	b:SetPushedTexture(down)
-	b:SetDisabledTexture(disabled)
-	b:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight")
-	return b
+-- on the paper: day heading, a small line with level and places, a rule, then the story
+local function PageText(face, size, ink, justify)
+	local fs = child:CreateFontString(nil, "OVERLAY")
+	if GameFontBlack then fs:SetFontObject(GameFontBlack) end   -- something to fall back on
+	fs:SetFont(face, size)
+	fs:SetTextColor(ink[1], ink[2], ink[3])
+	fs:SetShadowOffset(0, 0)
+	fs:SetWidth(270)
+	fs:SetJustifyH(justify)
+	return fs
 end
-local prev = PageButton("AdventurersJournalPrevPage", "Interface\\Buttons\\UI-SpellbookIcon-PrevPage-Up",
-	"Interface\\Buttons\\UI-SpellbookIcon-PrevPage-Down", "Interface\\Buttons\\UI-SpellbookIcon-PrevPage-Disabled", "TOPLEFT", 90)
-local nextB = PageButton("AdventurersJournalNextPage", "Interface\\Buttons\\UI-SpellbookIcon-NextPage-Up",
-	"Interface\\Buttons\\UI-SpellbookIcon-NextPage-Down", "Interface\\Buttons\\UI-SpellbookIcon-NextPage-Disabled", "TOPRIGHT", -55)
+local heading = PageText(FONT_HEAD, 18, INK.title, "CENTER")
+heading:SetPoint("TOPLEFT", child, "TOPLEFT", 0, -4)
+local meta = PageText(FONT_TEXT, 12, INK.meta, "CENTER")
+meta:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -3)
+local rule = F.Rule(child)
+rule:SetWidth(240)
+rule:SetPoint("TOP", meta, "BOTTOM", 0, -4)
+local body = PageText(FONT_TEXT, 13, INK.body, "LEFT")
+body:SetPoint("TOPLEFT", meta, "BOTTOMLEFT", 0, -20)
+
+local prev = F.Square("AdventurersJournalPrevPage", Book, "back", 22)
+prev:SetPoint("TOPLEFT", Book, "TOPLEFT", 66, -27)
+local nextB = F.Square("AdventurersJournalNextPage", Book, "next", 22)
+nextB:SetPoint("TOPRIGHT", Book, "TOPRIGHT", -66, -27)
 
 local function SmallButton(name, text, point, x)
-	local b = CreateFrame("Button", name, Book, "UIPanelButtonTemplate")
-	b:SetWidth(90)
-	b:SetHeight(22)
-	b:SetPoint("BOTTOM" .. point, Book, "BOTTOM" .. point, x, 81)
-	b:SetText(text)
+	local b = F.Button(name, Book, text, 104, 24)
+	b:SetPoint("BOTTOM" .. point, paper, "BOTTOM" .. point, x, 26)
 	return b
 end
-local todayB = SmallButton("AdventurersJournalTodayButton", "Today", "LEFT", 24)
-local noteB = SmallButton("AdventurersJournalNoteButton", "Add note", "RIGHT", -40)
+local todayB = SmallButton("AdventurersJournalTodayButton", "Today", "LEFT", 30)
+local noteB = SmallButton("AdventurersJournalNoteButton", "Add note", "RIGHT", -30)
 
-local noteBox = CreateFrame("EditBox", "AdventurersJournalNoteBox", Book, "InputBoxTemplate")
-noteBox:SetWidth(170)
+-- a line to write on, in ink: a faint tint and a rule under it
+local noteBox = CreateFrame("EditBox", "AdventurersJournalNoteBox", Book)
+noteBox:SetWidth(290)
 noteBox:SetHeight(20)
-noteBox:SetPoint("BOTTOM", Book, "BOTTOM", -10, 83)
+noteBox:SetPoint("BOTTOM", paper, "BOTTOM", 0, 58)
 noteBox:SetAutoFocus(false)
 noteBox:SetMaxLetters(200)
+noteBox:SetFontObject(ChatFontNormal)
+if noteBox.SetFont then noteBox:SetFont(FONT_TEXT, 13) end
+if noteBox.SetShadowOffset then noteBox:SetShadowOffset(0, 0) end
+noteBox:SetTextColor(INK.body[1], INK.body[2], INK.body[3])
+noteBox:SetTextInsets(4, 4, 0, 0)
+do
+	local fill = noteBox:CreateTexture(nil, "BACKGROUND")
+	fill:SetTexture(1, 0.96, 0.82, 0.35)
+	fill:SetAllPoints(noteBox)
+	local line = noteBox:CreateTexture(nil, "BORDER")
+	line:SetTexture(0.34, 0.21, 0.07, 0.85)
+	line:SetHeight(1)
+	line:SetPoint("BOTTOMLEFT", noteBox, "BOTTOMLEFT", 0, 0)
+	line:SetPoint("BOTTOMRIGHT", noteBox, "BOTTOMRIGHT", 0, 0)
+end
 noteBox:Hide()
 
 Book.page = nil   -- index into DB.days, nil = last
@@ -869,6 +1068,9 @@ local function ShowPage(i)
 	local n = getn(DB.days)
 	if n == 0 then
 		pageTitle:SetText("")
+		heading:SetText("")
+		meta:SetText("")
+		rule:Hide()
 		body:SetText("The pages are still empty. The story starts the next time you set out.")
 		prev:Disable() nextB:Disable()
 		return
@@ -876,8 +1078,12 @@ local function ShowPage(i)
 	if not i or i > n then i = n end
 	if i < 1 then i = 1 end
 	Book.page = i
-	pageTitle:SetText(DayTitle(i, DB.days[i]))
-	body:SetText(RenderDay(DB.days[i]))
+	local lv, story = DayParts(DB.days[i])
+	pageTitle:SetText(sformat("Page %d of %d", i, n))
+	heading:SetText(DayTitle(i, DB.days[i]))
+	meta:SetText(lv)
+	rule:Show()
+	body:SetText(OnPaper(story))
 	-- FontString height follows the wrapped text; estimate if the client gives nothing useful
 	local h = body:GetHeight() or 0
 	if h < 20 then
@@ -885,13 +1091,14 @@ local function ShowPage(i)
 		local _, breaks = sgsub(text, "\n", "")
 		h = (floor(string.len(text) / 42) + breaks + 2) * 16
 	end
-	child:SetHeight(h + 16)
+	child:SetHeight(4 + (heading:GetHeight() or 20) + 3 + (meta:GetHeight() or 14) + 20 + h + 16)
 	if scroll.UpdateScrollChildRect then scroll:UpdateScrollChildRect() end
 	if i > 1 then prev:Enable() else prev:Disable() end
 	if i < n then nextB:Enable() else nextB:Disable() end
 end
 
 Refresh = function(onlyIfLast)
+	if InnkeeperRumors_DiaryChanged then pcall(InnkeeperRumors_DiaryChanged) end
 	if not Book:IsVisible() then return end
 	if onlyIfLast and Book.page and DB and Book.page ~= getn(DB.days) then return end
 	ShowPage(onlyIfLast and getn(DB.days) or Book.page)
@@ -937,7 +1144,17 @@ Book:SetScript("OnHide", function()
 end)
 
 function AdventurersJournal_Toggle()
+	if not Book:IsShown() and InBook("toggle") then return end
 	if Book:IsShown() then Book:Hide() else Book:Show() end
+end
+
+-- public (Innkeeper Rumors): open the book on the day of a moment
+function AdventurersJournal_OpenAt(t)
+	if not DB or not t then return end
+	local found = AdventurersJournal_DayAt(t)
+	if InBook("day", found) then return end
+	Book:Show()
+	if found then ShowPage(found) end
 end
 
 -- ------------------------------------------------------------
@@ -960,8 +1177,13 @@ SlashCmdList["ADVENTURERSJOURNAL"] = function(msg)
 		DB.scale = tonumber(rest)
 		Book:SetScale(DB.scale)
 	elseif cmd == "day" and tonumber(rest) then
+		if InBook("day", tonumber(rest)) then return end
 		Book:Show()
 		ShowPage(tonumber(rest))
+	elseif cmd == "window" then
+		DB.ownWindow = not DB.ownWindow
+		Print(DB.ownWindow and "the journal opens in its own book again."
+			or "the journal opens as a tab of the Innkeeper Rumors book (when it is installed).")
 	elseif cmd == "clear" and rest == "confirm" then
 		DB.days = {}
 		Print("the journal is empty now.")
@@ -970,6 +1192,7 @@ SlashCmdList["ADVENTURERSJOURNAL"] = function(msg)
 		Print("/journal  - open or close the book")
 		Print("/journal note <text>  - write your own line")
 		Print("/journal day <number>  - open a day   /journal scale <0.6-1.4>")
+		Print("/journal window  - its own book, or a tab of the Innkeeper Rumors book")
 		Print("/journal clear confirm  - tear out every page")
 	end
 end

@@ -3,6 +3,13 @@
 Orijinal: Fiur'un WIIIUI'si (GitHub master, 2026-11-05). Görünüm ve ayarlar değişmedi.
 
 ## Hata düzeltmeleri
+- **Shapeshift/Aspect barı yerinden kayıyordu:** Blizzard'ın kendi arayüzü (UIParent_ManageFramePositions,
+  ShapeshiftBar_UpdatePosition), görev takipçisi güncellendiğinde, pet barı açılıp kapandığında, izlenen
+  itibar ya da alt aksiyon barları değiştiğinde bu barı ana menü barına geri bağlıyordu. Bar, WIIIUI
+  ayarlarında seçilen yerden (Shapeshift Aura Position) kayıp bir sonraki büyü değişimine kadar ortadan
+  kayboluyordu. WIIIUI barı yerleştirdiği sürece (1-4. seçenekler) bu geri bağlamalar artık yok sayılıyor.
+  1. ve 2. seçenekler ayrıca önceki bağlantıları temizliyor; seçenekler arasında geçince bar artık
+  iki noktaya birden bağlı kalmıyor.
 - **Sol el silah hızı:** silah simgesinin ipucunda sol el (offhand) saldırı hızı hep `0` görünüyordu,
   sol elin DPS'i de sağ elin hızıyla hesaplanıyordu. Artık iki elin hızı ve DPS'i ayrı ayrı doğru
   gösteriliyor. Değişiklik WIIIUI.xml'deki üç silah simgesinde yapıldı.

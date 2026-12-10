@@ -109,7 +109,9 @@ local PIN_PREFIXES = { "pfMiniMapPin" }
 local NEVER = { UIParent = true, WorldFrame = true, Minimap = true, MinimapCluster = true }
 
 -- open windows that need the bars (dragging spells and items onto them)
-local PANELS = { "SpellBookFrame", "MacroFrame", "WIIIUI_menu", "WIIIUI_customizedMainFrame" }
+-- ModernTalentTreeFrame: ModernSpellBook's talent window (its spellbook lives inside SpellBookFrame)
+local PANELS = { "SpellBookFrame", "MacroFrame", "WIIIUI_menu", "WIIIUI_customizedMainFrame",
+	"ModernTalentTreeFrame", "TalentFrame" }
 
 local function InList(obj, list)
 	local i
@@ -407,6 +409,13 @@ end)
 function SadeEkran_TogglePeek()
 	peek = not peek
 	if not peek then lastWanted = GetTime() - (DB and DB.delay or 0) end
+end
+
+-- for other addons (InnkeeperRumors' quest tracker): how visible the faded interface is
+-- right now, from 0 to 1. 1 while SadeEkran is off.
+function SadeEkran_GetFactor()
+	if not DB or not DB.enabled then return 1 end
+	return factor
 end
 
 function SadeEkran_ToggleEnabled()

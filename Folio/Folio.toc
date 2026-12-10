@@ -1,0 +1,7 @@
+## Interface: 11200
+## Title: Folio
+## Notes: The book-and-metal look shared by Innkeeper Rumors, Adventurer's Journal and Artisan's Ledger.
+## Author: made for epico-dw-792
+## Version: 1.2.1
+
+Folio.lua

@@ -41,6 +41,14 @@ T.turn = {
 	night = { "Night fell.", "The stars came out over {zone}.", "Darkness settled over {zone}." },
 }
 
+-- 1.5: coming back to the journal later the same day
+T.resume = {
+	"Later that day I took up the road again in {zone}.",
+	"After a rest I set out once more from {zone}.",
+	"When I came back to it, {zone} was still waiting for me.",
+	"I had stopped for a while. Now {zone} called me back.",
+}
+
 T.zoneNew = {
 	"I set foot in {zone} for the first time.",
 	"My road led me into {zone}. I had never been here before.",
@@ -101,6 +109,30 @@ T.completeNoNpc = {
 	"I finished \"{title}\".",
 	"\"{title}\" was done.",
 }
+-- 1.2: with Innkeeper Rumors
+T.acceptRumor = {
+	"It was {who} who had put me onto it.",
+	"I had heard of it from {who}.",
+	"{who} had mentioned it over a drink, and here I was.",
+}
+T.completeGot = {
+	"For my trouble I was given {got}.",
+	"{npc} paid me with {got}.",
+	"I walked away with {got}.",
+}
+T.completeGotNoNpc = {
+	"For my trouble I was given {got}.",
+	"I walked away with {got}.",
+}
+T.rumorHeard = {
+	"{who} told me what the folk around {zone} needed: {count}.",
+	"Over a drink, {who} shared the talk of {zone}. {count}, by the sound of it.",
+	"I asked {who} about work. There was {count} in {zone}.",
+}
+T.rumorNone = {
+	"I asked {who} about work in {zone}, but there was no news for me.",
+}
+
 T.abandon = {
 	"I gave up on \"{title}\". Some roads are not mine to walk.",
 	"I let \"{title}\" go.",

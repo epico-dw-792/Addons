@@ -55,3 +55,8 @@ Orijinal açıklama `readme.txt` dosyasındadır. Aşağıdaki düzeltmeler bu k
 - Ortak kütüphaneler (GFWUtils v8, GFWTable v6) GFW_HuntersHelper ile uyumlu; hangisi önce yüklenirse
   yüklensin en yeni sürüm kullanılır.
 - Varsayılan davranış (besleme sırasında "/emote" ile duyuru, uyarı seviyeleri) aynı kaldı.
+
+## Artisan's Ledger ile uyum
+- Yemek yapma tarifleri (hangi yiyeceğin Cooking'de işe yaradığı) yalnızca Blizzard'ın meslek
+  penceresi açıkken okunuyordu. Artisan's Ledger o pencerenin yerine geçtiği için hiç okunmuyordu;
+  artık meslek sayfaları defterde açıkken de okunuyor.

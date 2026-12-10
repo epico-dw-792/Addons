@@ -90,3 +90,7 @@ Tuş atamaları (*Key Bindings → Sade Ekran*): "arayüzü şimdi göster/gizle
   'GetEffectiveScale'` hatası düzeltildi. Dinlenme, saldırı ve PvP simgeleri 1.12'de çerçeve değil
   doku (texture) olduğu için fareyle üstüne gelme kontrolü onlarda çöküyordu. Artık fare kontrolü yalnızca
   gerçek çerçevelerde yapılıyor; simgeler eskisi gibi solup geri geliyor.
+- 1.0.5: ModernSpellBook'un yetenek penceresi (`ModernTalentTreeFrame`) açıkken de arayüz görünür kalır
+  (büyü kitabı zaten tanınıyordu).
+- 1.0.4: Diğer addon'lar için `SadeEkran_GetFactor()`: arayüzün o anki görünürlüğü (0-1).
+  InnkeeperRumors'un görev takipçisi bununla arayüzle birlikte solar.

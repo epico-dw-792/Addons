@@ -1,0 +1,11 @@
+<Bindings>
+	<Binding name="ARTISANSLEDGER_TRADES" header="ARTISANSLEDGER">
+		ArtisansLedger_Key(1)
+	</Binding>
+	<Binding name="ARTISANSLEDGER_SKILLS">
+		ArtisansLedger_Key(2)
+	</Binding>
+	<Binding name="ARTISANSLEDGER_REP">
+		ArtisansLedger_Key(3)
+	</Binding>
+</Bindings>

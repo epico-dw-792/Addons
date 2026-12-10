@@ -1,0 +1,12 @@
+## Interface: 11200
+## Title: Artisan's Ledger
+## Notes: Your trades, skills and reputation in one open book, in the style of Innkeeper Rumors.
+## Author: Naisra
+## Version: 1.1.2
+## SavedVariablesPerCharacter: ArtisansLedgerDB
+## Dependencies: Folio
+## OptionalDeps: InnkeeperRumors
+
+Book.lua
+Trades.lua
+Skills.lua

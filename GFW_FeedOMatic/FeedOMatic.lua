@@ -428,7 +428,10 @@ function FOM_OnEvent(event, arg1)
 				if (FOM_Cooking[FOM_RealmPlayer] == nil) then
 					FOM_Cooking[FOM_RealmPlayer] = { };
 				end
-				if (FOM_Cooking ~= nil and FOM_Cooking[FOM_RealmPlayer] ~= nil and TradeSkillFrame and TradeSkillFrame:IsVisible() and not FOM_TradeSkillLock.Locked) then
+				-- the trade's pages may be open in Artisan's Ledger instead of Blizzard's window
+				local tradeOpen = (TradeSkillFrame and TradeSkillFrame:IsVisible())
+					or (ArtisansLedger and ArtisansLedger.trades and ArtisansLedger.trades.mode == "trade");
+				if (FOM_Cooking ~= nil and FOM_Cooking[FOM_RealmPlayer] ~= nil and tradeOpen and not FOM_TradeSkillLock.Locked) then
 					-- This prevents further update events from being handled if we're already processing one.
 					-- This is done to prevent the game from freezing under certain conditions.
 					FOM_TradeSkillLock.Locked = true;
