@@ -37,7 +37,8 @@ Bir parça kalsın ya da gitsin istersen fareyle üstüne gel ve yaz:
 - Fareyle kaybolmuş bir parçanın üstüne gelince: aksiyon düğmeleri, ızgara, envanter, çantalar; `map`
   seçiminde XP çubuğu ve silah simgeleri gibi WIIIUI parçaları da. Haritanın kendisinin ve hep görünür
   olan parçaların üstüne gelmek arayüzü açmaz.
-- Çantalar ya da büyü kitabı açıkken, imleçte bir eşya varken (çubuklara sürükleyebilmen için)
+- Çantalar ya da büyü kitabı açıkken, imleçte bir eşya varken (çubuklara sürükleyebilmen için).
+  Bu üçü InnkeeperRumors'un görev takipçisini getirmez; o gizli kalır.
 
 Bunların hepsi bittikten 3 saniye sonra (`/sade delay` ile değişir) arayüz 1,5 saniyede kaybolur.
 
@@ -90,6 +91,10 @@ Tuş atamaları (*Key Bindings → Sade Ekran*): "arayüzü şimdi göster/gizle
   'GetEffectiveScale'` hatası düzeltildi. Dinlenme, saldırı ve PvP simgeleri 1.12'de çerçeve değil
   doku (texture) olduğu için fareyle üstüne gelme kontrolü onlarda çöküyordu. Artık fare kontrolü yalnızca
   gerçek çerçevelerde yapılıyor; simgeler eskisi gibi solup geri geliyor.
+- 1.0.6: InnkeeperRumors'un görev takipçisi için ayrı bir pay: `SadeEkran_GetFactor("quests")`.
+  Çantalar (B), büyü kitabı, yetenek penceresi ya da imleçteki bir eşya çubukları geri getirir ama
+  takipçiyi getirmez. Diğer sebepler (savaş, hedef, büyü, Alt, fare) ikisini birlikte getirir.
+  `SadeEkran_GetFactor()` eskisi gibi çalışır.
 - 1.0.5: ModernSpellBook'un yetenek penceresi (`ModernTalentTreeFrame`) açıkken de arayüz görünür kalır
   (büyü kitabı zaten tanınıyordu).
 - 1.0.4: Diğer addon'lar için `SadeEkran_GetFactor()`: arayüzün o anki görünürlüğü (0-1).

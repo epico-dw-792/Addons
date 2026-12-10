@@ -1,13 +1,20 @@
 --[[
-    RPG Camera 1.2
+    RPG Camera 1.6
 
     The camera of a single-player RPG, on top of the UnitXP SP3 client mod:
     - with nothing selected it sits over your shoulder, low, and the world opens up beside you;
     - when you select something (a target, an NPC you talk to) or a fight starts, it glides
-      behind you to the middle and rises a little, so you see what you chose;
+      behind you to the middle, rises a little and draws back two mouse-wheel steps, so you see
+      what you chose and what is around it; when it is over the camera goes back to exactly the
+      camera you had before (its angle and distance);
+    - after a fight it waits a few seconds before going back (looting, the next pull);
+      selecting a critter (a rabbit, a squirrel) changes nothing;
+    - in an inn or a city it comes nearer and a little lower (never into you);
+    - talking to someone, the dialog camera is drawn back the same two steps, whether you
+      selected them first or right-clicked them straight away;
     - when the target is gone and the fight is over it drifts back over the shoulder, after a
       moment's wait, so tabbing from one enemy to the next does not swing it about;
-    - riding (moving at mount speed) it comes nearer the middle and a little higher;
+    - riding (moving at mount speed) it comes nearer the middle, a little higher and farther back;
     - on a flight path it stays in the middle (with Cinematic Travel's bars).
 
     And it moves with you, as in The Witcher or Skyrim:
@@ -36,6 +43,14 @@ local UX_FUNCS = { "UnitXP_SP3_leftPlayer", "UnitXP_SP3_rightPlayer", "UnitXP_SP
 
 local SHOULDER = 0.66   -- a first guess: six presses of UnitXP's "Left Player"
 local RISE = 0.33       -- how much higher the camera looks at what you chose
+local ZOOM = 2         -- 1.5: mouse-wheel steps farther back while it looks at what you chose
+local RIDE_ZOOM = 3    -- 1.5: farther back on a mount
+local REST_ZOOM = 2.5  -- 1.6: nearer in an inn or a city (never nearer than NEAREST; 1.5's 1 hardly showed)
+local NEAREST = 4      -- yards: the inn camera never comes nearer than this
+local DROP = 0.12      -- 1.5: how much lower the inn camera is
+local AFTER_FIGHT = 5  -- 1.5: seconds the fight camera stays after the fight
+local HOME = 3         -- the camera view that keeps your own camera meanwhile (view 2 and 5 are
+                       -- ImmersiveDialogUI's, view 3 was free)
 local POLL = 0.2        -- seconds between looks at what is going on
 
 -- how it moves with you (yards, and UnitXP's pitch units); one table, so few upvalues
@@ -61,7 +76,8 @@ local DB
 local base = { h = 0, v = 0, p = 0 }   -- where the camera stands (the pose, or on its way to one)
 local fx = { h = 0, v = 0, p = 0 }     -- how it moves with you, on top of that
 local sent = { h = 0, v = 0, p = 0 }   -- what the mod was last told
-local mode                             -- "idle", "focus", "ride", "travel"
+local mode                             -- "idle", "focus", "ride", "rest", "travel"
+local fightAt = 0                      -- 1.5: GetTime() when you were last in a fight
 local anim                             -- { from, to, t, d }
 local idleSince                        -- since when nothing has been selected
 local ready, noMod
@@ -115,6 +131,7 @@ end
 local function Pose(m)
     if m == "focus" then return DB.focus end
     if m == "ride" then return DB.ride end
+    if m == "rest" then return DB.rest end
     if m == "travel" then return { h = 0, v = DB.idle.v, p = DB.idle.p } end
     return DB.idle
 end
@@ -275,6 +292,123 @@ local function Hit(flags, amount)
 end
 
 -- ------------------------------------------------------------
+-- 1.3: drawing back while looking at a target
+-- ------------------------------------------------------------
+-- 1.5: the distance changes by whole mouse-wheel steps: DB.zoom out for a target or a fight,
+-- DB.rideZoom out on a mount, DB.restZoom in at an inn or in a city. DB.zoomed: how many steps it
+-- is out (in, below 0) now; kept over /reload and logout.
+-- A target or a fight is short, so the camera you had before it is kept in view 3 (SaveView: its
+-- angle and its distance) and put back exactly when it is over; 1.4 took the angle from
+-- ImmersiveDialogUI's default view, which looked wrong in tight places. A ride or a stay in a
+-- city is long and you turn the camera meanwhile, so there only the steps are undone and the
+-- angle stays where you left it. The steps are timed with the glide (the game's zoom speed is
+-- set for them, and put back after).
+local speedUntil
+local function SpeedBack()
+    speedUntil = nil
+    if DB and DB.speed0 then
+        pcall(SetCVar, "cameraDistanceMoveSpeed", DB.speed0)
+        DB.speed0 = nil
+    end
+end
+
+local function Step(d, seconds)
+    if mabs(d) < 0.01 then return end
+    local ok, cur = pcall(GetCVar, "cameraDistanceMoveSpeed")
+    cur = ok and tonumber(cur)
+    if cur and seconds and seconds > 0 then
+        if not DB.speed0 then DB.speed0 = tostring(cur) end
+        pcall(SetCVar, "cameraDistanceMoveSpeed", string.format("%.2f", Clamp(mabs(d) / seconds, 0.5, 50)))
+        speedUntil = GetTime() + seconds + 0.3
+    end
+    if d > 0 then
+        if CameraZoomOut then CameraZoomOut(d) end
+    else
+        if CameraZoomIn then CameraZoomIn(-d) end
+    end
+end
+
+-- how far in, in steps, the inn camera may come: never nearer than NEAREST yards. View 3 is free
+-- outside a target's camera, and the game keeps a saved view's distance where it can be read.
+local function ReadDistance(cvar)
+    local ok, d = pcall(GetCVar, cvar)
+    d = ok and tonumber(d)
+    if d and d >= 1 then return d end
+end
+
+local function InnRoom()
+    local d
+    if not DB.home and SaveView then
+        SaveView(HOME)
+        d = ReadDistance("cameraDistanceB")
+    end
+    -- not readable: your default view (ImmersiveDialogUI's view 5), else a careful step and a half
+    d = d or ReadDistance("cameraDistanceD")
+    if not d then return 1.5 end
+    return mmax(0, d - NEAREST)
+end
+
+local function WantZoom(m)
+    if not DB.on then return 0 end
+    if m == "focus" then return (DB.preZoom or 0) + (DB.zoom or 0) end
+    if m == "ride" then return DB.rideZoom or 0 end
+    if m == "rest" then
+        if DB.restIn == nil then DB.restIn = mmin(DB.restZoom or 0, InnRoom()) end
+        return -DB.restIn
+    end
+    return 0
+end
+
+local zoomAt   -- 1.6: a friendly target's step waits until then (see Zoom)
+
+local function Zoom()
+    -- 1.6: in a conversation the dialog camera gets the same steps back too (selecting first and
+    -- right-clicking straight away looked different). Your own camera is never taken from a
+    -- dialog camera: a conversation that started before RPG Camera saw it changes nothing.
+    if UnitExists("npc") and not DB.home then return end
+    local target = DB.on and mode == "focus" and (DB.zoom or 0) > 0
+    if target and not DB.home then
+        -- your camera, angle and all, kept until the target or the fight is over
+        if SaveView then SaveView(HOME) end
+        DB.home, DB.preZoom = true, DB.zoomed or 0
+        -- a friendly target may be someone you are about to talk to (a right-click selects and
+        -- talks at once): the step waits a moment so it lands after the dialog camera, not under
+        -- it, and selecting first or right-clicking straight away look the same
+        zoomAt = nil
+        if UnitExists("target") and not UnitCanAttack("player", "target") then zoomAt = GetTime() + 0.5 end
+    elseif not target and DB.home then
+        zoomAt = nil
+        DB.home = nil
+        if SetView then SetView(HOME) end
+        DB.zoomed, DB.preZoom = DB.preZoom or 0, nil
+    end
+    if mode ~= "rest" and mode ~= "focus" then DB.restIn = nil end   -- a target at the inn keeps it
+    if zoomAt then
+        if GetTime() < zoomAt then return end
+        zoomAt = nil
+    end
+    local want = WantZoom(mode)
+    local have = DB.zoomed or 0
+    if mabs(want - have) < 0.01 then return end
+    Step(want - have, want > have and DB.inT or DB.outT)
+    DB.zoomed = want
+end
+
+local function HookViews()
+    local names = { "SetView", "NextView", "PrevView", "ResetView" }
+    for i = 1, tgetn(names) do
+        local orig = getglobal(names[i])
+        if type(orig) == "function" then
+            setglobal(names[i], function(a1, a2, a3)
+                local r = orig(a1, a2, a3)
+                if DB then DB.zoomed = 0 end
+                return r
+            end)
+        end
+    end
+end
+
+-- ------------------------------------------------------------
 -- what is going on
 -- ------------------------------------------------------------
 
@@ -283,6 +417,8 @@ local function Selected()
     if not UnitExists("target") or UnitIsUnit("target", "player") then return false end
     -- a fallen enemy you still have selected (to loot it) does not hold the camera
     if UnitIsDead and UnitIsDead("target") then return false end
+    -- 1.5: a rabbit or a squirrel is not worth turning round for
+    if UnitCreatureType and UnitCreatureType("target") == "Critter" and not UnitAffectingCombat("player") then return false end
     if DB.who == "enemy" then return UnitCanAttack("player", "target") and true or false end
     return true
 end
@@ -292,22 +428,28 @@ local function Wanted()
     if UnitIsDeadOrGhost("player") then return "idle" end
     if UnitAffectingCombat("player") or Selected() then return "focus" end
     if riding then return "ride" end
+    if DB.restCam and IsResting and IsResting() then return "rest" end
     return "idle"
 end
 
 local function Look()
     if not DB.on then return end
     local want = Wanted()
-    if want ~= "focus" and mode == "focus" then
-        -- wait a moment: the next enemy may be selected right away
-        idleSince = idleSince or GetTime()
-        if GetTime() - idleSince < DB.delay then return end
+    local now = GetTime()
+    if UnitAffectingCombat("player") then fightAt = now end
+    if want ~= "focus" and mode == "focus" and want ~= "travel" then
+        -- wait a moment: the next enemy may be selected right away; after a fight a little
+        -- longer (looting, the next pull)
+        idleSince = idleSince or now
+        if now - idleSince < DB.delay then return end
+        if now - fightAt < (DB.afterFight or 0) then return end
     else
         idleSince = nil
     end
     if want ~= mode then
         Go(want, want == "focus" and DB.inT or DB.outT)
     end
+    Zoom()
 end
 
 -- ------------------------------------------------------------
@@ -353,6 +495,7 @@ local function ResetPose()
     Go(mode or "idle", 0.5)
     Print(m == "focus" and "the target camera is back to its first setting."
         or m == "ride" and "the riding camera is back to its first setting."
+        or m == "rest" and "the inn camera is back to its first setting."
         or "the shoulder camera is back to its first setting.")
 end
 
@@ -376,6 +519,7 @@ end
 -- ------------------------------------------------------------
 
 local function RideOf(idle) return { h = idle.h * 0.35, v = idle.v + 0.2, p = idle.p } end
+local function RestOf(idle) return { h = idle.h, v = idle.v - DROP, p = idle.p } end
 
 -- the first camera of each moment, on the shoulder the player chose
 FirstPose = function(m)
@@ -383,6 +527,7 @@ FirstPose = function(m)
     local idle = { h = SHOULDER * side, v = 0, p = 0 }
     if m == "focus" then return { h = 0, v = RISE, p = 0 } end
     if m == "ride" then return RideOf(idle) end
+    if m == "rest" then return RestOf(idle) end
     return idle
 end
 
@@ -402,9 +547,16 @@ local function Defaults()
         sway = 1,          -- how much it sways with your steps (0: not at all, 2: twice as much)
         breathe = true,    -- standing still, it breathes
         shake = true,      -- hard hits and landings are felt
+        zoom = ZOOM,       -- mouse-wheel steps back while looking at a target (0: not at all)
+        rideZoom = RIDE_ZOOM,   -- 1.5: steps back on a mount
+        restZoom = REST_ZOOM,   -- 1.5: steps nearer in an inn or a city
+        restCam = true,    -- 1.5: the inn camera (nearer and lower)
+        afterFight = AFTER_FIGHT,   -- 1.5: seconds the fight camera stays after a fight
+        zoomed = 0,        -- steps out (or in) right now
         idle = idle,
         focus = { h = 0, v = v + RISE, p = p },
         ride = RideOf(idle),
+        rest = RestOf(idle),
     }
 end
 
@@ -414,6 +566,7 @@ local function InitDB()
     end
     DB = RPGCameraDB
     if type(DB.ride) ~= "table" then DB.ride = RideOf(DB.idle) end   -- 1.0 had no riding camera
+    if type(DB.rest) ~= "table" then DB.rest = RestOf(DB.idle) end   -- 1.5: the inn camera
     -- 1.2: UnitXP's Reset Camera used to leave a camera at 0 (in the middle); put those back once
     if not DB.fix12 then
         DB.fix12 = true
@@ -424,6 +577,20 @@ local function InitDB()
     end
     local d = Defaults()
     for k, v in pairs(d) do if DB[k] == nil then DB[k] = v end end
+    -- 1.4: 1.3's 2.5 was too far; 1.5: 1.4's one step was too little, two now
+    if not DB.fix14 then
+        DB.fix14 = true
+        if DB.zoom == 2.5 then DB.zoom = 1 end
+    end
+    if not DB.fix15 then
+        DB.fix15 = true
+        if DB.zoom == 1 then DB.zoom = ZOOM end
+    end
+    -- 1.6: the inn camera's one step hardly showed
+    if not DB.fix16 then
+        DB.fix16 = true
+        if DB.restZoom == 1 then DB.restZoom = REST_ZOOM end
+    end
 end
 
 local function Show(t) return string.format("side %.2f, height %.2f, pitch %.3f", t.h, t.v, t.p) end
@@ -434,6 +601,9 @@ local function Status()
     DEFAULT_CHAT_FRAME:AddMessage("  over the shoulder: " .. Show(DB.idle))
     DEFAULT_CHAT_FRAME:AddMessage("  looking at a target: " .. Show(DB.focus))
     DEFAULT_CHAT_FRAME:AddMessage("  riding: " .. Show(DB.ride))
+    DEFAULT_CHAT_FRAME:AddMessage("  in an inn or a city: " .. Show(DB.rest) .. (DB.restCam and "" or " (off)"))
+    DEFAULT_CHAT_FRAME:AddMessage(string.format("  wheel steps: %.1f back at a target, %.1f back on a mount, %.1f nearer at an inn;"
+        .. " after a fight it waits %d seconds", DB.zoom or 0, DB.rideZoom or 0, DB.restZoom or 0, DB.afterFight or 0))
     DEFAULT_CHAT_FRAME:AddMessage(string.format("  sway %.1f, breathing %s, hits and landings %s%s", DB.sway,
         DB.breathe and "on" or "off", DB.shake and "on" or "off",
         UnitPosition and "" or " (falls need SuperWoW)"))
@@ -444,6 +614,7 @@ function RPGCamera_Swap()
     DB.idle.h = -DB.idle.h
     DB.focus.h = -DB.focus.h
     DB.ride.h = -DB.ride.h
+    DB.rest.h = -DB.rest.h
     if ready then Go(mode or "idle", DB.inT) end
     Print(DB.idle.h >= 0 and "over the right shoulder." or "over the left shoulder.")
 end
@@ -453,6 +624,7 @@ function RPGCamera_Toggle()
     DB.on = not DB.on
     if ready then Go("idle", DB.outT) end
     if not DB.on then mode = nil end
+    if ready then Zoom() end
     Print(DB.on and "on." or "off: the camera stays over the shoulder, and still.")
 end
 
@@ -500,24 +672,50 @@ SlashCmdList["RPGCAMERA"] = function(msg)
     elseif cmd == "shake" then
         DB.shake = OnOff(rest, DB.shake)
         Print(DB.shake and "hard hits and landings are felt." or "no shaking.")
+    elseif cmd == "zoom" and tonumber(rest) then
+        DB.zoom = Clamp(tonumber(rest), 0, 5)
+        if ready then Zoom() end
+        Print(DB.zoom > 0 and string.format("looking at a target it draws back %.1f mouse-wheel steps.", DB.zoom)
+            or "looking at a target it stays as near as you set it.")
+    elseif cmd == "ridezoom" and tonumber(rest) then
+        DB.rideZoom = Clamp(tonumber(rest), 0, 8)
+        if ready then Zoom() end
+        Print(string.format("on a mount it draws back %.1f mouse-wheel steps.", DB.rideZoom))
+    elseif cmd == "restzoom" and tonumber(rest) then
+        DB.restZoom = Clamp(tonumber(rest), 0, 3)
+        if ready then Zoom() end
+        Print(string.format("in an inn or a city it comes %.1f mouse-wheel steps nearer (never nearer than %d yards).", DB.restZoom, NEAREST))
+    elseif cmd == "inn" then
+        DB.restCam = OnOff(rest, DB.restCam)
+        if ready then Look() end
+        Print(DB.restCam and "in an inn or a city the camera comes a little nearer and lower." or "no inn camera.")
+    elseif cmd == "hold" and tonumber(rest) then
+        DB.afterFight = Clamp(tonumber(rest), 0, 15)
+        Print(string.format("after a fight the camera waits %d seconds.", DB.afterFight))
     elseif cmd == "calm" then
         DB.sway, DB.breathe, DB.shake = 0, false, false
         Print("no motion at all: only the shoulder and the middle.")
     elseif cmd == "reset" then
-        local keepOn = DB.on
+        local keepOn, keepZoomed, keepHome, keepPre = DB.on, DB.zoomed, DB.home, DB.preZoom
         RPGCameraDB = nil
         InitDB()
+        -- the camera is still where it is, and view 3 still holds yours
+        DB.zoomed, DB.home, DB.preZoom = keepZoomed or 0, keepHome, keepPre
         DB.idle = { h = SHOULDER, v = 0, p = 0 }
         DB.focus = { h = 0, v = RISE, p = 0 }
         DB.ride = RideOf(DB.idle)
+        DB.rest = RestOf(DB.idle)
         DB.on = keepOn
         DB.fix12 = true
         Go(mode or "idle", DB.inT)
+        Zoom()
         Print("back to the first settings.")
     else
         Status()
         DEFAULT_CHAT_FRAME:AddMessage("  /rpgcam on | off | swap | enemy | all | speed <0.2-3> | wait <0-5> | reset")
         DEFAULT_CHAT_FRAME:AddMessage("  /rpgcam sway <0-2> | breathe on|off | shake on|off | calm (no motion)")
+        DEFAULT_CHAT_FRAME:AddMessage("  /rpgcam zoom <0-5> | ridezoom <0-8> | restzoom <0-3> - mouse-wheel steps (0: off)")
+        DEFAULT_CHAT_FRAME:AddMessage("  /rpgcam hold <0-15> - seconds after a fight | inn on|off - the inn camera")
         DEFAULT_CHAT_FRAME:AddMessage("  Tune it with /unitxp: with nothing selected you set the shoulder camera,"
             .. " with something selected the one that looks at it, on a mount the riding one.")
     end
@@ -564,14 +762,18 @@ f:SetScript("OnUpdate", function()
             base = { h = tonumber(u[UXKEY.h]) or 0, v = tonumber(u[UXKEY.v]) or 0, p = tonumber(u[UXKEY.p]) or 0 }
             sent = Copy(base)
             HookUnitXP()
+            HookViews()
             if not UnitPosition then HookMovement() end
             ready = true
         end
         Go(DB.on and Wanted() or "idle", 0.8)
         Glide(0)
         Apply(true)   -- also puts the camera back after a loading screen
+        SpeedBack()   -- a zoom speed left set by a /reload in the middle of a step
+        Zoom()        -- after a /reload or a new login: back to your own camera, if it was left out
     end
     if not ready then return end
+    if speedUntil and GetTime() >= speedUntil then SpeedBack() end
     Measure(elapsed)
     pollT = pollT + elapsed
     if pollT >= POLL then

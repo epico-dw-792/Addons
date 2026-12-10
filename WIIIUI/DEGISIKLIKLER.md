@@ -2,7 +2,31 @@
 
 Orijinal: Fiur'un WIIIUI'si (GitHub master, 2026-11-05). Görünüm ve ayarlar değişmedi.
 
+## Eklenenler
+
+- **Sınıf barı (WIIIUI_ClassBar.lua):** Oyunun duruş barı sadece duruşları, formları ve gizlenmeyi
+  tutar; savaşçı, druid ve rogue onu kendileri doldurur. Avcının aspect'leri, paladinin auraları,
+  şamanın Ghost Wolf'u ve rahibin Shadowform'u 1.12'de sıradan büyüdür; bu sınıflarda WIIIUI'nin
+  "Shapeshift/Aura" barı boş kalıyordu. Artık o bar bu büyülerle doluyor:
+  - Aynı yerde (varsayılan olarak minimap'in üstünde) durur, WIIIUI ayarlarındaki aynı
+    "Shapeshift/Aura Pos." düğmesiyle yeri değişir (5. konum gizler), oyunun kendi duruş düğmesi
+    görünümündedir.
+  - Tıklayınca büyüyü (bildiğin en yüksek rütbe) kullanır; sürükleyince aksiyon barına koyabilirsin.
+  - Açık olan aspect ya da aura parlak görünür; bekleme süreleri gösterilir.
+  - Tuş Atamaları'ndaki "Shapeshift button 1-10" tuşları da bu barı kullanır.
+  - Oyunun o karakter için kendi duruşları varsa bu bar hiç görünmez.
+  - Minimap'in ve portrenin üstünde (1. ve 2. konum) oyunun duruş barından 16 birim yukarıda ve
+    çerçevenin yapraklarının önünde durur. `/classbar up <sayı>` ile yukarı ya da aşağı alınır
+    (-20 ile 80 arası, karakter başına kaydedilir); `/classbar up reset` varsayılana döndürür.
+  - Büyü adları İngilizce istemciye göre (WIIIUI'nin geri kalanı gibi).
+
 ## Hata düzeltmeleri
+
+- **"Shapeshift/Aura Pos." 3. ve 4. konum, duruşu olmayan sınıflarda** (avcı, büyücü, rahip, warlock):
+  WIIIUI son duruş düğmesinin genişliğini ölçmeye çalışıyordu, düğme olmayınca
+  `WIIIUI.lua:3376` / `3382: attempt to index field '?'` hatası veriyordu. Hata WIIIUI'nin geri kalan
+  yerleşimini durduruyordu: simgeler yerinden kayıyor, aksiyon çubukları gelmiyor, hata her karede
+  tekrarlanıyordu. Artık düğme yoksa genişlik 0 sayılır ve yerleşim tamamlanır.
 - **Shapeshift/Aspect barı yerinden kayıyordu:** Blizzard'ın kendi arayüzü (UIParent_ManageFramePositions,
   ShapeshiftBar_UpdatePosition), görev takipçisi güncellendiğinde, pet barı açılıp kapandığında, izlenen
   itibar ya da alt aksiyon barları değiştiğinde bu barı ana menü barına geri bağlıyordu. Bar, WIIIUI

@@ -43,7 +43,25 @@ Modül varsayılanları ve ayar anahtarları değiştirilmedi.
     OnUpdate oluyordu. Ganimet olay işleyicisi `event` parametresi yüzünden LOOT_CLOSED'u hiç görmüyordu.
   - Posta eki kalitesi görünür GameTooltip yerine gizli tarayıcı ipucuyla okunur.
   - Açıkken ShaguTweaks "Item Rarity Borders" aynı kenarlıkları ikinci kez boyamaz; gizli çantalar taranmaz.
+  - Zanaat penceresinde henüz bir tarif seçili değilken (pencere bir başlıkta açıldığında ya da beceri
+    artınca liste yenilendiğinde) `GetTradeSkillItemLink(nil)` çağrılıyor ve "Usage: GetTradeSkillItemLink"
+    hatası veriyordu (satır 849). Artık oyunun kendi seçimine bakılır; seçim yoksa ya da liste dışındaysa
+    hiçbir şey boyanmaz.
 - **item-colors-extended**: aynı ad önbelleği; tanımsız global `color` okuması kaldırıldı (görünüm aynı).
+  Zanaat penceresindeki aynı `GetTradeSkillItemLink(nil)` hatası burada da düzeltildi.
+- **improved-castbar** ("Improved Castbar"): uzun büyü adları ("Recipe: Brilliant Smallfish") sağdaki geri
+  sayımın altına giriyordu. Ad sığdığı sürece barın ortasında durur; sığmazsa soldan başlar ve geri sayımdan
+  önce "..." ile kesilir. Tek satır.
+- **actionbar-range-color** ("Range Color"):
+  - Menzile geri giren bir düğme, oyun onu o an kullanılamaz saydığında (yetmeyen mana, ölü hedef ...)
+    kırmızı kalıyordu; kırmızıyı yalnızca "kullanılabilir" durumu kaldırıyordu. Artık menzile giren düğme
+    her zaman oyunun kendi rengini alır (beyaz, az manada mavi, kullanılamazsa gri). Ölü hedef için
+    kırmızı boyanmaz.
+  - Modül oyunun menzil sayacını her karede sıfırlıyordu: oyunun kendi kırmızı tuş yazısı hiç çalışmıyordu
+    ve kontrol her karede yapılıyordu. Artık kendi sayacıyla saniyede 10 kez, oyunun güncellemesinden sonra
+    çalışır; tuş yazısı da menzil dışında yine kırmızı olur.
+  - Oyun bir olayda düğmeyi yeniden boyadığında (mana, hedef, bekleme süresi) menzil dışındaki düğme bir an
+    beyaza dönüp yanıp sönmez.
 - **worldmap-reveal** ("WorldMap Reveal", varsayılan açık): ShaguTweaks-extras "Reveal World Map" açıkken
   (varsayılan) kendini kapatır; iki modül haritayı iki kez boyuyor ve iki takım keşif işareti gösteriyordu.
   pfUI'ye ait global ad `pfMapOverlayData` artık yerel.

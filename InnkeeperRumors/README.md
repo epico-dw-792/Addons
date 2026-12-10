@@ -112,7 +112,8 @@ takipçide yok, görev kaydında. Eski uzun düzen: `/rumors tracker full` (geri
   bırakır (20 saniyeden uzun tutulursa kendiliğinden de bırakır). **Başlıkta fare tekerleği: yazı boyutu**
   (9–16, varsayılan 11). Başlığa sağ tık: görev kaydı.
 - SadeEkran kuruluysa arayüzle birlikte solar. Bir görev ilerleyince 6 saniye görünür, fare
-  üstüne gelince geri gelir. Solukken tıklamalar altındaki dünyaya geçer.
+  üstüne gelince ve görev kaydı (L) açıkken geri gelir. Çantalar (B), büyü kitabı ya da imleçteki
+  bir eşya çubukları geri getirir ama takipçiyi getirmez. Solukken tıklamalar altındaki dünyaya geçer.
 - Blizzard'ın kendi takipçisi bu açıkken gizlenir. pfQuest'in takipçisi zaten kapalı.
 
 ## Komutlar
@@ -227,6 +228,9 @@ açılışta otomatik taşınır.
   filtre, kıvrık çizgili başlıklar, kırmızı düğmeler, ince kaydırma çubukları. Takipçide altın başlık
   çubuğu, grup çubukları ve görev işaretleri. Eski ayrı pano da metal çerçevede. Pencere 1000x560.
   `/rumors tabs` artık gerekmiyor.
+- 3.0.4: Çantaları açınca (B) SadeEkran çubukları geri getiriyordu, sağdaki görev takipçisi de onlarla
+  geliyordu. Artık takipçi gizli kalıyor; fareyle üstüne gelince ya da görev kaydı (L) açıkken görünüyor.
+  Savaş, hedef, büyü yapma ve Alt tuşu onu eskisi gibi getirir. SadeEkran 1.0.6 gerekir (eskisiyle eski davranış).
 - 3.0.3: Oyun bir ödül eşyasını henüz yüklememişken adı boş geliyordu ve "[]" olarak kaydediliyordu; söylenti de
   "They say it pays [] or [], your pick" diyordu. Artık adı gelmeyen eşya kaydedilmiyor; eksik bir kayıt,
   adlarıyla kaydedilmiş eskisinin üstüne yazılmıyor. Eski sürümlerden kalan adsız kayıtlar "your pick of two things"

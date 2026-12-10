@@ -7,4 +7,4 @@
 ## SavedVariablesPerCharacter: wc3UI_Options
 WIIIUI.lua
 WIIIUI.xml
-
+WIIIUI_ClassBar.lua

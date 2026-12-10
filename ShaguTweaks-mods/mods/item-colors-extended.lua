@@ -76,6 +76,10 @@ module.enable = function(self)
     if not dis then
       local refresh_tradeskill = function()
         local id = TradeSkillFrame.selectedSkill
+        -- 1.12 fix: no recipe selected yet (the window opened on a header, or the list
+        -- changed after a skill-up): GetTradeSkillItemLink(nil) is a Lua error
+        if not id and GetTradeSkillSelectionIndex then id = GetTradeSkillSelectionIndex() end
+        local valid = type(id) == "number" and id >= 1 and id <= (GetNumTradeSkills() or 0)
 
         do
           -- icon
@@ -92,7 +96,7 @@ module.enable = function(self)
 
           button.ShaguTweaks_border:SetBackdropBorderColor(defcolor["tradeskill"][1], defcolor["tradeskill"][2], defcolor["tradeskill"][3], 0)
 
-          local link = GetTradeSkillItemLink(id)
+          local link = valid and GetTradeSkillItemLink(id)
           if link then
             local _, _, istring = string.find(link, "|H(.+)|h")
             local _, _, q = GetItemInfo(istring)
@@ -104,7 +108,7 @@ module.enable = function(self)
 
         do
           -- reagents
-          for i = 1, GetTradeSkillNumReagents(id) do
+          for i = 1, (valid and GetTradeSkillNumReagents(id) or 0) do
             local button = _G["TradeSkillReagent"..i]
             local border = button.ShaguTweaks_border
 

@@ -3294,6 +3294,26 @@ local function WIIIUI_GuardShapeshiftBar()
 	end
 end
 
+-- epico-dw-792: the width of the stance/aura buttons, 0 when there are none. A class without
+-- stances (hunter, mage, priest, warlock) has no last button to measure: options 3 and 4 of
+-- "Shapeshift/Aura Pos." threw "attempt to index field '?'" and that error stopped the rest of
+-- WIIIUI's layout (icons out of place, action bars missing, the error again every frame).
+local function WIIIUI_ShapeshiftWidth(count)
+	-- no stances of the game's own: the class bar (aspects, auras) in WIIIUI_ClassBar.lua
+	if(count < 1 and type(WIIIUI_ClassBarWidth) == "function")then
+		return WIIIUI_ClassBarWidth()
+	end
+	local last = _G['ShapeshiftButton'..count]
+	if(count < 1 or not last or not ShapeshiftButton1)then
+		return 0
+	end
+	local right, left = last:GetRight(), ShapeshiftButton1:GetLeft()
+	if(not right or not left)then
+		return 0
+	end
+	return right - left
+end
+
 function AlignShapeshiftButtons()
 
 	local alignX
@@ -3373,15 +3393,17 @@ function AlignShapeshiftButtons()
 
 	elseif(shapeshiftPosOption == 3) then
 		
-		local width = _G['ShapeshiftButton'..count]:GetRight() - _G['ShapeshiftButton1']:GetLeft()
+		local width = WIIIUI_ShapeshiftWidth(count)
 		ShapeshiftBarFrame:ClearAllPoints()
 		ShapeshiftBarFrame:SetPoint("BOTTOM", WIIIUI_xpHoverFrame, "TOP", -width/2, wc3UI_Options.uiScale*0.1461538)
 
 	elseif(shapeshiftPosOption == 4) then
 		
-		local shapeshift_size = _G['ShapeshiftButton'..count]:GetRight() - _G['ShapeshiftButton1']:GetLeft()
+		local shapeshift_size = WIIIUI_ShapeshiftWidth(count)
 
-		ShapeshiftBarFrame:SetWidth(shapeshift_size)
+		if(shapeshift_size > 0)then
+			ShapeshiftBarFrame:SetWidth(shapeshift_size)
+		end
 		ShapeshiftBarFrame:ClearAllPoints()
 		if(count == 1)then
 			ShapeshiftBarFrame:SetPoint("BOTTOM", UIParent, "BOTTOM", -10, wc3UI_Options.uiScale*0.5407)

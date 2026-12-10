@@ -757,10 +757,18 @@ local function SetMouse(on)
     for i = 1, tgetn(lines) do lines[i]:EnableMouse(on) end
 end
 
+-- the quest log is open (L): this window or Blizzard's
+local function QuestLogOpen()
+    local w = InnkeeperRumorsWindow
+    if w and w:IsVisible() then return true end
+    return QuestLogFrame and QuestLogFrame:IsVisible() and true or false
+end
+
 local function UpdateAlpha(elapsed)
     local goal = 1
-    if SadeEkran_GetFactor then goal = SadeEkran_GetFactor() or 1 end
-    if GetTime() < boostUntil or T.moving or (MouseIsOver and MouseIsOver(T)) then goal = 1 end
+    -- 3.0.4: SadeEkran's quest share, so bags and the spellbook (B, P) do not bring it back
+    if SadeEkran_GetFactor then goal = SadeEkran_GetFactor("quests") or 1 end
+    if GetTime() < boostUntil or T.moving or QuestLogOpen() or (MouseIsOver and MouseIsOver(T)) then goal = 1 end
     if alpha ~= goal then
         local step = (elapsed or 0.1) * 3
         if goal > alpha then alpha = mmin(goal, alpha + step * 2) else alpha = mmax(goal, alpha - step) end

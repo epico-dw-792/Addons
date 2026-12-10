@@ -39,6 +39,9 @@ local floor = math.floor
 local factor = 1          -- multiplier applied to every faded object (1 = fully visible)
 local goal = 1
 local lastWanted = 0      -- GetTime() when the interface was last wanted
+-- 1.0.6: the same for InnkeeperRumors' quest tracker, which open windows (bags, spellbook)
+-- and an item on the cursor do not bring back
+local qFactor, qGoal, qLastWanted = 1, 1, 0
 local peek = false        -- key binding: keep the interface visible
 local inCombat = false
 local casting = false
@@ -337,18 +340,31 @@ local function LowHealth()
 	return maxHp and maxHp > 0 and hp * 100 < maxHp * DB.health
 end
 
+-- two answers: is the interface wanted, and is the quest tracker wanted with it
 local function Wanted()
-	if peek then return true end
-	if inCombat or UnitAffectingCombat("player") then return true end
-	if UnitExists("pet") and UnitAffectingCombat("pet") then return true end
-	if casting then return true end
-	if TargetWanted() then return true end
-	if LowHealth() then return true end
-	if ModifierDown() then return true end
-	if CursorHasItem() or SpellIsTargeting() or (CursorHasSpell and CursorHasSpell()) then return true end
-	if PanelOpen() then return true end
-	if MouseOverInterface() then return true end
-	return false
+	if peek then return true, true end
+	if inCombat or UnitAffectingCombat("player") then return true, true end
+	if UnitExists("pet") and UnitAffectingCombat("pet") then return true, true end
+	if casting then return true, true end
+	if TargetWanted() then return true, true end
+	if LowHealth() then return true, true end
+	if ModifierDown() then return true, true end
+	if MouseOverInterface() then return true, true end
+	-- bags, the spellbook and an item on the cursor need the bars, not the quest tracker
+	if CursorHasItem() or SpellIsTargeting() or (CursorHasSpell and CursorHasSpell()) then return true, false end
+	if PanelOpen() then return true, false end
+	return false, false
+end
+
+-- one step of a fade towards its goal (fadeIn / fadeOut seconds for the whole way)
+local function Step(cur, to, elapsed)
+	if cur == to then return cur end
+	if to > cur then
+		return math.min(to, cur + elapsed / math.max(DB.fadeIn, 0.01))
+	end
+	local step = elapsed / math.max(DB.fadeOut, 0.01) * (1 - DB.fadedAlpha)
+	if step <= 0 then step = 1 end
+	return math.max(to, cur - step)
 end
 
 -- ------------------------------------------------------------
@@ -371,25 +387,24 @@ SE:SetScript("OnUpdate", function()
 	checkTimer = checkTimer + elapsed
 	if checkTimer >= 0.1 then
 		checkTimer = 0
-		if not DB.enabled or Wanted() then
+		local ui, quests = true, true
+		if DB.enabled then ui, quests = Wanted() end
+		if ui then
 			lastWanted = now
 			goal = 1
 		elseif now - lastWanted >= DB.delay then
 			goal = DB.fadedAlpha
 		end
-	end
-
-	if factor ~= goal then
-		local step
-		if goal > factor then
-			step = elapsed / math.max(DB.fadeIn, 0.01) * 1
-			SetFactor(math.min(goal, factor + step))
-		else
-			step = elapsed / math.max(DB.fadeOut, 0.01) * (1 - DB.fadedAlpha)
-			if step <= 0 then step = 1 end
-			SetFactor(math.max(goal, factor - step))
+		if quests then
+			qLastWanted = now
+			qGoal = 1
+		elseif now - qLastWanted >= DB.delay then
+			qGoal = DB.fadedAlpha
 		end
 	end
+
+	if factor ~= goal then SetFactor(Step(factor, goal, elapsed)) end
+	qFactor = Step(qFactor, qGoal, elapsed)
 
 	-- WIIIUI points the portrait camera at the face after it is shown again
 	local i
@@ -408,13 +423,18 @@ end)
 
 function SadeEkran_TogglePeek()
 	peek = not peek
-	if not peek then lastWanted = GetTime() - (DB and DB.delay or 0) end
+	if not peek then
+		lastWanted = GetTime() - (DB and DB.delay or 0)
+		qLastWanted = lastWanted
+	end
 end
 
--- for other addons (InnkeeperRumors' quest tracker): how visible the faded interface is
--- right now, from 0 to 1. 1 while SadeEkran is off.
-function SadeEkran_GetFactor()
+-- for other addons: how visible the faded interface is right now, from 0 to 1. 1 while
+-- SadeEkran is off. SadeEkran_GetFactor("quests") is the quest tracker's share: it stays
+-- faded while only bags, the spellbook or an item on the cursor bring the bars back.
+function SadeEkran_GetFactor(which)
 	if not DB or not DB.enabled then return 1 end
+	if which == "quests" then return qFactor end
 	return factor
 end
 

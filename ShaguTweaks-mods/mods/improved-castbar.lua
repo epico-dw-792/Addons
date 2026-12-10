@@ -47,6 +47,37 @@ module.enable = function(self)
 
     CastingBarText:Hide()
 
+    -- epico-dw-792: a long spell name ("Recipe: Brilliant Smallfish") ran under the timer.
+    -- The name stays centred while it fits between the two timer-wide margins; otherwise it
+    -- starts at the left edge and is cut with "..." before the timer. One line only.
+    local PAD, GAP = 6, 4
+    local meter = castbar:CreateFontString(nil, "HIGH", "GameFontWhite")
+    meter:SetFont(font, size, "THINOUTLINE")
+    meter:Hide()
+    meter:SetText("88.8" .. T["s"])
+    local timerW = math.ceil(meter:GetStringWidth() or 30)
+    castbar.spellText:SetHeight(size + 4)
+    castbar.spellText:SetJustifyH("CENTER")
+    local placed
+    local function PlaceName(text)
+        if text == placed then return end
+        placed = text
+        meter:SetText(text)
+        local w = meter:GetStringWidth() or 0
+        local barW = CastingBarFrame:GetWidth() or 195
+        local side = 5 + timerW + GAP        -- the timer's room, kept on both sides when centred
+        local st = castbar.spellText
+        st:ClearAllPoints()
+        if w <= barW - 2 * side then
+            st:SetPoint("LEFT", CastingBarFrame, "LEFT", side, 3)
+            st:SetPoint("RIGHT", CastingBarFrame, "RIGHT", -side, 3)
+        else
+            st:SetPoint("LEFT", CastingBarFrame, "LEFT", PAD, 3)
+            st:SetPoint("RIGHT", CastingBarFrame, "RIGHT", -side, 3)
+        end
+        st:SetText(text)
+    end
+
     local name = GetUnitName("player")
 
     castbar:SetScript("OnUpdate", function()
@@ -75,7 +106,7 @@ module.enable = function(self)
             local rem = max - cur
             rem = string.format("%.1f"..T["s"], rem)
 
-            castbar.spellText:SetText(cast)
+            PlaceName(cast)
             castbar.timerText:SetText(rem)
 
             if texture then

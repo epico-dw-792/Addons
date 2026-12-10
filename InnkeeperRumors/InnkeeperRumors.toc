@@ -1,7 +1,7 @@
 ## Interface: 11200
 ## Title: Innkeeper Rumors |cff999999(RPG Notice Board)|r
 ## Notes: Rumors from innkeepers, your quest log and journal in one window, and a quest tracker. Powered by pfQuest.
-## Version: 3.0.3
+## Version: 3.0.4
 ## Dependencies: pfQuest, Folio
 ## OptionalDeps: pfQuest-vanillaplus, ImmersiveDialogUI, WIIIUI, SadeEkran, AI_VoiceOver, AdventurersJournal
 ## SavedVariables: InnkeeperRumors_Lore
