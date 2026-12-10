@@ -183,7 +183,6 @@ module.enable = function(self)
   end
 
   local explores = {}
-  local explorecaches = {}
 
   local exploreEnter = function()
     WorldMapTooltip:ClearLines()
@@ -205,20 +204,37 @@ module.enable = function(self)
     return v
   end})
 
+  -- The unexplored areas get textures of their own, on the BORDER layer of the detail frame: above the
+  -- map's base tiles (BACKGROUND), under the game's explored overlays (ARTWORK). The explored overlays are
+  -- left to the game: WorldMapFrame_Update draws them from the client's own data, in the client's order,
+  -- as without this module. (Redrawing them in this table's order put one area's piece over the next
+  -- one's name; on an HD map, whose overlapping pieces carry copies of a name not quite in register, a
+  -- name such as Starbreeze Village then showed in two halves.)
+  local revealTextures = {}
+
+  local function RevealTexture(n)
+    local t = revealTextures[n]
+    if not t then
+      t = _G.WorldMapDetailFrame:CreateTexture(nil, "BORDER")
+      revealTextures[n] = t
+    end
+    return t
+  end
+
   local function ShaguTweaksWorldMapFrame_Update()
 
-    local mapFileName, textureHeight, textureWidth = GetMapInfo()
+    local mapFileName = GetMapInfo()
 
     if (not mapFileName) then mapFileName = "World" end
 
     local prefix = string.format("Interface\\WorldMap\\%s\\",mapFileName)
     local numOverlays = GetNumMapOverlays()
 
+    -- the explored ones, by name (case aside)
     local alreadyknown = {}
     for i=1, numOverlays do
-      local textureName, textureWidth, textureHeight, offsetX, offsetY, mapPointX, mapPointY = GetMapOverlayInfo(i)
-      local overlayHash = create_hash(textureName, textureWidth, textureHeight, offsetX, offsetY, mapPointX, mapPointY)
-      alreadyknown[textureName] = overlayHash
+      local textureName = GetMapOverlayInfo(i)
+      if textureName then alreadyknown[string.upper(textureName)] = true end
     end
 
     -- hide all exploration points
@@ -227,10 +243,10 @@ module.enable = function(self)
     end
 
     local zoneData = overlayData[mapFileName]
-    local textureCount = 0
-    local texturePixelWidth, textureFileWidth, texturePixelHeight, textureFileHeight
+    local used = 0
     for i, hash in ipairs(zoneData) do
       local textureName, textureWidth, textureHeight, offsetX, offsetY, mapPointX, mapPointY, name = unpack_hash(prefix, hash)
+      local known = alreadyknown[string.upper(textureName)]
 
       explores[i] = explores[i] or CreateFrame("Frame", nil, WorldMapDetailFrame)
       local explore = explores[i]
@@ -248,14 +264,15 @@ module.enable = function(self)
       explore.tex:SetAllPoints()
 
       -- show exploration points
-      if self.config["map.reveal.marker"] == "on" and enabled and not alreadyknown[textureName] then
+      if self.config["map.reveal.marker"] == "on" and enabled and not known then
         explore.tex:SetTexture("Interface\\WorldMap\\WorldMap-MagnifyingGlass")
         explore:Show()
       else
         explore:Hide()
       end
 
-      if enabled or alreadyknown[textureName] then
+      -- an unexplored area, darkened, under the explored ones
+      if enabled and not known then
         if errata[textureName] and errata[textureName].offsetX and errata[textureName].offsetX[1] == offsetX then
           offsetX = errata[textureName].offsetX[2]
         end
@@ -264,14 +281,7 @@ module.enable = function(self)
         end
         local numTexturesHorz = math.ceil(textureWidth / 256)
         local numTexturesVert = math.ceil(textureHeight / 256)
-        local neededTextures = textureCount + (numTexturesHorz * numTexturesVert)
         local texture, texturePixelWidth, textureFileWidth, texturePixelHeight, textureFileHeight
-        if (neededTextures > NUM_WORLDMAP_OVERLAYS) then
-          for j = NUM_WORLDMAP_OVERLAYS + 1, neededTextures do
-            _G.WorldMapDetailFrame:CreateTexture(string.format("%s%s","WorldMapOverlay",j), "ARTWORK")
-          end
-          NUM_WORLDMAP_OVERLAYS = neededTextures
-        end
         for j = 1, numTexturesVert do
           if (j < numTexturesVert) then
             texturePixelHeight,textureFileHeight = 256,256
@@ -284,10 +294,6 @@ module.enable = function(self)
             end
           end
           for k = 1, numTexturesHorz do
-            if (textureCount > NUM_WORLDMAP_OVERLAYS) then
-              return
-            end
-            texture = _G[string.format("%s%s","WorldMapOverlay",(textureCount + 1))]
             if (k < numTexturesHorz) then
               texturePixelWidth, textureFileWidth = 256,256
             else
@@ -298,41 +304,31 @@ module.enable = function(self)
                 textureFileWidth = textureFileWidth * 2
               end
             end
+            used = used + 1
+            texture = RevealTexture(used)
             texture:SetWidth(texturePixelWidth)
             texture:SetHeight(texturePixelHeight)
             texture:SetTexCoord(0, texturePixelWidth / textureFileWidth, 0, texturePixelHeight / textureFileHeight)
             texture:ClearAllPoints()
             texture:SetPoint("TOPLEFT", "WorldMapDetailFrame", "TOPLEFT", offsetX + (256 *(k - 1)), -(offsetY +(256 *(j - 1))))
             texture:SetTexture(string.format("%s%s",textureName,(((j - 1) * numTexturesHorz) + k)))
-
-            explorecaches[name] = explorecaches[name] or {}
-            explorecaches[name][texture] = true
-
-            if not alreadyknown[textureName] then
-              texture:SetVertexColor(.4,.4,.4,1)
-            else
-              texture:SetVertexColor(1,1,1,1)
-            end
+            texture:SetVertexColor(.4,.4,.4,1)
             texture:Show()
-            textureCount = textureCount + 1
           end
         end
       end
     end
+
+    -- the pieces of the last map not needed on this one
+    for n = used + 1, table.getn(revealTextures) do
+      revealTextures[n]:Hide()
+    end
   end
 
-  -- hook map reveal functions before and after the actual call
+  -- after the game has drawn its own map and explored overlays, add the unexplored ones under them
   local ShaguTweaksHookWorldMapFrame_Update = _G.WorldMapFrame_Update
   _G.WorldMapFrame_Update = function(self)
-    -- hide all previously set textures
-    for i = 1, NUM_WORLDMAP_OVERLAYS do
-      _G[string.format("%s%s","WorldMapOverlay",i)]:Hide()
-    end
-
-    -- let the game put its explored tiles on the map
     ShaguTweaksHookWorldMapFrame_Update(self)
-
-    -- let the addon extend it with its own data
     ShaguTweaksWorldMapFrame_Update()
   end
 end

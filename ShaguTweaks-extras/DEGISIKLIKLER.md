@@ -13,6 +13,11 @@ Modül varsayılanları ve ayar anahtarları değiştirilmedi.
   alanına yazılıyordu; `this` başka bir eklentinin çerçevesi ya da boş olabildiği için yerel değişkene taşındı.
   ShaguTweaks-mods'taki "WorldMap Reveal" artık bu modül açıkken kendini kapatır (aynı işi iki kez yapıp
   iki takım keşif işareti çiziyorlardı).
+  Keşfedilmiş bölgeler artık oyunun kendisine bırakılıyor: oyun onları kendi verisiyle, kendi sırasıyla çiziyor,
+  modül hiç yokmuş gibi. Modül sadece keşfedilmemiş bölgeleri kendi dokularıyla, karartılmış olarak, keşfedilmiş
+  bölgelerin altına (BORDER katmanı) çiziyor. Eskiden bütün bölgeleri kendi tablosunun sırasıyla yeniden çiziyordu;
+  üst üste binen parçaları aynı ismin tam hizalı olmayan kopyalarını taşıyan HD haritada, bir bölgenin parçası
+  komşusunun ismini kesiyordu (Teldrassil'de "Starbreeze Village" iki yarım halinde görünüyordu).
 - **mods/unitframe-energytick.lua** ("Show Energy Ticks") – kıvılcım konumu sabit 120 piksel yerine gerçek
   mana çubuğu genişliğine göre hesaplanır (WIIIUI çubuğu yeniden boyutlandırıyor).
 
