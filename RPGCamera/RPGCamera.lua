@@ -1,15 +1,19 @@
 --[[
-    RPG Camera 1.8
+    RPG Camera 1.16
 
     The camera of a single-player RPG, on top of the UnitXP SP3 client mod:
     - with nothing selected it sits over your shoulder, low, and the world opens up beside you;
     - when you select something (a target, an NPC you talk to) or a fight starts, it glides
       behind you to the middle, rises a little and draws back two mouse-wheel steps, so you see
-      what you chose and what is around it; when it is over the camera goes back to exactly the
-      camera you had before (its angle and distance);
+      what you chose and what is around it; when it is over the camera goes back to the camera
+      you had before (its distance and height), behind you (1.16);
     - after a fight it waits a few seconds before going back (looting, the next pull);
       selecting a critter (a rabbit, a squirrel) changes nothing;
-    - in an inn or a city it comes nearer and a little lower (never into you);
+    - in an inn or a city it comes nearer and a little lower (never into you); when you leave,
+      the camera you came in with is put back exactly, behind you (1.13); a target there lifts
+      the camera but does not draw it back;
+    - the camera it puts back is always behind you (its distance and height as they were), so the
+      game's camera following (smart, click-to-move) brings it behind you, not to your face (1.16);
     - ImmersiveDialogUI's two cameras are yours: in a conversation, and after it until you leave
       the one you talked to, RPG Camera does not move the camera's distance; and it only ever
       zooms in a camera view of its own (3), never in ImmersiveDialogUI's (2 and 5), so your saved
@@ -51,8 +55,8 @@ local REST_ZOOM = 2.5  -- 1.6: nearer in an inn or a city (never nearer than NEA
 local NEAREST = 4      -- yards: the inn camera never comes nearer than this
 local DROP = 0.12      -- 1.5: how much lower the inn camera is
 local AFTER_FIGHT = 5  -- 1.5: seconds the fight camera stays after the fight
-local HOME = 4         -- 1.7: the camera view that keeps your own camera while a target's camera is on
-local WORK = 3         -- 1.7: the camera view RPG Camera zooms in (2 and 5 are ImmersiveDialogUI's)
+-- camera views 3 and 4 are RPG Camera's (2 and 5 are ImmersiveDialogUI's)
+local QUIET = 1        -- 1.10: seconds after someone else's camera view before RPG Camera takes the camera into its own
 local POLL = 0.2        -- seconds between looks at what is going on
 
 -- how it moves with you (yards, and UnitXP's pitch units); one table, so few upvalues
@@ -79,6 +83,7 @@ local base = { h = 0, v = 0, p = 0 }   -- where the camera stands (the pose, or 
 local fx = { h = 0, v = 0, p = 0 }     -- how it moves with you, on top of that
 local sent = { h = 0, v = 0, p = 0 }   -- what the mod was last told
 local mode                             -- "idle", "focus", "ride", "rest", "travel"
+local modeAt = 0                       -- 1.10: GetTime() when the mode last changed
 local fightAt = 0                      -- 1.5: GetTime() when you were last in a fight
 local anim                             -- { from, to, t, d }
 local idleSince                        -- since when nothing has been selected
@@ -139,6 +144,7 @@ local function Pose(m)
 end
 
 local function Go(m, seconds)
+    if m ~= mode then modeAt = GetTime() end
     mode = m
     anim = { from = Copy(base), to = Copy(Pose(m)), t = 0, d = mmax(0.01, seconds or 0.01) }
 end
@@ -302,39 +308,61 @@ end
 -- A target or a fight is short, so the camera you had before it is kept in view 4 (SaveView: its
 -- angle and its distance) and put back exactly when it is over. A ride or a stay in a city is
 -- long and you turn the camera meanwhile, so there only the steps are undone and the angle stays
--- where you left it.
--- 1.8: a step is not one jump left to the game's own zoom: it is made frame by frame on the same
--- curve and in the same time as the glide (slow at both ends), so rising and drawing back are one
--- movement. The game's zoom speed is not touched any more.
+-- where you left it. The steps are timed with the glide (the game's zoom speed is set for them,
+-- and put back after).
 -- 1.7: ImmersiveDialogUI's views. Its "Set Dialog Camera" is view 2 and "Set Default Camera"
 -- view 5; it turns to 2 when a conversation opens and to 5 when it closes. RPG Camera:
--- - never zooms while a camera view other than its own is on: before a step the camera as it is
---   is copied into view 3 and view 3 is turned to (the same camera, nothing moves), so whatever
---   the game does with the view that is on, 2 and 5 are never touched;
+-- - never zooms while a camera view other than its own (3 or 4) is on, so whatever the game does
+--   with the view that is on, 2 and 5 are never touched. 1.10: the game blends into a view over a
+--   moment, and a zoom given right after turning to a view came late and hard, or was partly lost
+--   (out of an inn the camera went farther than before). So the camera is taken into view 3 (the
+--   camera as it is: nothing moves) at a quiet moment, a second after someone else's view, and a
+--   target's camera keeps your camera in the other one of 3 and 4: no view is turned to when a
+--   step starts. The step starts with the glide, for a friendly target too (1.6-1.9 made it
+--   wait half a second);
 -- - does nothing in a conversation, and after a camera view of someone else's (the dialog
 --   camera, its default camera, the Home and End keys) leaves the camera alone until the
 --   target's camera is over: no steps owed, no old camera put back.
 
 local activeView   -- the camera view on now, as far as RPG Camera saw (nil: not known)
+local quietAt = 0  -- 1.10: not before then is the camera taken into RPG Camera's own view
+local stepAt = 0   -- 1.10: RPG Camera turned to a view itself: no step before its blend is over
 local ours         -- RPG Camera itself is turning to or saving a view
 local held         -- someone else's camera view came: hands off until the target's camera ends
-local zanim        -- 1.8: a step being made: { d = all of it, done = so far, t, dur }
+
+local BLEND = 0.6   -- 1.10: seconds the game takes to turn to a view
+
+-- 1.16: the game's camera following (smart) turns the camera, as you walk, to the angle kept in
+-- the camera view that is on, not always to behind you. A view of RPG Camera's kept with the angle
+-- of that moment (the camera turned to look at someone in the inn, or swinging round as you clicked
+-- your way in) made the camera turn by itself, to your side or your face, every time you walked by
+-- clicking, until a view kept with the camera behind you came on (a target selected after walking
+-- with WASD). So every view RPG Camera turns to is behind you first; its distance and its height
+-- (pitch) stay as kept. ImmersiveDialogUI's views (2, 5) are never touched.
+local LETTER = { [3] = "B", [4] = "C" }   -- the game keeps view 3 as cameraDistanceB, 4 as C
 
 local function MyView(n, save)
     ours = true
     if save then
         if SaveView then SaveView(n) end
     else
+        if LETTER[n] then pcall(SetCVar, "cameraYaw" .. LETTER[n], "0") end
         if SetView then SetView(n) end
+        stepAt = GetTime() + BLEND
     end
     ours = nil
 end
 
--- the camera as it is, now in RPG Camera's own view
-local function IntoWork()
-    if activeView == WORK then return end
-    MyView(WORK, true)
-    MyView(WORK)
+local function Ours(v) return v == 3 or v == 4 end
+local function Other(v) if v == 3 then return 4 end return 3 end
+-- the camera as it is, now in RPG Camera's own view 3 (nothing moves; done at quiet moments,
+-- never just before a step: see above)
+local function TakeCamera()
+    if Ours(activeView) and activeView ~= DB.innView then return end
+    local v = DB.innView and Other(DB.innView) or 3   -- 1.11: the inn's view holds your camera
+    MyView(v, true)
+    MyView(v)
+    activeView = v
 end
 
 local speedUntil
@@ -346,39 +374,29 @@ local function SpeedBack()
     end
 end
 
-local function ZoomBy(x)
-    if mabs(x) < 0.0005 then return end
-    if x > 0 then
-        if CameraZoomOut then CameraZoomOut(x) end
+local function Step(d, seconds)
+    if mabs(d) < 0.01 then return end
+    if not Ours(activeView) then TakeCamera() end   -- only if there was no quiet moment for it
+    local ok, cur = pcall(GetCVar, "cameraDistanceMoveSpeed")
+    cur = ok and tonumber(cur)
+    if cur and seconds and seconds > 0 then
+        if not DB.speed0 then DB.speed0 = tostring(cur) end
+        pcall(SetCVar, "cameraDistanceMoveSpeed", string.format("%.2f", Clamp(mabs(d) / seconds, 0.5, 50)))
+        speedUntil = GetTime() + seconds + 0.3
+    end
+    if d > 0 then
+        if CameraZoomOut then CameraZoomOut(d) end
     else
-        if CameraZoomIn then CameraZoomIn(-x) end
+        if CameraZoomIn then CameraZoomIn(-d) end
     end
 end
 
--- start a step of d (out, in below 0), in the time the glide still has (or seconds)
-local function Step(d, seconds)
-    if mabs(d) < 0.01 then return end
-    IntoWork()
-    local left = 0
-    if zanim then left = zanim.d - zanim.done end   -- what an earlier step had still to do
-    local dur = seconds or 0.6
-    if anim and anim.d - anim.t > 0.25 then dur = anim.d - anim.t end   -- end with the glide
-    zanim = { d = d + left, done = 0, t = 0, dur = mmax(0.05, dur) }
-end
-
--- every frame, with Glide: the same curve
-local function ZoomGlide(elapsed)
-    if not zanim then return end
-    zanim.t = zanim.t + elapsed
-    local x = mmin(1, zanim.t / zanim.dur)
-    local want = zanim.d * x * x * (3 - 2 * x)
-    ZoomBy(want - zanim.done)
-    zanim.done = want
-    if x >= 1 then zanim = nil end
-end
-
 -- how far in, in steps, the inn camera may come: never nearer than NEAREST yards. The game keeps
--- a saved view's distance where it can be read: the camera as it is goes into view 3 to read it.
+-- a saved view's distance where it can be read.
+-- 1.14: it is read from the camera kept at the door (DB.innView, a view that is not on). 1.10-1.13
+-- saved the camera into the view that was on to read it, and saving the view that is on stops the
+-- game's camera following (smart, click-to-move) until a view is turned to again: walking into
+-- the inn by clicking, the camera stayed where it was and you ended up looking at your face.
 local function ReadDistance(cvar)
     local ok, d = pcall(GetCVar, cvar)
     d = ok and tonumber(d)
@@ -386,22 +404,32 @@ local function ReadDistance(cvar)
 end
 
 local function InnRoom()
-    MyView(WORK, true)
     -- not readable: your default view (ImmersiveDialogUI's view 5), else a careful step and a half
-    local d = ReadDistance("cameraDistanceB") or ReadDistance("cameraDistanceD")
+    local d = DB.innView and LETTER[DB.innView] and ReadDistance("cameraDistance" .. LETTER[DB.innView])
+    d = d or ReadDistance("cameraDistanceD")
     if not d then return 1.5 end
     return mmax(0, d - NEAREST)
 end
 
 local function WantZoom(m)
     if not DB.on then return 0 end
-    if m == "focus" then return (DB.preZoom or 0) + (DB.zoom or 0) end
+    if m == "focus" then
+        -- 1.11: in an inn or a city a target lifts the camera but does not draw it back: indoors
+        -- the way back by the same steps does not end where it began, and the inn camera would
+        -- wander with every innkeeper you speak to
+        if DB.innView then return DB.preZoom or DB.zoomed or 0 end
+        return (DB.preZoom or 0) + (DB.zoom or 0)
+    end
     if m == "ride" then return DB.rideZoom or 0 end
     if m == "rest" then
         if DB.restIn == nil then DB.restIn = mmin(DB.restZoom or 0, InnRoom()) end
         return -DB.restIn
     end
     return 0
+end
+
+local function Resting()
+    return IsResting and IsResting() and true or false
 end
 
 local function Zoom()
@@ -412,20 +440,70 @@ local function Zoom()
         held = nil
     end
     local target = DB.on and mode == "focus" and (DB.zoom or 0) > 0
-    if target and not DB.home then
-        -- your camera, angle and all, kept until the target or the fight is over
-        MyView(HOME, true)
-        DB.home, DB.preZoom = true, DB.zoomed or 0
-    elseif not target and DB.home then
-        zanim = nil          -- the camera you had is put back whole
+    -- 1.13: a fight that ends as you go into the inn: the camera it kept (from before it, outside)
+    -- becomes the inn's; the walls would make a camera kept in there too near
+    if not target and DB.home and DB.homeView and mode == "rest" and not DB.innView then
+        DB.innView, DB.innPre = DB.homeView, DB.preZoom or 0
+        DB.home, DB.homeView, DB.preZoom = nil, nil, nil
+    end
+    -- a target's camera that is over: your camera back (first, so the inn below keeps that one)
+    if not target and DB.home then
         DB.home = nil
-        MyView(HOME)
-        DB.zoomed, DB.preZoom = DB.preZoom or 0, nil
+        if DB.homeView then
+            MyView(DB.homeView)
+            DB.zoomed = DB.preZoom or 0
+        end
+        DB.homeView, DB.preZoom = nil, nil
+    end
+    -- 1.11: the inn. Going in and coming out by the same steps did not end where it began (walls
+    -- pull the camera in, and the game's zoom works from there), so the camera you came in with
+    -- is kept in the one of RPG Camera's views that is not on, and put back whole when you leave.
+    -- 1.13: but with its angle set to behind you first. At the door the camera is often still
+    -- swinging round (click-to-move), and its angle from then put the camera in front of you on
+    -- the way out. (1.12 put back only the distance, read on the way out; but walking out, the
+    -- camera behind you is still inside, the walls make that reading short, and every visit
+    -- left the camera farther out.) A target inside the inn is in the inn too.
+    local inn = DB.on and (mode == "rest" or (mode == "focus" and DB.innView and Resting()))
+    if not inn and DB.innView then
+        local v = DB.innView
+        DB.innView = nil
+        DB.home, DB.homeView, DB.preZoom = nil, nil, nil   -- a target's camera in there ends too
+        if target then
+            -- 1.13: out of the inn in a fight: the camera kept at the door (outside, before the inn)
+            -- is the one the fight gives back; one kept now would be cut short by the walls behind you
+            DB.home, DB.homeView, DB.preZoom = true, v, DB.innPre or 0
+        else
+            MyView(v)
+            activeView = v
+            DB.zoomed = DB.innPre or 0
+        end
+        DB.innPre, DB.restIn = nil, nil
+    elseif inn and not DB.innView and mode == "rest" then
+        if GetTime() < stepAt then return end   -- a camera just put back: keep that one, once it is there
+        if not Ours(activeView) then TakeCamera() return end   -- the next look, after its blend
+        DB.innView = Other(activeView)
+        MyView(DB.innView, true)
+        DB.innPre = DB.zoomed or 0
+    end
+    -- a target's camera that begins
+    if target and not DB.home then
+        if DB.innView then
+            -- in the inn the other view keeps the inn's camera: back by the steps
+            DB.homeView = nil
+        else
+            -- your camera, angle and all, kept until the target or the fight is over, in the one
+            -- of RPG Camera's views that is not on (the steps are made in the one that is)
+            if not Ours(activeView) then TakeCamera() end
+            DB.homeView = Other(Ours(activeView) and activeView or 3)
+            MyView(DB.homeView, true)
+        end
+        DB.home, DB.preZoom = true, DB.zoomed or 0
     end
     if mode ~= "rest" and mode ~= "focus" then DB.restIn = nil end   -- a target at the inn keeps it
     local want = WantZoom(mode)
     local have = DB.zoomed or 0
     if mabs(want - have) < 0.01 then return end
+    if GetTime() < stepAt then return end   -- the next look, once the view's blend is over
     Step(want - have, want > have and DB.inT or DB.outT)
     DB.zoomed = want
 end
@@ -446,9 +524,9 @@ local function HookViews()
                 if not ours and name ~= "ResetView" and DB then
                     -- someone else's camera view: it set the camera itself, so nothing is owed,
                     -- no old camera is put back, and the target's camera keeps out of it
-                    DB.home, DB.zoomed, DB.preZoom = nil, 0, nil
-                    zanim = nil
+                    DB.home, DB.zoomed, DB.preZoom, DB.homeView = nil, 0, nil, nil
                     held = true
+                    quietAt = GetTime() + QUIET
                 end
                 return r
             end)
@@ -498,6 +576,12 @@ local function Look()
         Go(want, want == "focus" and DB.inT or DB.outT)
     end
     Zoom()
+    -- 1.10: a quiet moment (no conversation, nothing changing for a second, no target's camera
+    -- holding your camera): take the camera into RPG Camera's own view now, not when a step starts
+    if not Ours(activeView) and not DB.home and not UnitExists("npc")
+        and now >= quietAt and now - modeAt >= 1 and not speedUntil then
+        TakeCamera()
+    end
 end
 
 -- ------------------------------------------------------------
@@ -634,6 +718,18 @@ local function InitDB()
         DB.fix15 = true
         if DB.zoom == 1 then DB.zoom = ZOOM end
     end
+    -- 1.13: 1.12 noted only a distance in the inn; that is forgotten (the next visit keeps a camera)
+    DB.inInn, DB.innDist = nil, nil
+    -- 1.10: your camera kept by a target's camera was always in view 4 before
+    if DB.home and not DB.homeView then DB.homeView = 4 end
+    -- 1.9: 1.8 zoomed in tiny pieces every frame and the game took each piece as a whole step:
+    -- the camera went to its farthest or into you, and what RPG Camera knew of it was wrong.
+    -- Forget it all, and put the camera on your default view (ImmersiveDialogUI's view 5) once.
+    if not DB.fix19 then
+        DB.fix19, DB.fix17 = true, true
+        DB.zoomed, DB.home, DB.preZoom, DB.restIn, DB.back3 = 0, nil, nil, nil, nil
+        DB.back5 = true
+    end
     -- 1.7: 1.5 and 1.6 kept your camera in view 3; it is in view 4 now
     if not DB.fix17 then
         DB.fix17 = true
@@ -749,11 +845,13 @@ SlashCmdList["RPGCAMERA"] = function(msg)
         DB.sway, DB.breathe, DB.shake = 0, false, false
         Print("no motion at all: only the shoulder and the middle.")
     elseif cmd == "reset" then
-        local keepOn, keepZoomed, keepHome, keepPre = DB.on, DB.zoomed, DB.home, DB.preZoom
+        local keep = { DB.on, DB.zoomed, DB.home, DB.preZoom, DB.homeView, DB.innView, DB.innPre, DB.restIn }
         RPGCameraDB = nil
         InitDB()
-        -- the camera is still where it is, and view 3 still holds yours
-        DB.zoomed, DB.home, DB.preZoom = keepZoomed or 0, keepHome, keepPre
+        -- the camera is still where it is, and RPG Camera's views still hold yours
+        DB.zoomed, DB.home, DB.preZoom, DB.homeView = keep[2] or 0, keep[3], keep[4], keep[5]
+        DB.innView, DB.innPre, DB.restIn = keep[6], keep[7], keep[8]
+        local keepOn = keep[1]
         DB.idle = { h = SHOULDER, v = 0, p = 0 }
         DB.focus = { h = 0, v = RISE, p = 0 }
         DB.ride = RideOf(DB.idle)
@@ -823,13 +921,18 @@ f:SetScript("OnUpdate", function()
         Glide(0)
         Apply(true)   -- also puts the camera back after a loading screen
         SpeedBack()   -- a zoom speed left set by a /reload in the middle of a step
+        if DB.back5 then
+            DB.back5 = nil
+            MyView(5)
+        end
         if DB.back3 then
             -- a camera kept by 1.5 or 1.6 is put back from where they kept it
             DB.back3 = nil
-            MyView(WORK)
+            MyView(3)
             DB.zoomed, DB.preZoom = DB.preZoom or 0, nil
         end
         Zoom()        -- after a /reload or a new login: back to your own camera, if it was left out
+        quietAt = GetTime() + QUIET + 0.5   -- which view is on after a login is not known
     end
     if not ready then return end
     if speedUntil and GetTime() >= speedUntil then SpeedBack() end
@@ -840,7 +943,6 @@ f:SetScript("OnUpdate", function()
         Look()
     end
     Glide(elapsed)
-    ZoomGlide(elapsed)
     Motion(elapsed)
     Apply(false)
 end)

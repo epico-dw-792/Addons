@@ -1,7 +1,7 @@
 ## Interface: 11200
 ## Title: RPG Camera
 ## Notes: Over the shoulder with nothing selected; select something and the camera centres you and rises. Sways with your steps, breathes, feels hits and landings. Needs the UnitXP SP3 client mod.
-## Version: 1.8
+## Version: 1.16
 ## Author: epico
 ## OptionalDeps: UnitXP_SP3_Addon, ImmersiveDialogUI, CinematicTravel
 ## SavedVariablesPerCharacter: RPGCameraDB

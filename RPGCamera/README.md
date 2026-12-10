@@ -6,14 +6,15 @@ Tek oyunculu RPG'lerdeki (Skyrim gibi) kamera, WoW 1.12'de:
   solunda, önün ve sağın açık.
 - **Bir şey seçince** (bir düşman, bir NPC, konuştuğun biri ya da okuduğun bir görev panosu) ya da
   **savaş başlayınca** kamera yarım saniyede kayarak arkana, ortaya gelir, biraz yükselir ve fare
-  tekerleğinin iki tıkı kadar geri çekilir; yükselme ve geri çekilme tek bir hareket gibi, aynı
-  eğriyle aynı anda başlayıp biter. Bitince **tıklamadan önceki
+  tekerleğinin iki tıkı kadar geri çekilir. Bitince **tıklamadan önceki
   kamerana** döner: açısı ve uzaklığı tam olarak (görüş 4'te saklanır). Tavşan, sincap gibi küçük
   hayvanları seçmek kamerayı oynatmaz.
 - **Savaştan sonra** kamera 5 saniye daha savaş görünümünde kalır (yağmalarken ya da hemen ardından
   ikinci düşmanı çekerken gidip gelmesin diye). Bir NPC'den ayrılınca yine 1 saniye bekler.
 - **Handa ya da şehirde** (dinlenme alanında) kamera iki buçuk tık yaklaşır ve biraz alçalır; 4 yardadan
-  yakına hiç gelmez. Çıkınca o tıklar geri alınır, açı senin bıraktığın gibi kalır.
+  yakına hiç gelmez. Girerken kameran saklanır, çıkınca **tam o uzaklığa** döner ve kamera arkana gelir
+  (kapıda dönmekte olan açı geri gelmez; tıklayarak yürürken de kamera önüne geçmez).
+  İçeride bir hedef seçince kamera yükselir ama geri çekilmez; handaki kameran kıpırdamaz.
 - **Konuşurken** kamera tamamen ImmersiveDialogUI'nindir: diyalog kamerası tam kaydettiğin gibi açılır,
   konuşma bitince varsayılan kameran gelir ve konuştuğun kişiden ayrılana kadar RPG Camera uzaklığa
   dokunmaz.
@@ -98,10 +99,50 @@ oyunda kendine göre ayarla.
   kamera.
 
 ## Sürümler
-- 1.8: Yükselme ve geri çekilme (hana girip çıkarken alçalma ve yaklaşma da) artık tek, yumuşak bir
-  hareket. Geri çekilme önceden oyunun kendi zoom'una tek seferde bırakılıyordu, kayma ile aynı anda
-  bitmiyordu; şimdi her karede küçük adımlarla, kaymayla aynı eğride (başta ve sonda yavaş) ve aynı
-  sürede yapılır. Oyunun zoom hızı ayarına artık hiç dokunulmaz.
+- 1.16: Kamera artık kendi kendine yana ya da yüzüne dönmüyor. Oyunun Smart takibi, tıklayarak
+  yürürken kamerayı hep arkana değil, açık olan kamera görünümünde saklı açıya döndürüyor. RPG Camera
+  kameranı saklayıp geri koyarken o anki açıyı da saklıyordu (handa birine bakarken, kapıda kamera
+  dönerken). Bu açı geri gelince kamera her tıklamada oraya dönüyordu; WASD ile yürüyüp sonra hedef
+  seçince kamera arkanda saklandığı için düzeliyordu. Artık RPG Camera'nın geçtiği her görünüm önce
+  "arkanda" yapılıyor; uzaklık ve yükseklik aynı kalıyor. Hedef bitince kamera arkana dönüyor.
+  IDUI'nin görünümlerine dokunulmaz. (1.15'teki ek adım kaldırıldı; yanlış tahmindi.)
+- 1.15 (yerine 1.16): takibin durduğunu sanıp kamerayı yeniden görünüme alıyordu.
+- 1.14 (sebep 1.16'da bulundu): Hana tıklayarak girince kamera artık takibi bırakmıyor. Oyunun kamera takibi (smart,
+  tıklayarak yürüme) o an açık olan kamera görünümü kaydedilince duruyor ve başka bir görünüme
+  geçilene kadar durmuş kalıyor. 1.10-1.13 handa ne kadar yaklaşılabileceğini ölçmek için açık olan
+  görünümü kaydediyordu; karakter dönünce kamera arkasına gelmiyor, yüzüne bakıyordun. Artık uzaklık,
+  kapıda zaten saklanan (açık olmayan) görünümden okunuyor. Uzaklıklar ve yaklaşma aynı.
+- 1.13: Handan her çıkışta kamera biraz daha uzaklaşmıyor. 1.12 çıkarken uzaklığı ölçüp farkı
+  kapatıyordu, ama dışarı çıkarken arkandaki kamera bir an hâlâ içeride; duvarlar o ölçümü kısaltıyor ve
+  her ziyaret kamerayı biraz daha uzağa atıyordu. 1.13 girişteki kamerayı (1.11 gibi) saklar ve
+  çıkarken tam onu geri koyar; ama önce onun açısını "arkanda" yapar, böylece kapıda dönmekte olan açı
+  geri gelip kamerayı önüne koymaz. Kapıda biten bir savaş ve savaşırken dışarı çıkma da girişteki
+  (dışarıdaki) kamerayı kullanır.
+- 1.12 (yerine 1.13): çıkarken uzaklığı ölçüp farkı kapatmayı denedi.
+- 1.12: Handan çıkınca kamera artık önüne dönmüyor. 1.11 girişteki kamerayı açısıyla birlikte geri
+  koyuyordu; tıklayarak yürürken kapıda kamera daha arkana dönüyor olduğundan o yarım açı geri geliyor
+  ve kamera karakterin önüne geçiyordu. Artık sadece uzaklık not edilip geri getirilir (oyunun sakladığı
+  uzaklık okunur, aradaki fark kadar zoom yapılır); hiçbir görüşe geçilmez, açın ve oyunun kamera
+  takibi olduğu gibi kalır. Oyun uzaklığı söylemezse aynı tık sayısıyla geri çıkılır. `/rpgcam`
+  durum satırında uzaklığın okunup okunmadığı görünür.
+- 1.11: Handan çıkınca kamera girdiğin andaki kamerana tam olarak döner. Önceden aynı sayıda tıkla
+  geri çıkılıyordu, ama içeride duvarlar kamerayı içeri itiyor ve oyunun zoom'u oradan çalışıyor:
+  dönüş her seferinde başka yere düşüyordu. Artık girerken kameran RPG Camera'nın boştaki görüşünde
+  saklanır, çıkarken o görüş geri konur. İçeride hedef seçmek kamerayı yükseltir ama geri çekmez
+  (handaki kamera kaymasın diye). Savaşın tam kapıda bitmesi, içeride konuşma, savaşırken dışarı
+  çıkma ve /reload da tam dönüşle çalışır.
+- 1.10: Geri çekilme ve yaklaşma artık yükselme/alçalmayla aynı anda başlar, gecikip sert gelmez, handan
+  çıkınca kamera girmeden önceki yerine döner (önceden ötesine gidiyordu). Sebep: 1.7'den beri her
+  adımdan hemen önce kamera RPG Camera'nın görüşüne geçiriliyordu; oyun bir görüşe geçerken kısa bir
+  geçiş yapıyor ve o sırada verilen zoom gecikiyor ya da kayboluyordu. Artık bu geçiş sessiz bir anda
+  yapılır (konuşmadan ya da girişten bir saniye sonra), hedef kamerası senin kameranı 3 ve 4'ten boşta
+  olanında saklar; adım başlarken hiçbir görüşe geçilmez. RPG Camera'nın kendi geçişinden hemen sonra
+  bir adım gerekirse geçiş bitene kadar bekler. Dost hedeflerdeki yarım saniyelik bekleme kaldırıldı.
+- 1.9: 1.8 geri alındı; uzaklık yine 1.7'deki gibi. 1.8 yumuşaklık için zoom'u her karede küçük
+  parçalarla yapıyordu, ama oyun her çağrıyı en az bir tam adım saydı: kamera hedefte en uzağa, handa
+  karakterin içine gidiyordu. 1.9 ilk girişte bir kereliğine kamerayı varsayılan görüşüne (görüş 5)
+  koyar ve 1.8'in bıraktığı yanlış bilgiyi siler.
+- 1.8 (geri alındı): zoom'u her karede küçük adımlarla yapmayı denedi.
 - 1.7: ImmersiveDialogUI'nin iki kamerası (diyalog ve varsayılan) artık hiç değişmez. 1.6 konuşmada,
   konuşmadan sonra ve handa onların görüşü açıkken yakınlaşıp uzaklaşıyordu; oyun açık görüşü
   kameranın hareketiyle güncellerse bu, kaydettiğin uzaklıkları kaydırıyordu (çıkışta da öyle
