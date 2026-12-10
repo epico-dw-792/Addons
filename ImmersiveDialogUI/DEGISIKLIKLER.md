@@ -28,6 +28,17 @@ değişmedi; yalnızca yeni bir anahtar (`KEY_VOICE`) eklendi ve ilk açılışt
   .toc'tan yüklendiği için bu satırlar kaldırıldı; çift yükleme yok.
 
 ## Diyalog geçişleri (gossip ↔ görev)
+- **Görev teslim edilince NPC devam ederse sahne artık kapanıp yeniden açılmıyor.** Ödül alındıktan,
+  "Continue"ya basıldıktan ya da görev kabul edildikten sonra sunucunun cevabı (devam görevi, ödül sayfası,
+  NPC menüsü) 150 ms'den geç gelebiliyordu (ping + sunucu). O arada pencere kapanıyor, kara bantlar
+  kalkıyor, kamera çıkıp hemen geri giriyordu. Artık bu adımlarda sayfanın yazısı hemen kayboluyor, kara
+  bantlar ve kamera cevap için en fazla 1 sn bekliyor; cevap gelirse diyalog aynı sahnede sürüyor,
+  gelmezse sahne kapanıyor. `QUEST_FINISHED` bu beklemeyi artık 150 ms'ye kısaltmıyor.
+- Aynısı gossip'te: listeden bir görev seçilip sunucu gossip'i görev penceresinden önce kapatırsa en fazla
+  1 sn bekleniyor. Oyuncu kapatırsa (R, Escape, Goodbye) ya da satıcı/eğitmen/uçuş gibi bir seçenek
+  seçerse beklenmiyor, eskisi gibi hemen kapanıyor.
+- Beklerken sadece Escape / R çalışıyor ve sahneyi hemen bitiriyor; başka tuşlar bir şey yapmıyor
+  (görev iki kez teslim edilemez).
 - Gossip'ten görev penceresine geçerken ya da görev ödülünden sonra NPC menüsü 150 ms'lik gecikmeli
   kapanma içinde yeniden açılınca, kapanan pencere tüm arayüzü diyaloğun ortasında geri açıyor, kara
   bantları kaldırıyor ve kamerayı dışarı alıyordu. Artık diğer diyalog penceresi açık kaldığı sürece

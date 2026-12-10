@@ -85,16 +85,28 @@ DQuestTextFullyDisplayed, DRewardTextFullyDisplayed, DGreetingTextFullyDisplayed
 -- YENİ: Geçişlerde frame'in kapanmasını önlemek için gecikmeli gizleme
 DQuestPendingHide = false
 DQuestHideTimer = 0
-local DQUEST_HIDE_DELAY = 0.15  -- 150ms; sunucu round-trip'ini tolere eder
+local DQUEST_HIDE_DELAY = 0.15  -- oyuncu bitirdi (Goodbye, Decline, Escape): hemen kapan
+-- FIX: Sunucunun cevap vereceği adımlarda (ödül alındı, "Continue", görev kabul edildi) devam görevi, ödül
+-- sayfası ya da NPC menüsü 150 ms'den geç gelebiliyordu (ping + sunucu). O arada pencere kapanıyor, kara
+-- bantlar kalkıyor, kamera çıkıp hemen geri giriyordu. Bu adımlarda 1 sn bekleniyor: cevap gelirse diyalog
+-- kesintisiz sürüyor, gelmezse sahne kapanıyor.
+DQUEST_WAIT_SERVER = 1.0
 
-function DQuest_ScheduleHide()
+-- delay: kaç saniye sonra kapanacağı (verilmezse DQUEST_HIDE_DELAY). Daha uzun bir bekleme sürüyorsa
+-- kısaltılmaz: QUEST_FINISHED ödülden hemen sonra gelir ve 1 sn'lik beklemeyi 150 ms'ye indirmemeli.
+function DQuest_ScheduleHide(delay)
+    delay = delay or DQUEST_HIDE_DELAY
+    if DQuestPendingHide and DQuestHideTimer > delay then return end
     DQuestPendingHide = true
-    DQuestHideTimer = DQUEST_HIDE_DELAY
+    DQuestHideTimer = delay
+    -- sayfa bitti: yazılar hemen kaybolur, kara bantlar ve kamera beklerken yerinde kalır
+    if DQuestFrame then DQuestFrame:SetAlpha(0) end
 end
 
 function DQuest_CancelHide()
     DQuestPendingHide = false
     DQuestHideTimer = 0
+    if DQuestFrame then DQuestFrame:SetAlpha(1) end
 end
 
 function DQuestFrame_OnUpdate(elapsed)
@@ -595,14 +607,14 @@ function DQuestRewardCompleteButton_OnClick()
         QuestChooseRewardError();
     else
         GetQuestReward(DQuestFrameRewardPanel.itemChoice);
-        DQuest_ScheduleHide()
+        DQuest_ScheduleHide(DQUEST_WAIT_SERVER)   -- devam görevi ya da NPC menüsü gelebilir
     end
 end
 
 -- FIX: HideUIPanel yerine gecikmeli gizleme (flicker önleme)
 function DQuestProgressCompleteButton_OnClick()
     CompleteQuest()
-    DQuest_ScheduleHide()
+    DQuest_ScheduleHide(DQUEST_WAIT_SERVER)   -- ödül sayfası sunucudan gelecek
 end
 
 -- FIX: HideUIPanel yerine gecikmeli gizleme (flicker önleme)
@@ -1174,7 +1186,7 @@ end
 -- FIX: HideUIPanel yerine gecikmeli gizleme (flicker önleme)
 function DQuestDetailAcceptButton_OnClick()
     AcceptQuest()
-    DQuest_ScheduleHide()
+    DQuest_ScheduleHide(DQUEST_WAIT_SERVER)   -- NPC menüsü ya da sıradaki görev gelebilir
 end
 
 -- FIX: HideUIPanel yerine gecikmeli gizleme (flicker önleme)
@@ -1214,6 +1226,15 @@ end
 
 function DQuestFrame_OnKeyDown()
     local key = arg1;
+    -- YENİ: Sunucunun cevabı beklenirken (yazılar gizli) sadece Escape / hayır tuşu çalışır: sahneyi hemen bitirir
+    if DQuestPendingHide then
+        if (key == KEY_NO or key == "ESCAPE") then
+            DQuestPendingHide = false
+            DQuestHideTimer = 0
+            HideUIPanel(DQuestFrame)
+        end
+        return
+    end
     if (key == KEY_NO or key == "ESCAPE") then
         CloseQuest() -- FIX: ESC'ye basınca sunucuya kapatma sinyali gönder
         DQuest_ScheduleHide() -- FIX: Anında gizlemek yerine gecikmeli gizle
@@ -1244,6 +1265,7 @@ function DQuestFrame_OnKeyDown()
 end
 
 function DQuestFrame_OnShow()
+    DQuestFrame:SetAlpha(1)
     UpdateSettings()
     IDUICamIn()
     SetButtonTexture()
@@ -1287,6 +1309,7 @@ function DQuestFrame_OnHide()
     -- YENİ: Frame gizlenince bekleyen zamanlayıcıyı sıfırla
     DQuestPendingHide = false
     DQuestHideTimer = 0
+    DQuestFrame:SetAlpha(1)
 
     if QuestFrame then
         QuestFrame:SetAlpha(1)

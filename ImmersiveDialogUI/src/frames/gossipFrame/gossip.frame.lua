@@ -377,6 +377,38 @@ function HideDefaultFrames()
     end
 end
 
+-- YENİ: Gossip'ten görev seçilince sunucu gossip'i kapatıp görev penceresini ayrı bir paketle açıyor. Kapanma
+-- önce gelirse arada (ping + sunucu) sahne bitiyor: arayüz geri geliyor, bantlar kalkıyor, kamera çıkıp
+-- hemen geri giriyordu. Görev seçildiyse GOSSIP_CLOSED en fazla DGOSSIP_WAIT_SERVER bekletilir; yazılar hemen
+-- kaybolur, bantlar ve kamera yerinde kalır. Görev penceresi ya da yeni bir gossip gelirse diyalog sürer.
+-- Oyuncu kapatırsa (R, Escape, Goodbye) ya da satıcı/eğitmen gibi bir seçenek seçerse beklenmez.
+local DGOSSIP_WAIT_SERVER = 1.0
+local gossipExpectQuest = nil   -- listeden görev seçildiği an (GetTime)
+local gossipHideTimer = 0
+DGossipPendingHide = false
+
+local gossipCloser = CreateFrame("Frame")
+gossipCloser:Hide()
+gossipCloser:SetScript("OnUpdate", function()
+    gossipHideTimer = gossipHideTimer - (arg1 or 0)
+    if gossipHideTimer > 0 then return end
+    this:Hide()
+    DGossipPendingHide = false
+    if DGossipFrame and DGossipFrame:IsVisible() then HideUIPanel(DGossipFrame) end
+end)
+
+function DGossip_ScheduleHide(delay)
+    gossipHideTimer = delay or DGOSSIP_WAIT_SERVER
+    DGossipPendingHide = true
+    DGossipFrame:SetAlpha(0)
+    gossipCloser:Show()
+end
+
+function DGossip_CancelHide()
+    DGossipPendingHide = false
+    gossipCloser:Hide()
+end
+
 function DGossipFrame_OnLoad()
     HideDefaultFrames()
     this:RegisterEvent("GOSSIP_SHOW");
@@ -401,6 +433,8 @@ end
 
 function DGossipFrame_OnEvent()
     if (event == "GOSSIP_SHOW") then
+        DGossip_CancelHide()
+        gossipExpectQuest = nil
         HideDefaultFrames()
 
         if (not DGossipFrame:IsVisible()) then
@@ -434,8 +468,15 @@ function DGossipFrame_OnEvent()
         StartGossipPagination(GetGossipText());
         DGossipKeyFrame:EnableKeyboard(true)
     elseif (event == "GOSSIP_CLOSED") then
-        HideUIPanel(DGossipFrame);
         DGossipKeyFrame:EnableKeyboard(false)
+        local waitQuest = gossipExpectQuest and (GetTime() - gossipExpectQuest) < 5
+        gossipExpectQuest = nil
+        if waitQuest and DGossipFrame:IsVisible() and not (DQuestFrame and DQuestFrame:IsVisible()) then
+            DGossip_ScheduleHide(DGOSSIP_WAIT_SERVER)
+        else
+            DGossip_CancelHide()
+            HideUIPanel(DGossipFrame);
+        end
     end
 end
 
@@ -503,9 +544,11 @@ end
 function DGossipTitleButton_OnClick_Direct(button)
     if not button then return end
     if button.type == "Available" then
+        gossipExpectQuest = GetTime()
         SelectGossipAvailableQuest(button:GetID())
         return
     elseif button.type == "Active" then
+        gossipExpectQuest = GetTime()
         SelectGossipActiveQuest(button:GetID())
         return
     elseif button.type == "Option" then
@@ -532,6 +575,7 @@ function DGossipTitleButton_OnClick_Direct(button)
 end
 
 function DGossipFrame_CloseUI()
+    gossipExpectQuest = nil   -- oyuncu kapattı: GOSSIP_CLOSED beklemeden bitirsin
     if GossipFrame then
         GossipFrame:SetAlpha(1)
         GossipFrame:EnableMouse(true)
@@ -557,6 +601,8 @@ end
 
 -- FIX: OnHide içine taşınan temizlik ve kamera dönüşü (quest.frame.lua ile aynı)
 function DGossipFrame_OnHide()
+    DGossip_CancelHide()
+    DGossipFrame:SetAlpha(1)
     PlaySound("igQuestListClose")
     ResetGossipPaginationState()
     -- FIX: Pencere GOSSIP_CLOSED gelmeden gizlenirse klavye yakalayıcı açık kalıp tuşları yutmasın

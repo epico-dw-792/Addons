@@ -3,6 +3,14 @@
 Kaynak: https://github.com/shagu/ShaguTweaks (yerel kopya, 15.08.2025 tarihli upstream `master` ile birebir aynıydı).
 Modül varsayılanları ve ayar anahtarları (`ShaguTweaks_config`) değiştirilmedi; kayıtlı ayarların aynen çalışır.
 
+## mods/worldmap-window.lua ("WorldMap Window") – boyut ve yer hatırlanıyor
+- Harita her açılışta 0.85 ölçeğe ve ekranın ortasına sıfırlanıyordu; Ctrl + fare tekerleğiyle değiştirilen
+  boyut kapanınca kayboluyordu. Artık boyut, yer ve saydamlık karaktere özel `ShaguTweaks_cache.worldmap`
+  içinde saklanıyor; harita kapatılıp açılınca ve oyuna yeniden girince aynı kalıyor.
+- **Ctrl + tekerlek:** 0.05'lik adımlarla büyütür/küçültür (0.4 – 1.5), pencerenin ortası yerinde kalır
+  (eskiden 0.1'lik adımlarla sol üst köşeye göre büyüyüp ekrandan taşabiliyordu).
+- **Shift + tekerlek:** saydamlık (0.2 – 1). **Sürükleme:** bırakılan yer saklanıyor.
+
 ## Hata düzeltmeleri
 
 - **main.lua** – ShaguTweaks, Lua'nın kendi `error` fonksiyonunu "sohbete yaz ve devam et" fonksiyonuyla
