@@ -1,7 +1,7 @@
 ------------------------------------------------------
 -- HuntersHelper.lua
 ------------------------------------------------------
-FHH_VERSION = "11200.2";
+FHH_VERSION = "11200.3";
 ------------------------------------------------------
 
 -- Saved configuration & info
@@ -179,6 +179,7 @@ function FHH_ChatCommandHandler(msg)
 		GFWUtils.Print("- "..GFWUtils.Hilite("on").." | "..GFWUtils.Hilite("off").." | "..GFWUtils.Hilite("onlyhunter").." - Turn display of beast abilities in tooltips on or off, or make them only appear if you're playing a hunter.");
 		GFWUtils.Print("- "..GFWUtils.Hilite("status").." - Check current settings.");
 		GFWUtils.Print("- "..GFWUtils.Hilite("find <ability> <rank>").." - List where beasts with a given ability (e.g. Bite 6) can be found.");
+		GFWUtils.Print("- "..GFWUtils.Hilite("pet").." | "..GFWUtils.Hilite("pet <family>").." - Vanilla Plus: the targeted beast's family skill and strengths (all families with nothing targeted), or one family's (e.g. pet bear).");
 		return;
 	end
 
@@ -242,6 +243,13 @@ function FHH_ChatCommandHandler(msg)
 		return;
 	end
 		
+	-- Vanilla Plus pet families (HuntersHelper_Families.lua)
+	local _, _, petArg = string.find(msg, "^pet%s*(.*)$");
+	if (petArg) then
+		FHH_ShowPetInfo(petArg);
+		return;
+	end
+
 	local _, _, cmd, spellName, rankNum = string.find(msg, "(find%w*) ([^%d]+) *(%d*)");
 	if (cmd == "find" or cmd == "findall") then
 		if (spellName == nil or spellName == "") then
@@ -310,11 +318,25 @@ function FHH_ModifyTooltip(unit)
 	if (FHH_TAMED_ABILS_PATTERN == nil) then
 		FHH_TAMED_ABILS_PATTERN = GFWUtils.FormatToPattern(PET_SPELLS_TEMPLATE);
 	end
+	-- Beast Lore's tooltip says whether the beast can be tamed; the Vanilla Plus family lines go
+	-- under it (only there: not on every beast's tooltip)
+	local beastLore, notTameable;
+	if (FHH_DIET_PATTERN == nil) then
+		FHH_DIET_PATTERN = GFWUtils.FormatToPattern(PET_DIET_TEMPLATE);
+	end
 	for lineNum = 1, GameTooltip:NumLines() do
 		local lineText = getglobal("GameTooltipTextLeft"..lineNum):GetText();
 		if (lineText) then 
 			if (string.find(lineText, LIGHTYELLOW_FONT_COLOR_CODE)) then
 				return; -- if we've already added a line to this tooltip, we should stop.
+			end
+			if (FHH_FAMILY_SKILL_LABEL and string.find(lineText, FHH_FAMILY_SKILL_LABEL, 1, true)) then
+				return; -- the family lines are there already
+			end
+			if (lineText == NOT_TAMEABLE) then
+				beastLore, notTameable = true, true;
+			elseif (lineText == TAMEABLE or string.find(lineText, FHH_DIET_PATTERN)) then
+				beastLore = true;
 			end
 			local _, _, beastLoreInfo = string.find(lineText, FHH_TAMED_ABILS_PATTERN);
 			if (beastLoreInfo) then
@@ -343,6 +365,34 @@ function FHH_ModifyTooltip(unit)
 		end
 	end
 
+	local abilitiesText = FHH_AbilitiesText(creepName);
+	if (abilitiesText) then
+		-- add it to the tooltip (or, if Beast Lore, replace its line with our color-coded one)
+		if (abilitiesLine) then
+			local lineText = getglobal("GameTooltipTextLeft"..abilitiesLine);
+			lineText:SetText(GFWUtils.LtY(string.format(PET_SPELLS_TEMPLATE, abilitiesText)));
+		else
+			GameTooltip:AddLine(GFWUtils.LtY(string.format(PET_SPELLS_TEMPLATE, abilitiesText)), 1.0, 1.0, 1.0);
+		end
+	end
+	-- Vanilla Plus: under Beast Lore, the family's own skill and strengths (two short lines)
+	local added = (abilitiesText ~= nil and abilitiesLine == nil);
+	if ((beastLore or abilitiesLine) and not notTameable and creepFamily and FHH_AddFamilyLines) then
+		if (FHH_AddFamilyLines(GameTooltip, creepFamily, true)) then
+			added = true;
+		end
+	end
+	-- Show() on a visible tooltip only re-measures it (instead of guessing +14 px
+	-- height / width by hand, which did not fit other tooltip fonts or skins)
+	if ( added and GameTooltip:IsVisible() ) then
+		GameTooltip:Show();
+	end
+
+end
+
+-- the abilities Hunter's Helper thinks a beast teaches, as one color-coded line (green: new to a
+-- hunter, gray: known), or nil. The tooltip and /hh pet both use it.
+function FHH_AbilitiesText(creepName)
 	-- look up the list of abilities we think this critter has
 	local abilitiesList = nil;
 	if (FHH_NewInfo and FHH_NewInfo.BeastInfo and FHH_NewInfo.BeastInfo[creepName]) then
@@ -379,20 +429,9 @@ function FHH_ModifyTooltip(unit)
 		end
 		local abilitiesText = table.concat(coloredList, ", ");
 		abilitiesText = string.gsub(abilitiesText, "( %d+)", " ("..RANK.."%1)");
-	
-		-- add it to the tooltip (or, if Beast Lore, replace its line with our color-coded one)
-		if (abilitiesLine) then
-			local lineText = getglobal("GameTooltipTextLeft"..abilitiesLine);
-			lineText:SetText(GFWUtils.LtY(string.format(PET_SPELLS_TEMPLATE, abilitiesText)));
-		else
-			GameTooltip:AddLine(GFWUtils.LtY(string.format(PET_SPELLS_TEMPLATE, abilitiesText)), 1.0, 1.0, 1.0);
-			-- Show() on a visible tooltip only re-measures it (instead of guessing +14 px
-			-- height / width by hand, which did not fit other tooltip fonts or skins)
-			if ( GameTooltip:IsVisible() ) then
-				GameTooltip:Show();
-			end
-		end
+		return abilitiesText;
 	end
+	return nil;
 
 end
 

@@ -1,5 +1,5 @@
 ## Interface: 11200
-## Version: 11200.2
+## Version: 11200.3
 ## Title: Fizzwidget Hunter's Helper
 ## Author: Gazmik Fizzwidget
 ## Notes: Helps you find tameable beasts to learn pet skills from.

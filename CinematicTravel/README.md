@@ -54,6 +54,14 @@ ve InnkeeperRumors'un söylenti kitabı (notice board) açılır.
 - Her 0,5 saniyede bir emniyet kontrolü yapılır: hiçbir mod açık değilse arayüz gizli kalamaz.
   Bir çerçevenin `OnShow` hatası diğerlerinin geri açılmasını engellemez.
 
+## Kamera
+
+Cinematic Travel kameraya hiç dokunmaz: arayüzü gizler ve bantları koyar. Uçuşta kamerayı RPG Camera yönetir
+(1.17): kamerayı ortalar, kalkışta yavaşça uzaklaştırıp geniş çekim yapar, inince kalkıştaki kamerayı arkana
+dönük geri getirir. İki eklenti aynı kamerayı aynı anda oynatırsa ayarlar bozulabileceği için kamera tek yerde.
+ImmersiveDialogUI'nin kayıtlı kameralarına (görünüm 2 ve 5) iki eklenti de dokunmaz. RPG Camera kapalıysa ya da
+`/rpgcam flight off` yazılırsa uçuşta kamera olduğu gibi kalır.
+
 ## Diğer eklentilerle uyum
 
 - **InnkeeperRumors** (dokunulmadı): şu sözleşme kullanılır: `InnkeeperRumors:ShowBoard(zone, silent, fromNpc)`,

@@ -12,6 +12,24 @@ Orijinal açıklama `README.md` ve `readme.txt` dosyalarındadır. Ayarlar (`FHH
 - Beast Lore satırı çözülemediğinde hata mesajı tanımsız `critter` değişkeni yüzünden kendisi hata veriyordu.
 - `PLAYER_ENTERING_WORLD` her yükleme ekranında yeniden işleniyordu; artık yalnızca ilkinde.
 
+## Vanilla Plus evcil hayvan aileleri (11200.3)
+Vanilla Plus'ta her ailenin kendine özgü bir yeteneği ve güçlü/zayıf yanları var. Bilgiler oyunun kendi verisinden
+(Vanilla Plus'ın `patch-3.MPQ` dosyası: Spell.dbc ve SkillLineAbility.dbc) alındı: `HuntersHelper_Families.lua`.
+Topluluk wikisindeki tablo her güçlü/zayıf yanda bir eksik yazıyor (örneğin Bear için oyunda +25% can, wikide +24%);
+Bash ile Devour'un bekleme süreleri de oyunda daha kısa (45 sn ve 2 dk).
+
+Her canavarın ipucuna bir şey eklenmez; bilgiler sadece istenince görünür:
+- `/hh pet`: hedeflediğin canavarın (ya da kendi hayvanının) ailesi, aile yeteneği (etkisi, bekleme süresi, Focus,
+  rütbelerin geldiği seviyeler), ailenin güçlü/zayıf yanları ve Hunter's Helper'ın bildiği öğretilebilir yetenekler
+  (yeşil: sende yok, gri: biliyorsun). Hiçbir şey hedeflenmemişse tüm aileler ve yetenekleri listelenir.
+- `/hh pet <aile>`: tek bir aile, örneğin `/hh pet bear`. Wikideki adlar da olur (crocodile, scorpion, tailstrider).
+- Pencere, tıklanan bağlantıların açıldığı pencere (pfQuest ve ShaguTweaks'in görev bağlantıları da orada açılır):
+  taşınabilir, kapatma düğmesi var. Aynı komut tekrar çalışınca kapanır; bir makroya koyup tuşa atanabilir.
+- Beast Lore (24. seviye): ipucunun altına iki kısa satır eklenir (aile yeteneği ve bekleme süresi, güçlü/zayıf yanlar).
+  "Cannot be Tamed" yazan canavarlarda eklenmez.
+- Öğretilebilir yetenek satırını oluşturan kod `FHH_AbilitiesText` adlı fonksiyona alındı (ipucu ve `/hh pet` ortak
+  kullanır); ipucunun davranışı aynı.
+
 ## Diğer eklentilerle uyum
 - Canavar ipucuna satır eklendikten sonra `GameTooltip` boyutu elle (+14 piksel yükseklik/genişlik)
   ayarlanıyordu. Artık görünürse `GameTooltip:Show()` ile ipucu kendini ölçüyor (ShaguTweaks ve diğer
@@ -21,7 +39,9 @@ Orijinal açıklama `README.md` ve `readme.txt` dosyalarındadır. Ayarlar (`FHH
 
 ## Genel değişkenler
 - Kaldırılan (sızıntı): `realClass`, `_`, `spellID` (AtlasLoot da `spellID` kullanıyor), `numSteps` (GFWZones).
-- Eklenen: yok. `/hh` ve `/huntershelper` komutları, genel fonksiyonlar ve SavedVariables değişmedi.
+- Eklenen (11200.3): `FHH_FAMILY_INFO`, `FHH_FAMILY_ALIASES`, `FHH_FAMILY_SKILL_LABEL`, `FHH_FAMILY_LABEL`,
+  `FHH_DIET_PATTERN`, `FHH_FamilyKey`, `FHH_FamilyNames`, `FHH_AddFamilyLines`, `FHH_ShowPetInfo`, `FHH_AbilitiesText`.
+  SavedVariables değişmedi.
 
 ## Değişmeyenler
 - Varsayılan olarak canavar ipuçlarında yetenek bilgisi tüm sınıflarda gösterilir (orijinal davranış).

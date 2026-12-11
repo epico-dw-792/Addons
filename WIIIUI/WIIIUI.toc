@@ -8,3 +8,4 @@
 WIIIUI.lua
 WIIIUI.xml
 WIIIUI_ClassBar.lua
+WIIIUI_PetBar.lua

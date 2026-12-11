@@ -54,12 +54,34 @@ Orijinal: Fiur'un WIIIUI'si (GitHub master, 2026-11-05). Görünüm ve ayarlar d
 - Olay kayıtları ve olay fonksiyonu her yenilemede yeniden oluşturuluyordu. Artık simge başına bir
   kez kuruluyor.
 
+## Evcil hayvan çerçevesi ve çubuğu (WIIIUI_PetBar.lua)
+WIIIUI evcil hayvan çerçevesini portrenin üstüne, on düğmesini de altına koyuyor (`AlignPetFrames`).
+Bu dosya onun ardından çalışıyor:
+- Evcil hayvan çerçevesi %130 büyüklükte. Sol alt köşesi WIIIUI'nin koyduğu yerde kalıyor, yukarı ve sağa
+  doğru büyüyor.
+- Düğmeler %75 büyüklükte ve birbirine daha yakın: on düğme 345 yerine 265 genişlikte. Yapraklara
+  çarpmasın diye 20 sağa, 10 yukarı alındı.
+- Çerçevenin yanında hayvanın buff'ları (üst sıra, en çok 8) ve debuff'ları (alt sıra, en çok 8, türünün
+  renginde çerçeveyle). Üstüne gelince ipucu çıkıyor. Oyun orada sadece 4 buff gösteriyordu, debuff hiç
+  göstermiyordu; o 4 simge artık gizli.
+- Süresi oyun verisinde (Vanilla Plus patch-3, Spell.dbc) olan buff'larda kalan saniye yazıyor: Feed Pet
+  Effect 20 sn, Mend Pet 10, Bestial Wrath 30, Frenzy 15, Dash/Dive 15, Furious Howl 10, Pack Tactics 10,
+  Battle Squawk 2 dk, Eyes of the Beast 3 dk. Oyun bir addona evcil hayvanın buff'ının ne kadar kaldığını
+  söylemiyor; süre buff'ın geldiği andan sayılıyor. Yeniden yedirince savaş kaydındaki "... gains Feed Pet
+  Effect." satırıyla baştan başlıyor. /reload öncesinden kalan bir buff'ta, yeniden gelene kadar süre yazmaz.
+- Hepsi evcil hayvan çerçevesinin çocuğu: çerçeveyle gelip gidiyor, Sade Ekran'la birlikte soluyor.
+- Ayarlar (karakter başına, `wc3UI_Options`): `/petbar frame <80-200>` çerçevenin büyüklüğü,
+  `/petbar size <50-120>` düğmelerin büyüklüğü, `/petbar right <-40..150>`, `/petbar up <-40..80>`,
+  `/petbar reset`. `/petbar` tek başına şu anki değerleri yazar.
+
 ## Diğer addon'larla uyum
 - WIIIUI bazı geçici değişkenleri yanlışlıkla genel (global) yapıyordu: `r, g, b, a`, `width`, `size`,
   `spacing`, `children`, `editbox`, `top`, `__` ve birkaç yerleşim değişkeni. Aynı adları başka
   addon'lar da kullanıyor (pfQuest, ShaguTweaks, GFW_FeedOMatic), birbirlerinin değerlerini
   okuyabiliyorlardı. Bunlar artık fonksiyonların içinde yerel.
 - Yeni genel ad: `WIIIUI_QueueWeaponFrame` (silah simgesi yenileme kuyruğu).
+- Evcil hayvan için yeni genel adlar: `WIIIUI_PetHidden`, `WIIIUI_PetAuraTip`, `WIIIUI_PetAuras`,
+  `WIIIUI_PetBuff1-8`, `WIIIUI_PetDebuff1-8`, `WIIIUI_PetBarEvents`, `/petbar`. `AlignPetFrames` sarmalanıyor.
 
 ## Bilerek dokunulmayanlar
 - Sohbet pencereleri DIALOG katmanında kalıyor (WIIIUI'nin tasarımı). InnkeeperRumors panosu da

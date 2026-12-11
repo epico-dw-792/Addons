@@ -91,6 +91,10 @@ Tuş atamaları (*Key Bindings → Sade Ekran*): "arayüzü şimdi göster/gizle
   'GetEffectiveScale'` hatası düzeltildi. Dinlenme, saldırı ve PvP simgeleri 1.12'de çerçeve değil
   doku (texture) olduğu için fareyle üstüne gelme kontrolü onlarda çöküyordu. Artık fare kontrolü yalnızca
   gerçek çerçevelerde yapılıyor; simgeler eskisi gibi solup geri geliyor.
+- 1.0.7: Evcil hayvanın düğmeleri artık diğerleri gibi gizleniyor. Hayvan oyuna girdikten biraz sonra
+  gelince (ya da yeni bir hayvan evcilleştirince) WIIIUI on düğmeyi oyunun evcil hayvan çubuğundan çıkarıp
+  ekranın kendisine taşıyor. Sade Ekran onlara daha önce, çubuğun içindeyken bakmıştı; çubuk gizlendiği için
+  onları ona bırakmış, dışarı çıkınca da hiç gizlememişti. Artık WIIIUI bunu yaptıktan sonra yeniden bakıyor.
 - 1.0.6: InnkeeperRumors'un görev takipçisi için ayrı bir pay: `SadeEkran_GetFactor("quests")`.
   Çantalar (B), büyü kitabı, yetenek penceresi ya da imleçteki bir eşya çubukları geri getirir ama
   takipçiyi getirmez. Diğer sebepler (savaş, hedef, büyü, Alt, fare) ikisini birlikte getirir.

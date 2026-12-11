@@ -499,6 +499,18 @@ SE:SetScript("OnEvent", function()
 				return r
 			end
 		end
+		-- 1.0.7: when a pet comes (summoned, tamed), WIIIUI moves its ten buttons from the game's
+		-- pet bar onto the screen itself (AlignPetFrames). A scan before that saw them inside the
+		-- pet bar, which fades, and left them to it; out of it they never faded. Look again then.
+		if type(AlignPetFrames) == "function" and not SE.petHooked then
+			SE.petHooked = true
+			local origAlignPet = AlignPetFrames
+			AlignPetFrames = function(a1, a2, a3)
+				local r = origAlignPet(a1, a2, a3)
+				ScheduleScan(0.5)
+				return r
+			end
+		end
 	elseif event == "PLAYER_ENTERING_WORLD" then
 		lastWanted = GetTime() + 2   -- show the interface for a few seconds after loading
 		ScheduleScan(2)

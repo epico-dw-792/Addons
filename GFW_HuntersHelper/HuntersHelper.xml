@@ -9,6 +9,7 @@
 	<Script file="HuntersHelper_BeastLevels.lua"/>
 	<Script file="HuntersHelper_SpellInfo.lua"/>
 	<Script file="HuntersHelper.lua"/>
+	<Script file="HuntersHelper_Families.lua"/>
 	<Script file="HuntersHelper_Tests.lua"/>
 
 	<Frame name="HuntersHelperFrame">

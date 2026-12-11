@@ -99,6 +99,12 @@ oyunda kendine göre ayarla.
   kamera.
 
 ## Sürümler
+- 1.17: Uçuşta geniş çekim. Kalkınca kamera 4 saniyede yavaşça 8 tekerlek adımı uzaklaşıyor (oyunun en uzak
+  noktasında durur). Kalkıştaki kameran RPG Camera'nın açık olmayan görünümünde saklanıyor; inince olduğu gibi,
+  arkana dönük geri geliyor. İniş yerindeki duvar ve ağaçlar mesafeyi değiştirmiyor. Şehirden şehre uçarken önce
+  şehrin kamerası geri veriliyor, inince yine şehrin yakın kamerası geliyor. IDUI'nin görünümlerine (2 ve 5)
+  dokunulmaz. `/rpgcam flight <0-15>` uzaklığı ayarlar, `/rpgcam flight off` kapatır. Uçuşta /reload yapılırsa
+  yeniden uzaklaşmaz, inince yine kameran gelir.
 - 1.16: Kamera artık kendi kendine yana ya da yüzüne dönmüyor. Oyunun Smart takibi, tıklayarak
   yürürken kamerayı hep arkana değil, açık olan kamera görünümünde saklı açıya döndürüyor. RPG Camera
   kameranı saklayıp geri koyarken o anki açıyı da saklıyordu (handa birine bakarken, kapıda kamera

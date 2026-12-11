@@ -1,5 +1,5 @@
 --[[
-    RPG Camera 1.16
+    RPG Camera 1.17
 
     The camera of a single-player RPG, on top of the UnitXP SP3 client mod:
     - with nothing selected it sits over your shoulder, low, and the world opens up beside you;
@@ -21,7 +21,8 @@
     - when the target is gone and the fight is over it drifts back over the shoulder, after a
       moment's wait, so tabbing from one enemy to the next does not swing it about;
     - riding (moving at mount speed) it comes nearer the middle, a little higher and farther back;
-    - on a flight path it stays in the middle (with Cinematic Travel's bars).
+    - on a flight path it stays in the middle (with Cinematic Travel's bars) and draws back slowly
+      for a wide view of the land; when you land your camera comes back, behind you (1.17);
 
     And it moves with you, as in The Witcher or Skyrim:
     - walking and running it sways with your steps: up and down once a step, side to side once
@@ -52,6 +53,8 @@ local RISE = 0.33       -- how much higher the camera looks at what you chose
 local ZOOM = 2         -- 1.5: mouse-wheel steps farther back while it looks at what you chose
 local RIDE_ZOOM = 3    -- 1.5: farther back on a mount
 local REST_ZOOM = 2.5  -- 1.6: nearer in an inn or a city (never nearer than NEAREST; 1.5's 1 hardly showed)
+local FLIGHT_ZOOM = 8  -- 1.17: steps back on a flight (the game stops at its farthest)
+local FLIGHT_T = 4     -- 1.17: seconds the flight camera takes to draw back
 local NEAREST = 4      -- yards: the inn camera never comes nearer than this
 local DROP = 0.12      -- 1.5: how much lower the inn camera is
 local AFTER_FIGHT = 5  -- 1.5: seconds the fight camera stays after the fight
@@ -421,6 +424,11 @@ local function WantZoom(m)
         return (DB.preZoom or 0) + (DB.zoom or 0)
     end
     if m == "ride" then return DB.rideZoom or 0 end
+    -- 1.17: on a flight, back from the camera kept at take-off; until it is kept, nothing moves
+    if m == "travel" then
+        if DB.flightView then return (DB.flightPre or 0) + (DB.flightZoom or 0) end
+        return DB.zoomed or 0
+    end
     if m == "rest" then
         if DB.restIn == nil then DB.restIn = mmin(DB.restZoom or 0, InnRoom()) end
         return -DB.restIn
@@ -455,6 +463,20 @@ local function Zoom()
         end
         DB.homeView, DB.preZoom = nil, nil
     end
+    -- 1.17: a flight. The camera draws back slowly (DB.flightZoom steps over DB.flightT seconds)
+    -- for a wide view of the land. The camera you had at take-off is kept in the one of RPG
+    -- Camera's views that is not on (never ImmersiveDialogUI's), and put back whole when you land,
+    -- behind you (its distance and height as they were): the landing place's walls and trees do
+    -- not change it, as steps back the same way would.
+    local flying = DB.on and mode == "travel"
+    if not flying and DB.flightView then
+        local v = DB.flightView
+        DB.flightView = nil
+        MyView(v)
+        activeView = v
+        DB.zoomed = DB.flightPre or 0
+        DB.flightPre = nil
+    end
     -- 1.11: the inn. Going in and coming out by the same steps did not end where it began (walls
     -- pull the camera in, and the game's zoom works from there), so the camera you came in with
     -- is kept in the one of RPG Camera's views that is not on, and put back whole when you leave.
@@ -485,6 +507,14 @@ local function Zoom()
         MyView(DB.innView, true)
         DB.innPre = DB.zoomed or 0
     end
+    -- 1.17: taking off (after the inn's camera, when you fly from a town, is back)
+    if flying and not DB.flightView and (DB.flightZoom or 0) > 0 then
+        if GetTime() < stepAt then return end
+        if not Ours(activeView) then TakeCamera() return end   -- the next look, after its blend
+        DB.flightView = Other(activeView)
+        MyView(DB.flightView, true)
+        DB.flightPre = DB.zoomed or 0
+    end
     -- a target's camera that begins
     if target and not DB.home then
         if DB.innView then
@@ -504,7 +534,9 @@ local function Zoom()
     local have = DB.zoomed or 0
     if mabs(want - have) < 0.01 then return end
     if GetTime() < stepAt then return end   -- the next look, once the view's blend is over
-    Step(want - have, want > have and DB.inT or DB.outT)
+    local seconds = want > have and DB.inT or DB.outT
+    if mode == "travel" then seconds = DB.flightT or FLIGHT_T end
+    Step(want - have, seconds)
     DB.zoomed = want
 end
 
@@ -525,6 +557,7 @@ local function HookViews()
                     -- someone else's camera view: it set the camera itself, so nothing is owed,
                     -- no old camera is put back, and the target's camera keeps out of it
                     DB.home, DB.zoomed, DB.preZoom, DB.homeView = nil, 0, nil, nil
+                    DB.flightView, DB.flightPre = nil, nil   -- 1.17: a flight's camera too
                     held = true
                     quietAt = GetTime() + QUIET
                 end
@@ -682,6 +715,8 @@ local function Defaults()
         zoom = ZOOM,       -- mouse-wheel steps back while looking at a target (0: not at all)
         rideZoom = RIDE_ZOOM,   -- 1.5: steps back on a mount
         restZoom = REST_ZOOM,   -- 1.5: steps nearer in an inn or a city
+        flightZoom = FLIGHT_ZOOM,   -- 1.17: steps back on a flight (0: not at all)
+        flightT = FLIGHT_T,     -- 1.17: seconds it takes
         restCam = true,    -- 1.5: the inn camera (nearer and lower)
         afterFight = AFTER_FIGHT,   -- 1.5: seconds the fight camera stays after a fight
         zoomed = 0,        -- steps out (or in) right now
@@ -751,8 +786,9 @@ local function Status()
     DEFAULT_CHAT_FRAME:AddMessage("  looking at a target: " .. Show(DB.focus))
     DEFAULT_CHAT_FRAME:AddMessage("  riding: " .. Show(DB.ride))
     DEFAULT_CHAT_FRAME:AddMessage("  in an inn or a city: " .. Show(DB.rest) .. (DB.restCam and "" or " (off)"))
-    DEFAULT_CHAT_FRAME:AddMessage(string.format("  wheel steps: %.1f back at a target, %.1f back on a mount, %.1f nearer at an inn;"
-        .. " after a fight it waits %d seconds", DB.zoom or 0, DB.rideZoom or 0, DB.restZoom or 0, DB.afterFight or 0))
+    DEFAULT_CHAT_FRAME:AddMessage(string.format("  wheel steps: %.1f back at a target, %.1f back on a mount, %.1f nearer at an inn,"
+        .. " %.1f back on a flight; after a fight it waits %d seconds", DB.zoom or 0, DB.rideZoom or 0, DB.restZoom or 0,
+        DB.flightZoom or 0, DB.afterFight or 0))
     DEFAULT_CHAT_FRAME:AddMessage(string.format("  sway %.1f, breathing %s, hits and landings %s%s", DB.sway,
         DB.breathe and "on" or "off", DB.shake and "on" or "off",
         UnitPosition and "" or " (falls need SuperWoW)"))
@@ -834,6 +870,11 @@ SlashCmdList["RPGCAMERA"] = function(msg)
         DB.restZoom = Clamp(tonumber(rest), 0, 3)
         if ready then Zoom() end
         Print(string.format("in an inn or a city it comes %.1f mouse-wheel steps nearer (never nearer than %d yards).", DB.restZoom, NEAREST))
+    elseif cmd == "flight" and (tonumber(rest) or rest == "off") then
+        DB.flightZoom = rest == "off" and 0 or Clamp(tonumber(rest), 0, 15)
+        if ready then Zoom() end
+        Print(DB.flightZoom > 0 and string.format("on a flight it draws back %.1f mouse-wheel steps, slowly; your camera comes back when you land.", DB.flightZoom)
+            or "on a flight it stays as near as you set it.")
     elseif cmd == "inn" then
         DB.restCam = OnOff(rest, DB.restCam)
         if ready then Look() end
@@ -845,12 +886,14 @@ SlashCmdList["RPGCAMERA"] = function(msg)
         DB.sway, DB.breathe, DB.shake = 0, false, false
         Print("no motion at all: only the shoulder and the middle.")
     elseif cmd == "reset" then
-        local keep = { DB.on, DB.zoomed, DB.home, DB.preZoom, DB.homeView, DB.innView, DB.innPre, DB.restIn }
+        local keep = { DB.on, DB.zoomed, DB.home, DB.preZoom, DB.homeView, DB.innView, DB.innPre, DB.restIn,
+            DB.flightView, DB.flightPre }
         RPGCameraDB = nil
         InitDB()
         -- the camera is still where it is, and RPG Camera's views still hold yours
         DB.zoomed, DB.home, DB.preZoom, DB.homeView = keep[2] or 0, keep[3], keep[4], keep[5]
         DB.innView, DB.innPre, DB.restIn = keep[6], keep[7], keep[8]
+        DB.flightView, DB.flightPre = keep[9], keep[10]
         local keepOn = keep[1]
         DB.idle = { h = SHOULDER, v = 0, p = 0 }
         DB.focus = { h = 0, v = RISE, p = 0 }
@@ -865,7 +908,7 @@ SlashCmdList["RPGCAMERA"] = function(msg)
         Status()
         DEFAULT_CHAT_FRAME:AddMessage("  /rpgcam on | off | swap | enemy | all | speed <0.2-3> | wait <0-5> | reset")
         DEFAULT_CHAT_FRAME:AddMessage("  /rpgcam sway <0-2> | breathe on|off | shake on|off | calm (no motion)")
-        DEFAULT_CHAT_FRAME:AddMessage("  /rpgcam zoom <0-5> | ridezoom <0-8> | restzoom <0-3> - mouse-wheel steps (0: off)")
+        DEFAULT_CHAT_FRAME:AddMessage("  /rpgcam zoom <0-5> | ridezoom <0-8> | restzoom <0-3> | flight <0-15> - mouse-wheel steps (0: off)")
         DEFAULT_CHAT_FRAME:AddMessage("  /rpgcam hold <0-15> - seconds after a fight | inn on|off - the inn camera")
         DEFAULT_CHAT_FRAME:AddMessage("  Tune it with /unitxp: with nothing selected you set the shoulder camera,"
             .. " with something selected the one that looks at it, on a mount the riding one.")
