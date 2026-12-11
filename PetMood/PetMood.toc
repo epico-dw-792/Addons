@@ -1,0 +1,8 @@
+## Interface: 11200
+## Title: Pet Mood |cff999999(happiness icon, no feeding)|r
+## Notes: The pet frame's happiness icon pulses when your pet should eat. It never feeds the pet. Replaces Feed-O-Matic.
+## Author: made for epico-dw-792
+## Version: 1.0
+## SavedVariables: PetMood_Config
+
+PetMood.lua
