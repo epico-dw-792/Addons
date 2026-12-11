@@ -184,6 +184,10 @@ local function CreateKeybinding(parent, name, title, default)
             IDUI_KeybindCaptureFrame:SetFrameStrata("FULLSCREEN_DIALOG")
             IDUI_KeybindCaptureFrame:SetAllPoints(UIParent)
             IDUI_KeybindCaptureFrame:EnableKeyboard(true)
+            -- FIX: fare açık değildi, aşağıdaki "tıklayınca vazgeç" (OnMouseDown) hiç çalışmıyordu. Tuş
+            -- beklenirken panel "Close" ile kapanınca yakalayıcı açık kalıyor, sonra basılan ilk tuş (ör.
+            -- yürümek için W) fark edilmeden Accept/Decline/Skip Voice tuşu oluyordu.
+            IDUI_KeybindCaptureFrame:EnableMouse(true)
             IDUI_KeybindCaptureFrame:SetScript("OnKeyDown", function()
                 local key = arg1
                 local button = IDUI_CurrentBindingButton

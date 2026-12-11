@@ -92,3 +92,26 @@ Bu dosya onun ardından çalışıyor:
 - UnitXP_SP3 DLL'i `UnitXP` fonksiyonunu genişletiyor, ama yalnızca en az iki parametreli SP3
   komutlarında devreye giriyor. WIIIUI'nin XP çubuğu `UnitXP("player")` kullanıyor; bu çağrı oyunun
   kendi fonksiyonuna gidiyor. Değişiklik gerekmedi.
+
+## 11 Aralık 2026 incelemesi
+
+- **WIIIUI.lua iki kez yükleniyordu:** hem `.toc` dosyası hem `WIIIUI.xml` (`<Script file="WIIIUI.lua"/>`)
+  aynı dosyayı yüklüyordu. 190 KB'lık dosya her girişte ve /reload'da iki kez okunuyor, ilk kopya boşa
+  gidiyordu. Artık `.toc`'ta yalnızca `WIIIUI.xml` var; dosya bir kez, XML'in içinden yükleniyor. Çalışan
+  kod aynı (oyun zaten ikinci kopyayı kullanıyordu).
+- **Düşük can nabzı:** can eşiğin altındayken gelen her can değişimi (`UNIT_HEALTH`) nabzı yeniden
+  "kırmızıya doğru" çeviriyordu. Savaşta portrenin arkası siyahtan kırmızıya atmak yerine hep kırmızıya
+  yakın titriyordu. Artık yön yalnızca nabız başlarken ayarlanıyor; savaşta da tam siyah-kırmızı atıyor.
+- **Dinlenmiş (rested) XP kısmı:** XP çubuğundaki rested kısmı yalnızca dinlenme değeri değişince
+  (`UPDATE_EXHAUSTION`) yeniden çiziliyordu. Görev teslim edince ya da seviye atlayınca XP değişiyor ama
+  rested kısmı eski yerinde kalıyor, XP'nin altında kayboluyordu. Artık oyunun kendi çubuğu gibi her XP
+  değişiminde ve seviye atlayınca da yeniden çiziliyor.
+- **Ayar kutuları boş bırakılınca:** WIIIUI ayarlarında "Align Castbar", "HP Warning Threshold %",
+  "Black bg chat width" ya da portre X/Y kutusu silinip Enter'a (ya da Apply'a) basılınca değer boş
+  (`nil`) kaydediliyordu. Sonuç Lua hatasıydı; cast bar kutusunda hata her karede tekrarlanıyor,
+  yerleşim yarıda kalıyor ve sonraki girişlerde de bozuluyordu. Artık kutu boşsa kayıtlı değer
+  korunuyor ve kutuya geri yazılıyor. Sayı yazınca eskisi gibi çalışıyor.
+- **"Center UI, no chat area" ile Apply:** bu orta yerleşim oturum başına bir kez kuruluyor. Apply (ya da
+  tema değişimi) sağ bölümü yeniden kurunca orta yerleşim bozuluyor ve /reload'a kadar öyle kalıyordu.
+  Bu değişmedi (düzeltmek yerleşimi baştan kurmayı gerektiriyor), ama artık sohbette
+  "PLEASE RELOAD UI TO APPLY CHANGE" uyarısı çıkıyor.

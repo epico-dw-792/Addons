@@ -239,14 +239,16 @@ TopBar:SetTexture("Interface\\Buttons\\WHITE8X8")
 TopBar:SetVertexColor(0, 0, 0, 1)
 TopBar:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 0, 0)
 TopBar:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", 0, 0)
-TopBar:SetHeight(GetScreenHeight() * 0.22)
+-- ekranın %18'i: Cinematic Travel'ın uçuş bantları ve ImmersiveDialogUI'nin diyalog bantlarıyla aynı
+local BAR_SHARE = 0.18
+TopBar:SetHeight(GetScreenHeight() * BAR_SHARE)
 
 local BottomBar = ZoneIntroFrame:CreateTexture(nil, "BACKGROUND")
 BottomBar:SetTexture("Interface\\Buttons\\WHITE8X8")
 BottomBar:SetVertexColor(0, 0, 0, 1)
 BottomBar:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", 0, 0)
 BottomBar:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", 0, 0)
-BottomBar:SetHeight(GetScreenHeight() * 0.22)
+BottomBar:SetHeight(GetScreenHeight() * BAR_SHARE)
 
 -- Text Frame
 local TextFrame = CreateFrame("Frame", "ZoneIntroTextFrame", ZoneIntroFrame)
@@ -287,9 +289,19 @@ local MAX_WAIT = 120      -- savaş ya da ölüm sürerse en fazla bu kadar bekl
 local pendingZone = nil
 local pendingTimer = 0
 
--- Savaşta ya da ölüyken giriş gösterilmez (bekletilir)
+-- Savaşta, ölüyken ya da bir NPC ile konuşurken (ImmersiveDialogUI) giriş gösterilmez (bekletilir)
 local function NotNow()
-    return UnitAffectingCombat("player") or UnitIsDeadOrGhost("player")
+    if UnitAffectingCombat("player") or UnitIsDeadOrGhost("player") then return true end
+    if DGossipFrame and DGossipFrame:IsVisible() then return true end
+    if DQuestFrame and DQuestFrame:IsVisible() then return true end
+    return false
+end
+
+-- Başka bir eklentinin aynı boydaki bantları zaten ekrandaysa (uçuş, diyalog) ikinci bir çift çizilmez
+local function OtherBarsShown()
+    if TravelTopBlackBar and TravelTopBlackBar:IsVisible() then return true end
+    if DQuestTopBlackBar and DQuestTopBlackBar:IsVisible() then return true end
+    return false
 end
 
 -- ElegantSubZones bu bayrağa bakar: giriş birazdan gelecekse ya da ekrandaysa kendi yazısını bekletir
@@ -350,8 +362,15 @@ local function ShowCinematic(zoneName, isTest)
     TextFrame.title:SetText(ZoneData[zoneName].title)
     TextFrame.text:SetText(ZoneData[zoneName].text)
     -- Ekran boyu/UI ölçeği değişmiş olabilir
-    TopBar:SetHeight(GetScreenHeight() * 0.22)
-    BottomBar:SetHeight(GetScreenHeight() * 0.22)
+    TopBar:SetHeight(GetScreenHeight() * BAR_SHARE)
+    BottomBar:SetHeight(GetScreenHeight() * BAR_SHARE)
+    if OtherBarsShown() then
+        TopBar:Hide()
+        BottomBar:Hide()
+    else
+        TopBar:Show()
+        BottomBar:Show()
+    end
     
     ZoneIntroFrame:SetAlpha(0)
     ZoneIntroFrame:Show()

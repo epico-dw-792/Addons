@@ -10,6 +10,9 @@
 	  Uçuş + kamp ateşi üst üste gelince liste artık silinmiyor (arayüzün kaybolması önlendi).
 	- (Kurulum düzeltmesi) SitOrStand/DoEmote kancaları tüm argümanları ve dönüşleri zincirler.
 	- (Kurulum düzeltmesi) /ctravel: acil durumda arayüzü hemen geri getirir.
+	- 1.1: bantlar ImmersiveDialogUI ve ZoneIntro ile aynı yükseklikte (%18) ve kayarak gelip gider.
+	  Mod sürerken Esc arayüzü geri getirir (uçuşta o uçuş için, kamp ateşinde modu bitirir).
+	  Cozy Fire etkisi varken ayaktaysan ekranda "ateşin başına otur" düğmesi çıkar.
 --]]
 
 local CT = CreateFrame("Frame")
@@ -29,12 +32,40 @@ local VOFrames = {}
 
 -- ============================================================
 -- SİYAH BARLAR (iki köşeye bağlı: her çözünürlükte ve UI ölçeğinde tam ekran)
+-- 1.1: ImmersiveDialogUI'nin diyalog bantlarıyla ve ZoneIntro'yla aynı yükseklik; kayarak gelir/gider
 -- ============================================================
 
-local function ShowBlackBars()
-    local screenHeight = GetScreenHeight() or 768
-    local barHeight = screenHeight * 0.15
+local BAR_SHARE = 0.18   -- ekran yüksekliğinin payı (ImmersiveDialogUI ve ZoneIntro ile aynı)
+local BAR_SLIDE = 0.4    -- saniye: bantların tam açılması/kapanması
+local barCur, barGoal = 0, 0
 
+local function SetBarHeight(h)
+    if TravelTopBlackBar then TravelTopBlackBar:SetHeight(h + 5) end
+    if TravelBottomBlackBar then TravelBottomBlackBar:SetHeight(h + 5) end
+end
+
+local barSlider = CreateFrame("Frame")
+barSlider:Hide()
+barSlider:SetScript("OnUpdate", function()
+    local full = (GetScreenHeight() or 768) * BAR_SHARE
+    local target = barGoal * full
+    local step = full / BAR_SLIDE * (arg1 or 0)
+    if barCur < target then
+        barCur = math.min(target, barCur + step)
+    else
+        barCur = math.max(target, barCur - step)
+    end
+    SetBarHeight(barCur)
+    if barCur == target then
+        this:Hide()
+        if barCur <= 0 then
+            if TravelTopBlackBar then TravelTopBlackBar:Hide() end
+            if TravelBottomBlackBar then TravelBottomBlackBar:Hide() end
+        end
+    end
+end)
+
+local function ShowBlackBars()
     if not TravelTopBlackBar then
         TravelTopBlackBar = CreateFrame("Frame", nil, UIParent)
         -- FIX: BACKGROUND yerine HIGH kullanıldı (Görünürlüğü garanti altına alır)
@@ -44,7 +75,6 @@ local function ShowBlackBars()
         TravelTopBlackBar:SetPoint("TOPLEFT", UIParent, "TOPLEFT", -5, 5)
         TravelTopBlackBar:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", 5, 5)
     end
-    TravelTopBlackBar:SetHeight(barHeight + 10)
     TravelTopBlackBar:Show()
 
     if not TravelBottomBlackBar then
@@ -55,13 +85,52 @@ local function ShowBlackBars()
         TravelBottomBlackBar:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", -5, -5)
         TravelBottomBlackBar:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", 5, -5)
     end
-    TravelBottomBlackBar:SetHeight(barHeight + 10)
     TravelBottomBlackBar:Show()
+    if barGoal ~= 1 then
+        if barCur <= 0 then SetBarHeight(0) end
+        barGoal = 1
+        barSlider:Show()
+    end
 end
 
 local function HideBlackBars()
+    if barGoal ~= 0 then
+        barGoal = 0
+        barSlider:Show()
+    end
+end
+
+-- Çıkışta kayma beklenmez
+local function HideBlackBarsNow()
+    barGoal, barCur = 0, 0
+    barSlider:Hide()
     if TravelTopBlackBar then TravelTopBlackBar:Hide() end
     if TravelBottomBlackBar then TravelBottomBlackBar:Hide() end
+end
+
+-- ============================================================
+-- 1.1: Esc arayüzü geri getirir. Mod sürerken görünen, adı "Travel" ile başlayan küçük bir çerçeve
+-- UISpecialFrames listesinde durur: Esc onu kapatır (oyun menüsü açılmaz), kapanınca mod biter.
+-- ============================================================
+
+local escCatcher = CreateFrame("Frame", "TravelEscCatcher", UIParent)
+escCatcher:SetWidth(1)
+escCatcher:SetHeight(1)
+escCatcher:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 0, 0)
+escCatcher:Hide()
+table.insert(UISpecialFrames, "TravelEscCatcher")
+
+-- Yalnızca gerçek Esc (ya da menü düğmesi) sayılır: oyun, ortadaki/tam ekran pencereleri açarken
+-- (ShowUIPanel: harita, yardım, ayarlar...) ve Alt+Z'de de bu listeyi kapatır; o zaman mod sürer.
+local inEsc = false
+local origToggleGameMenu = getglobal("ToggleGameMenu")
+if type(origToggleGameMenu) == "function" then
+    ToggleGameMenu = function(a1, a2, a3)
+        inEsc = true
+        local r1, r2 = origToggleGameMenu(a1, a2, a3)
+        inEsc = false
+        return r1, r2
+    end
 end
 
 -- ============================================================
@@ -128,6 +197,9 @@ end
 local function TrackAndHide(frame)
     if HiddenSet[frame] then return end
     local rec = { frame = frame, want = true, active = true }
+    -- 1.1: durum çubukları (WIIIUI'de can/mana çubukları UIParent'in çocuğu) her değer değişiminde
+    -- oyun tarafından Show() alır (TextStatusBar_UpdateTextString); bunlar mod bitene kadar gizli kalır
+    rec.sticky = frame.GetObjectType and frame:GetObjectType() == "StatusBar"
     rec.rawShow = rawget(frame, "Show")
     rec.rawHide = rawget(frame, "Hide")
     rec.show = frame.Show
@@ -135,6 +207,7 @@ local function TrackAndHide(frame)
     rec.showWrap = function(self)
         if rec.active then
             if scanning then return end -- bizim gizlememizin yan etkisi: yok say
+            if rec.sticky then rec.want = true return end
             Forget(rec)
         end
         return rec.show(self)
@@ -280,7 +353,11 @@ local function UpdateMode()
     if (isFlying and not skipFlight) or isCampfireResting then
         HideAllUI() -- zaten gizliyse sadece yeni görünenleri ekler
         ShowBlackBars()
+        CT.escArmed = true
+        escCatcher:Show()
     else
+        CT.escArmed = false
+        escCatcher:Hide()
         RestoreAllUI()
         HideBlackBars()
     end
@@ -373,6 +450,59 @@ local function StartCampfireMode()
     if not InnkeeperRumorBoard:IsShown() then
         StopCampfireMode()
     end
+end
+
+-- Esc (CloseWindows) çerçeveyi kapattı: arayüz geri gelsin
+escCatcher:SetScript("OnHide", function()
+    if not CT.escArmed then return end
+    if not inEsc then return end   -- bir pencere açıldı ya da Alt+Z: mod sürer, çerçeve yeniden gösterilir
+    CT.escArmed = false
+    if isCampfireResting then
+        StopCampfireMode()
+    elseif isFlying and not skipFlight then
+        skipFlight = true
+        UpdateMode()
+        DEFAULT_CHAT_FRAME:AddMessage("|cffffd100[Cinematic Travel]|r UI restored for this flight. Type /ctravel to hide it again.")
+    end
+end)
+
+-- ============================================================
+-- 1.1: "Ateşin başına otur" düğmesi. Cozy Fire etkisi varken, ayaktayken, savaş ve uçuş dışında görünür.
+-- ============================================================
+
+local sitButton = CreateFrame("Button", "TravelSitButton", UIParent)
+sitButton:SetWidth(40)
+sitButton:SetHeight(40)
+sitButton:SetPoint("CENTER", UIParent, "CENTER", 0, -150)
+sitButton:SetFrameStrata("MEDIUM")
+sitButton:SetNormalTexture("Interface\\Icons\\Spell_Fire_Fire")
+sitButton:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square")
+sitButton:GetHighlightTexture():SetBlendMode("ADD")
+local sitBorder = sitButton:CreateTexture(nil, "OVERLAY")
+sitBorder:SetTexture("Interface\\Buttons\\UI-Quickslot2")
+sitBorder:SetWidth(66)
+sitBorder:SetHeight(66)
+sitBorder:SetPoint("CENTER", sitButton, "CENTER", 0, 0)
+sitButton:Hide()
+sitButton:SetScript("OnClick", function()
+    this:Hide()
+    if SitOrStand then SitOrStand() end
+end)
+sitButton:SetScript("OnEnter", function()
+    GameTooltip:SetOwner(this, "ANCHOR_TOP")
+    GameTooltip:SetText("Sit by the fire")
+    GameTooltip:AddLine("Rest a while and read the rumors of the day.", 1, 1, 1, 1)
+    GameTooltip:AddLine("/ctravel sitbutton off hides this button.", 0.6, 0.6, 0.6, 1)
+    GameTooltip:Show()
+end)
+sitButton:SetScript("OnLeave", function() GameTooltip:Hide() end)
+
+local function SitButtonWanted()
+    if CinematicTravelDB and CinematicTravelDB.sitButton == false then return false end
+    if isCampfireResting or isFlying or sitGuess then return false end
+    if UnitAffectingCombat("player") or UnitIsDeadOrGhost("player") then return false end
+    if not CanOpenBoard() then return false end
+    return HasCozyFireBuff()
 end
 
 -- ============================================================
@@ -489,10 +619,21 @@ CT:SetScript("OnUpdate", function()
     if uiHidden and not isCampfireResting and not (isFlying and not skipFlight) then
         UpdateMode()
     end
+
+    -- Esc dışında kapanan yakalayıcı geri gelsin (mod sürüyorsa)
+    if CT.escArmed and not escCatcher:IsShown() then escCatcher:Show() end
+
+    -- 1.1: kamp ateşi düğmesi
+    if SitButtonWanted() then
+        if not sitButton:IsShown() then sitButton:Show() end
+    elseif sitButton:IsShown() then
+        sitButton:Hide()
+    end
 end)
 
 -- Çıkış / /reload / bağlantı kopması: kayıtlı ayarlar (ör. pfQuest takipçisi "gizli") yanlış kaydedilmesin
 CT:RegisterEvent("PLAYER_LOGOUT")
+CT:RegisterEvent("VARIABLES_LOADED")
 CT:RegisterEvent("PLAYER_DEAD")
 CT:RegisterEvent("PLAYER_REGEN_DISABLED")
 CT:RegisterEvent("UI_ERROR_MESSAGE")
@@ -506,11 +647,17 @@ CT:SetScript("OnEvent", function()
         end
         return
     end
+    if event == "VARIABLES_LOADED" then
+        if type(CinematicTravelDB) ~= "table" then CinematicTravelDB = {} end
+        return
+    end
     if event == "PLAYER_LOGOUT" then
         isFlying = false
         isCampfireResting = false
+        CT.escArmed = false
+        escCatcher:Hide()
         RestoreAllUI()
-        HideBlackBars()
+        HideBlackBarsNow()
     elseif isCampfireResting then
         -- Ölüm ya da savaş: huzur modu hemen biter
         StopCampfireMode()
@@ -524,6 +671,13 @@ end)
 SLASH_CINEMATICTRAVEL1 = "/ctravel"
 SLASH_CINEMATICTRAVEL2 = "/cinematictravel"
 SlashCmdList["CINEMATICTRAVEL"] = function(msg)
+    local m = string.lower(msg or "")
+    if m == "sitbutton off" or m == "sitbutton on" then
+        if type(CinematicTravelDB) ~= "table" then CinematicTravelDB = {} end
+        CinematicTravelDB.sitButton = (m == "sitbutton on")
+        DEFAULT_CHAT_FRAME:AddMessage("|cffffd100[Cinematic Travel]|r Campfire sit button: " .. (CinematicTravelDB.sitButton and "on" or "off") .. ".")
+        return
+    end
     if isCampfireResting then
         StopCampfireMode()
     elseif isFlying then
@@ -537,6 +691,6 @@ SlashCmdList["CINEMATICTRAVEL"] = function(msg)
     elseif isFlying then
         DEFAULT_CHAT_FRAME:AddMessage("|cffffd100[Cinematic Travel]|r Cinematic mode on.")
     else
-        DEFAULT_CHAT_FRAME:AddMessage("|cffffd100[Cinematic Travel]|r UI is visible. /ctravel during a flight turns the cinematic view off or on.")
+        DEFAULT_CHAT_FRAME:AddMessage("|cffffd100[Cinematic Travel]|r UI is visible. /ctravel (or Esc) during a flight brings the UI back; /ctravel sitbutton on|off.")
     end
 end

@@ -124,6 +124,16 @@ tracker:SetScript("OnShow", function()
      this:ClearAllPoints()
      this:SetPoint(unpack(pfQuest_config.trackerpos))
    end
+
+  -- quest log events are skipped while the tracker is hidden: refresh now
+  -- (on a copy of the list, as each refresh sorts tracker.buttons)
+  local list = {}
+  for id, button in pairs(tracker.buttons) do
+    if not button.empty then table.insert(list, button) end
+  end
+  for id, button in pairs(list) do
+    tracker.ButtonEvent(button)
+  end
 end)
 
 tracker:SetScript("OnHide", function()
@@ -252,7 +262,8 @@ end
 function tracker.ButtonClick()
   if arg1 == "RightButton" then
     for questid, data in pairs(pfQuest.questlog) do
-      if data.title == this.title then
+      -- quests below a collapsed quest log header have no index
+      if data.title == this.title and data.qlogid then
         -- show questlog
         HideUIPanel(QuestLogFrame)
         SelectQuestLogEntry(data.qlogid)
@@ -483,6 +494,13 @@ function tracker.ButtonEvent(self)
   tracker:SetWidth(width)
 end
 
+-- quest log events: skip the rebuild (and the sort of all entries) while the
+-- tracker is hidden, its OnShow refreshes every entry
+local function ButtonOnEvent()
+  if not tracker:IsShown() then return end
+  tracker.ButtonEvent(this)
+end
+
 function tracker.ButtonAdd(title, node)
   if not title or not node then return end
 
@@ -571,7 +589,7 @@ function tracker.ButtonAdd(title, node)
     tracker.buttons[id]:SetScript("OnEnter", tracker.ButtonEnter)
     tracker.buttons[id]:SetScript("OnLeave", tracker.ButtonLeave)
     tracker.buttons[id]:SetScript("OnUpdate", tracker.ButtonUpdate)
-    tracker.buttons[id]:SetScript("OnEvent", tracker.ButtonEvent)
+    tracker.buttons[id]:SetScript("OnEvent", ButtonOnEvent)
     tracker.buttons[id]:SetScript("OnClick", tracker.ButtonClick)
   end
 

@@ -14,6 +14,12 @@ ve InnkeeperRumors'un söylenti kitabı (notice board) açılır.
   sekmesiyle açılır.
   Mod şu durumlarda biter: kitabı kapatınca (Esc), `/stand` ya da X ile kalkınca, ateşten
   uzaklaşınca (etki gidince), savaşa girince veya ölünce.
+- **Esc** (1.1): mod sürerken arayüzü geri getirir. Uçuşta o uçuş için (sonraki uçuş yine sinematik),
+  kamp ateşinde modu bitirir. Oyun menüsü açılmaz; ikinci Esc menüyü açar. Yalnızca gerçek Esc
+  (ya da menü düğmesi) sayılır: uçarken haritayı ya da bir pencereyi açmak, Alt+Z modu bitirmez.
+- **Ateşin başına otur düğmesi** (1.1): Cozy Fire etkisi varken ayaktaysan ekranın ortasının biraz
+  altında bir kamp ateşi simgesi çıkar; tıklayınca oturursun ve huzur modu başlar.
+  `/ctravel sitbutton off` gizler, `/ctravel sitbutton on` geri getirir.
 - **`/ctravel`** (ya da `/cinematictravel`): acil durum düğmesi. Uçuş sırasında arayüzü o uçuş için
   geri getirir, tekrar yazınca yeniden gizler. Kamp ateşi modundaysa modu bitirir. Hiçbir mod
   açık değilken yazılırsa arayüzün görünür olduğunu söyler (gizli kalmış bir şey varsa geri açar).
@@ -32,6 +38,8 @@ ve InnkeeperRumors'un söylenti kitabı (notice board) açılır.
 - **AI_VoiceOver** çerçeveleri gizlenmez, sadece görünmez yapılır (alpha 0); böylece seslendirme
   ve müzik sesi kaydırması çalışmaya devam eder. İnişte, AI_VoiceOver bu arada kendi saydamlığını
   değiştirmediyse eski hali geri verilir.
+- Siyah bantlar (1.1) ekran yüksekliğinin **%18**'i: ImmersiveDialogUI'nin diyalog bantları ve ZoneIntro ile
+  aynı. 0,4 saniyede kayarak gelir ve gider.
 - Siyah bantlar **HIGH** katmanındadır: söylenti kitabı (DIALOG) ve ZoneIntro sahnesi (FULLSCREEN)
   bantların üstünde görünür. WIIIUI sohbet pencerelerini DIALOG katmanına koyar; mod sürerken
   sohbet pencereleri gizli olduğu için bantların üstüne taşmaz. Uçuşta Enter'a basıp yazarsanız

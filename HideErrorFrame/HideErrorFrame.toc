@@ -1,6 +1,8 @@
 ## Interface: 11200
 ## Title: HideErrorFrame
-## Notes: HideErrorFrame
+## Notes: Hides the red error lines in the middle of the screen; quest progress still shows.
 ## Author: Trckster
+## Version: 1.1
+## SavedVariables: HideErrorFrameDB
 
 core.lua

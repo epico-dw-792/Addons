@@ -57,3 +57,14 @@ türlerini kapatabilirsiniz (ör. sadece ulaşım noktaları kalsın).
   yoksa sarmalamıyor.
 - `ModernMapMarkers_UI.lua`: `isCartographer` gibi uyumluluk değişkenleri, işaret etiketini oluşturan
   fonksiyondan önce tanımlandı (önceden fonksiyon aynı adlı global değişkeni okuyordu).
+
+## 11 Aralık 2026 incelemesi
+
+- `ModernMapMarkers.lua`: Bir harita değişikliği, önceki çizimden 0,1 saniye içinde gelirse atlanıyordu ve o
+  haritada işaret çıkmıyordu (ör. pfQuest veya Innkeeper Rumors "haritada göster": harita önce bulunduğunuz
+  bölgede açılıp hemen başka bölgeye geçiyor). Artık bu değişiklik kısa bir an sonra çiziliyor.
+- `ModernMapMarkers.lua`: Atlas penceresi zaten açıkken (ShaguTweaks "WorldMap Window" ile harita pencere
+  hâlinde) bir işarete tıklanınca harita değişiyor ama Atlas'ın iki açılır menüsü eski haritanın adını
+  gösteriyordu. Artık menüler de güncelleniyor.
+- `ModernMapMarkers_UI.lua`: Filtre menüsünü kuran `InitFilterDropdown` genel (global) bir isimdi; yerel
+  yapıldı (başka bir eklentinin aynı adlı fonksiyonuyla çakışmasın diye). Menü aynı.

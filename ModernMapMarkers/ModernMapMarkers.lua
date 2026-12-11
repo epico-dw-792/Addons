@@ -398,6 +398,17 @@ local function RaiseAtlasFrame(f)
     f:SetFrameStrata("FULLSCREEN")
 end
 
+-- Classic Atlas: show the window. When it is already open (e.g. beside the windowed world map) its
+-- OnShow does not run again, and the two map dropdowns kept the name of the previous map.
+local function ShowAtlasFrame()
+    local wasShown = AtlasFrame:IsShown()
+    AtlasFrame:Show()
+    if wasShown then
+        if AtlasFrameDropDownType_OnShow then AtlasFrameDropDownType_OnShow() end
+        if AtlasFrameDropDown_OnShow then AtlasFrameDropDown_OnShow() end
+    end
+end
+
 local function WithContinentSort(callback)
     local opts = GetAtlasOptions()
     if not opts then
@@ -637,7 +648,7 @@ local function OnWorldBossClick()
                     AtlasOptions.AtlasAutoSelect = false
                     Atlas_Refresh()
                     RaiseAtlasFrame(AtlasFrame)
-                    AtlasFrame:Show()
+                    ShowAtlasFrame()
                     AtlasOptions.AtlasAutoSelect = savedAutoSelect
                     mmmAtlasType = AtlasOptions.AtlasType
                     mmmAtlasZone = AtlasOptions.AtlasZone
@@ -705,7 +716,7 @@ local function OnAtlasClick()
             AtlasOptions.AtlasAutoSelect = false
             Atlas_Refresh()
             RaiseAtlasFrame(AtlasFrame)
-            AtlasFrame:Show()
+            ShowAtlasFrame()
             AtlasOptions.AtlasAutoSelect = savedAutoSelect
             mmmAtlasType = AtlasOptions.AtlasType
             mmmAtlasZone = AtlasOptions.AtlasZone
@@ -861,7 +872,19 @@ function MMM.ClearMarkers()
     ClearMarkers()
 end
 
-local function UpdateMarkers()
+-- A map change that comes within UPDATE_THROTTLE of the last redraw used to be dropped: that map
+-- then had no markers until the next change. It happens when the map opens on the player's zone
+-- and is switched to another one right away (pfQuest / InnkeeperRumors "show on map").
+-- Such a change is now drawn as soon as the throttle time is over.
+local UpdateMarkers
+local function DeferredUpdate()
+    if GetTime() - lastUpdateTime >= UPDATE_THROTTLE then
+        this:SetScript("OnUpdate", nil)
+        UpdateMarkers()
+    end
+end
+
+function UpdateMarkers()
     if not initialized then return end
     if not ModernMapMarkersDB.showMarkers or not WorldMapFrame:IsVisible() then return end
 
@@ -880,7 +903,11 @@ local function UpdateMarkers()
     if currentContinent == lastContinent and currentZone == lastZone then return end
 
     local now = GetTime()
-    if now - lastUpdateTime < UPDATE_THROTTLE then return end
+    if now - lastUpdateTime < UPDATE_THROTTLE then
+        frame:SetScript("OnUpdate", DeferredUpdate)
+        return
+    end
+    frame:SetScript("OnUpdate", nil)
     lastUpdateTime = now
 
     lastContinent = currentContinent

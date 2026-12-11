@@ -2,7 +2,7 @@
 ## Title: Inner Voice |cff999999(Ic Ses)|r
 ## Notes: Your character's thoughts, written only to your own chat.
 ## Author: made for epico-dw-792
-## Version: 1.0
+## Version: 1.2
 ## OptionalDeps: AdventurersJournal
 ## SavedVariablesPerCharacter: InnerVoiceDB
 

@@ -169,7 +169,8 @@ end
 
 local radioTicker
 
-function InitFilterDropdown()
+-- local: it was a global with a generic name (the dropdown keeps its own reference to it)
+local function InitFilterDropdown()
     local db = ModernMapMarkersDB
 
     local function addToggle(text, key)

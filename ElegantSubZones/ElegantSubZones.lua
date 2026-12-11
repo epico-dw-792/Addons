@@ -7,6 +7,7 @@
 	  bölgenin PvP durumu (oyunun kapattığımız yazısındaki bilgi). Bina içleri (ZONE_CHANGED_INDOORS) eklendi.
 	- (Kurulum) ZoneIntro ile sıra: ZoneIntro'nun ilk giriş sahnesi beklerken/sürerken bu yazı bekler,
 	  sahne bitince yalnızca alt bölge adı gösterilir (bölge adı iki kez çıkmaz).
+	- (Kurulum 1.1) Uçuş/diyalog bantları ekrandayken yazı bandın üstünde (DIALOG katmanı) çıkar.
 --]]
 
 local frame = CreateFrame("Frame")
@@ -83,7 +84,21 @@ local function SubZone_OnUpdate()
     this:SetAlpha(alpha)
 end
 
+-- Cinematic Travel'ın (ve ImmersiveDialogUI'nin) siyah bantları HIGH katmanında ve ekranın %18'i;
+-- UI ölçeği küçükken (0.64'te bant 216 birim) bu yazı (üstten 150-232) bandın altında kalıp görünmüyordu.
+-- Bantlar ekrandayken yazı bandın üstüne çıkar; bant yokken eskisi gibi MEDIUM katmanındadır.
+local function BandsShown()
+    if TravelTopBlackBar and TravelTopBlackBar:IsVisible() then return true end
+    if DQuestTopBlackBar and DQuestTopBlackBar:IsVisible() then return true end
+    return false
+end
+
 local function ShowSubZone(zoneName, subText, pvpText, r, g, b)
+    if BandsShown() then
+        SubZoneFrame:SetFrameStrata("DIALOG")
+    else
+        SubZoneFrame:SetFrameStrata("MEDIUM")
+    end
     SubZoneFrame.text:SetText(zoneName)
     SubZoneFrame.sub:SetText(subText or "")
     SubZoneFrame.pvp:SetText(pvpText or "")

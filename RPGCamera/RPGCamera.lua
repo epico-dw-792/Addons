@@ -1,5 +1,5 @@
 --[[
-    RPG Camera 1.17
+    RPG Camera 1.19
 
     The camera of a single-player RPG, on top of the UnitXP SP3 client mod:
     - with nothing selected it sits over your shoulder, low, and the world opens up beside you;
@@ -23,6 +23,10 @@
     - riding (moving at mount speed) it comes nearer the middle, a little higher and farther back;
     - on a flight path it stays in the middle (with Cinematic Travel's bars) and draws back slowly
       for a wide view of the land; when you land your camera comes back, behind you (1.17);
+      a route flown once is timed, and the next time the camera comes back in slowly before
+      you land (1.18);
+    - /rpgcam panic (or its key): the camera back to your default view at once, everything
+      RPG Camera kept for later forgotten (1.18);
 
     And it moves with you, as in The Witcher or Skyrim:
     - walking and running it sways with your steps: up and down once a step, side to side once
@@ -55,6 +59,8 @@ local RIDE_ZOOM = 3    -- 1.5: farther back on a mount
 local REST_ZOOM = 2.5  -- 1.6: nearer in an inn or a city (never nearer than NEAREST; 1.5's 1 hardly showed)
 local FLIGHT_ZOOM = 8  -- 1.17: steps back on a flight (the game stops at its farthest)
 local FLIGHT_T = 4     -- 1.17: seconds the flight camera takes to draw back
+local LAND_LEAD = 1.5  -- 1.18: seconds before a known route's landing the camera is all the way in
+local MIN_ROUTE = 15   -- 1.18: shorter flights are not timed
 local NEAREST = 4      -- yards: the inn camera never comes nearer than this
 local DROP = 0.12      -- 1.5: how much lower the inn camera is
 local AFTER_FIGHT = 5  -- 1.5: seconds the fight camera stays after the fight
@@ -332,6 +338,9 @@ local quietAt = 0  -- 1.10: not before then is the camera taken into RPG Camera'
 local stepAt = 0   -- 1.10: RPG Camera turned to a view itself: no step before its blend is over
 local ours         -- RPG Camera itself is turning to or saving a view
 local held         -- someone else's camera view came: hands off until the target's camera ends
+-- 1.18: the flight being flown: when it began and its route ("from > to", from the flight map)
+local flightAt, flightKey, nextKey
+local noFlightShot   -- 1.18: /rpgcam panic on a flight: no wide shot for the rest of it
 
 local BLEND = 0.6   -- 1.10: seconds the game takes to turn to a view
 
@@ -425,8 +434,15 @@ local function WantZoom(m)
     end
     if m == "ride" then return DB.rideZoom or 0 end
     -- 1.17: on a flight, back from the camera kept at take-off; until it is kept, nothing moves
+    -- 1.18: on a route flown before, back in again before the landing
     if m == "travel" then
-        if DB.flightView then return (DB.flightPre or 0) + (DB.flightZoom or 0) end
+        if DB.flightView then
+            local known = flightKey and type(DB.routes) == "table" and DB.routes[flightKey]
+            if known and flightAt and GetTime() - flightAt >= known - (DB.flightT or FLIGHT_T) - LAND_LEAD then
+                return DB.flightPre or 0
+            end
+            return (DB.flightPre or 0) + (DB.flightZoom or 0)
+        end
         return DB.zoomed or 0
     end
     if m == "rest" then
@@ -508,7 +524,7 @@ local function Zoom()
         DB.innPre = DB.zoomed or 0
     end
     -- 1.17: taking off (after the inn's camera, when you fly from a town, is back)
-    if flying and not DB.flightView and (DB.flightZoom or 0) > 0 then
+    if flying and not DB.flightView and (DB.flightZoom or 0) > 0 and not noFlightShot then
         if GetTime() < stepAt then return end
         if not Ours(activeView) then TakeCamera() return end   -- the next look, after its blend
         DB.flightView = Other(activeView)
@@ -567,6 +583,64 @@ local function HookViews()
     end
 end
 
+-- 1.18: the route of the flight you take, from the flight map: "where you are > where you go"
+local function HookTaxi()
+    local orig = getglobal("TakeTaxiNode")
+    if type(orig) ~= "function" then return end
+    setglobal("TakeTaxiNode", function(a1, a2, a3)
+        local from, to
+        if NumTaxiNodes and TaxiNodeName then
+            to = TaxiNodeName(a1)
+            for i = 1, NumTaxiNodes() do
+                if TaxiNodeGetType and TaxiNodeGetType(i) == "CURRENT" then from = TaxiNodeName(i) end
+            end
+        end
+        nextKey = (from and to) and (from .. " > " .. to) or nil
+        return orig(a1, a2, a3)
+    end)
+end
+
+-- 1.18: the flight's clock: begins on the flight, and a whole flight teaches its route's time
+local function TimeFlight(onTaxi, now)
+    if onTaxi and not flightAt then
+        flightAt, flightKey, nextKey = now, nextKey, nil
+    elseif not onTaxi and flightAt then
+        local t = now - flightAt
+        if flightKey and t >= MIN_ROUTE then
+            if type(DB.routes) ~= "table" then DB.routes = {} end
+            DB.routes[flightKey] = math.floor(t * 10 + 0.5) / 10
+        end
+        flightAt, flightKey = nil, nil
+        noFlightShot = nil
+    end
+end
+
+-- 1.18: /rpgcam panic. Whatever went wrong, the camera goes back to your default view (the one
+-- ImmersiveDialogUI's "Set Default Camera" keeps, view 5) and everything RPG Camera kept for
+-- later is forgotten, as if it had just been turned on.
+local function Panic()
+    held = nil
+    anim = nil
+    DB.home, DB.homeView, DB.preZoom = nil, nil, nil
+    DB.innView, DB.innPre, DB.restIn = nil, nil, nil
+    DB.flightView, DB.flightPre = nil, nil
+    DB.zoomed = 0
+    if mode == "travel" then noFlightShot = true end
+    SpeedBack()
+    MyView(5)
+    activeView = 5
+    quietAt = GetTime() + QUIET + BLEND
+    if ready then
+        Go(DB.on and mode or "idle", 0.5)
+        Apply(true)
+    end
+end
+RPGCamera_Panic = function()
+    if not DB or noMod then return end
+    Panic()
+    Print("the camera is back on your default view; nothing is owed.")
+end
+
 -- ------------------------------------------------------------
 -- what is going on
 -- ------------------------------------------------------------
@@ -595,6 +669,11 @@ local function Look()
     if not DB.on then return end
     local want = Wanted()
     local now = GetTime()
+    TimeFlight(want == "travel", now)
+    -- 1.18: a step count gone strange (not a number, or far past anything RPG Camera makes) is
+    -- forgotten: the camera is where it is, and nothing is owed
+    if type(DB.zoomed) ~= "number" or DB.zoomed > 30 or DB.zoomed < -15 then DB.zoomed = 0 end
+    if speedUntil and now > speedUntil + 10 then SpeedBack() end
     if UnitAffectingCombat("player") then fightAt = now end
     if want ~= "focus" and mode == "focus" and want ~= "travel" then
         -- wait a moment: the next enemy may be selected right away; after a fight a little
@@ -755,8 +834,10 @@ local function InitDB()
     end
     -- 1.13: 1.12 noted only a distance in the inn; that is forgotten (the next visit keeps a camera)
     DB.inInn, DB.innDist = nil, nil
-    -- 1.10: your camera kept by a target's camera was always in view 4 before
-    if DB.home and not DB.homeView then DB.homeView = 4 end
+    -- 1.10: your camera kept by a target's camera was always in view 4 before. (Not at the inn:
+    -- there, since 1.11, a target's camera keeps no view on purpose, the inn's view holds yours;
+    -- a /reload with the innkeeper selected put back view 4, the camera from the door.)
+    if DB.home and not DB.homeView and not DB.innView then DB.homeView = 4 end
     -- 1.9: 1.8 zoomed in tiny pieces every frame and the game took each piece as a whole step:
     -- the camera went to its farthest or into you, and what RPG Camera knew of it was wrong.
     -- Forget it all, and put the camera on your default view (ImmersiveDialogUI's view 5) once.
@@ -816,6 +897,7 @@ end
 BINDING_HEADER_RPGCAMERA = "RPG Camera"
 BINDING_NAME_RPGCAMERA_SWAP = "Swap shoulder"
 BINDING_NAME_RPGCAMERA_TOGGLE = "RPG Camera on/off"
+BINDING_NAME_RPGCAMERA_PANIC = "Camera back to default (panic)"
 
 local function OnOff(rest, now)
     if rest == "on" then return true elseif rest == "off" then return false end
@@ -882,18 +964,32 @@ SlashCmdList["RPGCAMERA"] = function(msg)
     elseif cmd == "hold" and tonumber(rest) then
         DB.afterFight = Clamp(tonumber(rest), 0, 15)
         Print(string.format("after a fight the camera waits %d seconds.", DB.afterFight))
+    elseif cmd == "panic" then
+        RPGCamera_Panic()
+    elseif cmd == "routes" then
+        local n = 0
+        if type(DB.routes) == "table" then
+            for k, t in pairs(DB.routes) do
+                n = n + 1
+                DEFAULT_CHAT_FRAME:AddMessage(string.format("  %s: %d s", k, t))
+            end
+        end
+        Print(n > 0 and (n .. " flight routes timed: the camera comes back in before you land on them.")
+            or "no flight route timed yet: fly one once (from the flight map) and it is.")
     elseif cmd == "calm" then
         DB.sway, DB.breathe, DB.shake = 0, false, false
         Print("no motion at all: only the shoulder and the middle.")
     elseif cmd == "reset" then
         local keep = { DB.on, DB.zoomed, DB.home, DB.preZoom, DB.homeView, DB.innView, DB.innPre, DB.restIn,
-            DB.flightView, DB.flightPre }
+            DB.flightView, DB.flightPre, DB.routes }
         RPGCameraDB = nil
         InitDB()
         -- the camera is still where it is, and RPG Camera's views still hold yours
         DB.zoomed, DB.home, DB.preZoom, DB.homeView = keep[2] or 0, keep[3], keep[4], keep[5]
         DB.innView, DB.innPre, DB.restIn = keep[6], keep[7], keep[8]
         DB.flightView, DB.flightPre = keep[9], keep[10]
+        DB.routes = keep[11]
+        DB.back5 = nil   -- a fresh table asks for 1.9's one-time turn to view 5; the camera stays as it is
         local keepOn = keep[1]
         DB.idle = { h = SHOULDER, v = 0, p = 0 }
         DB.focus = { h = 0, v = RISE, p = 0 }
@@ -910,6 +1006,7 @@ SlashCmdList["RPGCAMERA"] = function(msg)
         DEFAULT_CHAT_FRAME:AddMessage("  /rpgcam sway <0-2> | breathe on|off | shake on|off | calm (no motion)")
         DEFAULT_CHAT_FRAME:AddMessage("  /rpgcam zoom <0-5> | ridezoom <0-8> | restzoom <0-3> | flight <0-15> - mouse-wheel steps (0: off)")
         DEFAULT_CHAT_FRAME:AddMessage("  /rpgcam hold <0-15> - seconds after a fight | inn on|off - the inn camera")
+        DEFAULT_CHAT_FRAME:AddMessage("  /rpgcam panic - camera back to your default view at once | routes - timed flights")
         DEFAULT_CHAT_FRAME:AddMessage("  Tune it with /unitxp: with nothing selected you set the shoulder camera,"
             .. " with something selected the one that looks at it, on a mount the riding one.")
     end
@@ -957,6 +1054,7 @@ f:SetScript("OnUpdate", function()
             sent = Copy(base)
             HookUnitXP()
             HookViews()
+            HookTaxi()
             if not UnitPosition then HookMovement() end
             ready = true
         end

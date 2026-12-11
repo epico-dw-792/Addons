@@ -47,3 +47,6 @@ Giriş şu durumlarda gösterilmez/erken kapanır:
 - Siyah bantların yüksekliği her gösterimde ekran boyuna göre yeniden hesaplanıyor.
 - ElegantSubZones ile sıralama için `ZoneIntroFrame.busy` ve `ZoneIntroFrame.zone` alanları eklendi
   (yeni global yok).
+- 11 Aralık 2026: bantlar ekranın %18'i (önceden %22): Cinematic Travel ve ImmersiveDialogUI ile aynı.
+  Uçuş ya da diyalog bantları zaten ekrandaysa ikinci bir çift çizilmez. Bir NPC ile konuşurken
+  (ImmersiveDialogUI penceresi açıkken) giriş bekler, pencere kapanınca gelir.

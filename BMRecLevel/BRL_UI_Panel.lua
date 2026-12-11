@@ -129,7 +129,13 @@ function BRL_UI_Panel_OnLoad()
 	--end
 end
 
-function BRL_UI_Panel_SlashHandler()
+function BRL_UI_Panel_SlashHandler(msg)
+	-- Vanilla+ setup: "/brlconfig strata" puts the zone bar under windows and dialogs (opt-in)
+	local cmd = string.gsub(string.lower(msg or ""), "^%s*(.-)%s*$", "%1");
+	if (cmd == "strata") then
+		BRL_Toggle_Strata();
+		return;
+	end
 	if (not IsAddOnLoaded("BhaldieInfoBar") and not IsAddOnLoaded("Titan") or BRL_CONFIG[BM_PLAYERNAME_REALM].show_moveable_frame == true) then
 		ShowUIPanel(BMRecLevelOptions);
 		BMRecLevel_RefreshOptions();

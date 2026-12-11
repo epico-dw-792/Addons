@@ -7,6 +7,12 @@
 --   map:       only the square minimap
 -- Chat is left alone (ChatTimer and the chat frames handle that).
 --
+-- 1.0.8, smart reveals: a few pieces come back on their own while the rest stays faded
+--   the pet frame while your pet needs you (dead, hurt, not happy; Pet Mood's setting is used)
+--   the buff icons for a few seconds when a new buff or debuff comes
+--   InnkeeperRumors' quest tracker for a few seconds when a quest moves on ("Wolf Pelt: 3/10")
+-- "/sade why" tells why the interface (or one of these pieces) is visible right now.
+--
 -- How it fades: every faded object gets an instance SetAlpha/GetAlpha wrapper.
 -- The alpha other code asks for is kept, and the screen multiplies it by one shared
 -- factor. So WIIIUI, ShaguTweaks and others can keep setting their own alpha.
@@ -28,6 +34,9 @@ local DEFAULTS = {
 	buffs = true,         -- fade the buff icons too
 	targetFrame = true,   -- fade the target frame too
 	keep = "character",   -- character | frame | map : what stays visible (see the top of the file)
+	reveal = true,        -- 1.0.8: smart reveals (pet frame, new buffs, quest progress)
+	petHealth = 50,       -- 1.0.8: show the pet frame below this pet health percent (0 = never)
+	revealTime = 6,       -- 1.0.8: seconds new buffs and quest progress stay visible
 }
 
 local SE = CreateFrame("Frame", "SadeEkranFrame")
@@ -47,9 +56,20 @@ local inCombat = false
 local casting = false
 local scanned = false
 
+-- 1.0.8: pieces that can come back on their own (smart reveals), each with its own factor;
+-- such a piece shows with max(factor, its group's factor)
+local GROUP_OF = { PetFrame = "pet", BuffFrame = "buffs", TemporaryEnchantFrame = "buffs" }
+local gFactor = { pet = 1, buffs = 1 }
+local gGoal = { pet = 1, buffs = 1 }
+local gWhy = {}           -- group -> why it is shown now (nil: it is not)
+local buffsUntil, questsUntil = 0, 0
+local lastWhy, qWhy = nil, nil   -- why the interface / the quest tracker was last wanted
+local wantedNow = false          -- the last check wanted the interface
+
 local objects = {}        -- wrapped objects, in wrap order
 local wrapped = {}        -- object -> true
 local hoverFrames = {}    -- frames whose area brings the interface back on mouseover
+local cameraPending = false  -- 1.0.9: a model shown again still waits for its face camera
 
 local function Print(msg)
 	DEFAULT_CHAT_FRAME:AddMessage("|cffd8c08aSade Ekran:|r " .. msg)
@@ -163,12 +183,20 @@ local function IsModel(obj)
 	return obj.SetCamera ~= nil
 end
 
+-- the factor an object shows with: the shared one, or its group's when that is higher
+local function Eff(obj)
+	local g = obj.sadeGroup and gFactor[obj.sadeGroup]
+	if g and g > factor then return g end
+	return factor
+end
+
 local function ApplyAlpha(obj)
-	local a = (obj.sadeBase or 1) * factor
+	local f = Eff(obj)
+	local a = (obj.sadeBase or 1) * f
 	obj.sadeSetAlpha(obj, a)
 	-- 3D models may ignore frame alpha: hide them while the interface is fully gone
 	if obj.sadeModel then
-		if factor <= 0.01 then
+		if f <= 0.01 then
 			if obj:IsShown() then
 				obj.sadeHid = true
 				obj:Hide()
@@ -177,6 +205,7 @@ local function ApplyAlpha(obj)
 			obj.sadeHid = nil
 			obj:Show()
 			obj.sadeRefreshCamera = true
+			cameraPending = true
 		end
 	end
 end
@@ -190,12 +219,14 @@ local function Wrap(obj)
 	obj.sadeBase = origGet(obj) or 1
 	obj.SetAlpha = function(self, a)
 		self.sadeBase = a or 1
-		origSet(self, (a or 1) * factor)
+		origSet(self, (a or 1) * Eff(self))
 	end
 	obj.GetAlpha = function(self)
 		return self.sadeBase or 1
 	end
 	obj.sadeModel = IsModel(obj) or nil
+	local name = obj.GetName and obj:GetName()
+	obj.sadeGroup = name and GROUP_OF[name] or nil
 	wrapped[obj] = true
 	tinsert(objects, obj)
 	ApplyAlpha(obj)
@@ -340,20 +371,106 @@ local function LowHealth()
 	return maxHp and maxHp > 0 and hp * 100 < maxHp * DB.health
 end
 
--- two answers: is the interface wanted, and is the quest tracker wanted with it
+-- three answers: is the interface wanted, is the quest tracker wanted with it, and why
 local function Wanted()
-	if peek then return true, true end
-	if inCombat or UnitAffectingCombat("player") then return true, true end
-	if UnitExists("pet") and UnitAffectingCombat("pet") then return true, true end
-	if casting then return true, true end
-	if TargetWanted() then return true, true end
-	if LowHealth() then return true, true end
-	if ModifierDown() then return true, true end
-	if MouseOverInterface() then return true, true end
+	if peek then return true, true, "/sade show is on" end
+	if inCombat or UnitAffectingCombat("player") then return true, true, "you are in combat" end
+	if UnitExists("pet") and UnitAffectingCombat("pet") then return true, true, "your pet is fighting" end
+	if casting then return true, true, "you are casting" end
+	if TargetWanted() then return true, true, "you have a target (/sade target)" end
+	if LowHealth() then return true, true, "your health is below " .. DB.health .. "% (/sade health)" end
+	if ModifierDown() then return true, true, "you hold " .. string.lower(DB.modifier) .. " (/sade key)" end
+	if MouseOverInterface() then return true, true, "the mouse is over the interface" end
 	-- bags, the spellbook and an item on the cursor need the bars, not the quest tracker
-	if CursorHasItem() or SpellIsTargeting() or (CursorHasSpell and CursorHasSpell()) then return true, false end
-	if PanelOpen() then return true, false end
-	return false, false
+	if CursorHasItem() or SpellIsTargeting() or (CursorHasSpell and CursorHasSpell()) then
+		return true, false, "something is on the cursor"
+	end
+	if PanelOpen() then return true, false, "a window that needs the bars is open (bags, spellbook ...)" end
+	return false, false, nil
+end
+
+-- ------------------------------------------------------------
+-- 1.0.8: smart reveals
+-- ------------------------------------------------------------
+
+-- why the pet frame should show, or nil
+local function PetNeedsYou()
+	if not UnitExists("pet") then return nil end
+	if UnitIsDead("pet") then return "your pet is dead" end
+	local hp, maxHp = UnitHealth("pet"), UnitHealthMax("pet")
+	if DB.petHealth > 0 and maxHp and maxHp > 0 and hp and hp * 100 < maxHp * DB.petHealth then
+		return "your pet's health is below " .. DB.petHealth .. "% (/sade pethealth)"
+	end
+	if HasPetUI and GetPetHappiness then
+		local _, isHunterPet = HasPetUI()
+		local h = isHunterPet and GetPetHappiness()
+		-- the same line as Pet Mood's pulse: not happy (default) or only unhappy (/petmood red)
+		local below = type(PetMood_Config) == "table" and tonumber(PetMood_Config.below) or 3
+		if h and h < below then
+			return h == 1 and "your pet is unhappy" or "your pet is not happy"
+		end
+	end
+	return nil
+end
+
+-- the player's buffs and debuffs by icon, to see when a new one comes
+local auraSeen = {}
+local function NewAura()
+	local now, new = {}, false
+	local i, t
+	for i = 1, 32 do
+		t = UnitBuff("player", i)
+		if not t then break end
+		now[t] = (now[t] or 0) + 1
+	end
+	for i = 1, 16 do
+		t = UnitDebuff("player", i)
+		if not t then break end
+		now["-" .. t] = (now["-" .. t] or 0) + 1
+	end
+	local k, n
+	for k, n in pairs(now) do
+		if n > (auraSeen[k] or 0) then new = true end
+	end
+	auraSeen = now
+	return new
+end
+
+-- "Wolf Pelt: 3/10", "Gnarlpine slain: 2/8", "... (Complete)", "Objective Complete."
+local QUEST_PATTERNS
+local function FormatToPattern(s)
+	s = string.gsub(s, "([%.%(%)%+%-%*%?%[%]%^%$])", "%%%1")
+	s = string.gsub(s, "%%s", "(.+)")
+	s = string.gsub(s, "%%d", "%%d+")
+	return "^" .. s .. "$"
+end
+local function IsQuestProgress(msg)
+	if type(msg) ~= "string" then return false end
+	if not QUEST_PATTERNS then
+		QUEST_PATTERNS = {}
+		local names = { "ERR_QUEST_ADD_KILL_SII", "ERR_QUEST_ADD_ITEM_SII", "ERR_QUEST_ADD_FOUND_SII",
+			"ERR_QUEST_OBJECTIVE_COMPLETE_S", "ERR_QUEST_UNKNOWN_COMPLETE" }
+		local i
+		for i = 1, getn(names) do
+			local g = getglobal(names[i])
+			if type(g) == "string" then tinsert(QUEST_PATTERNS, FormatToPattern(g)) end
+		end
+		if getn(QUEST_PATTERNS) == 0 then tinsert(QUEST_PATTERNS, "%d+/%d+$") end
+	end
+	local i
+	for i = 1, getn(QUEST_PATTERNS) do
+		if string.find(msg, QUEST_PATTERNS[i]) then return true end
+	end
+	return false
+end
+
+local function SetGroupFactor(g, v)
+	if gFactor[g] == v then return end
+	gFactor[g] = v
+	local i
+	for i = 1, getn(objects) do
+		if objects[i].sadeGroup == g then ApplyAlpha(objects[i]) end
+	end
 end
 
 -- one step of a fade towards its goal (fadeIn / fadeOut seconds for the whole way)
@@ -387,13 +504,21 @@ SE:SetScript("OnUpdate", function()
 	checkTimer = checkTimer + elapsed
 	if checkTimer >= 0.1 then
 		checkTimer = 0
-		local ui, quests = true, true
-		if DB.enabled then ui, quests = Wanted() end
+		local ui, quests, why = true, true, "Sade Ekran is off"
+		if DB.enabled then ui, quests, why = Wanted() end
+		wantedNow = ui
 		if ui then
 			lastWanted = now
+			lastWhy = why
 			goal = 1
 		elseif now - lastWanted >= DB.delay then
 			goal = DB.fadedAlpha
+		end
+		if quests then
+			qWhy = why
+		elseif DB.enabled and DB.reveal and now < questsUntil then
+			quests = true
+			qWhy = "a quest moved on"
 		end
 		if quests then
 			qLastWanted = now
@@ -401,18 +526,37 @@ SE:SetScript("OnUpdate", function()
 		elseif now - qLastWanted >= DB.delay then
 			qGoal = DB.fadedAlpha
 		end
+		-- smart reveals
+		gWhy.pet = DB.enabled and DB.reveal and PetNeedsYou() or nil
+		gWhy.buffs = DB.enabled and DB.reveal and now < buffsUntil and "a new buff or debuff came" or nil
+		local g
+		for g in pairs(gGoal) do
+			gGoal[g] = gWhy[g] and 1 or DB.fadedAlpha
+		end
 	end
 
 	if factor ~= goal then SetFactor(Step(factor, goal, elapsed)) end
 	qFactor = Step(qFactor, qGoal, elapsed)
+	local g
+	for g in pairs(gGoal) do
+		if gFactor[g] ~= gGoal[g] then SetGroupFactor(g, Step(gFactor[g], gGoal[g], elapsed)) end
+	end
 
 	-- WIIIUI points the portrait camera at the face after it is shown again
-	local i
-	for i = 1, getn(objects) do
-		local o = objects[i]
-		if o.sadeRefreshCamera and o:IsVisible() then
-			o.sadeRefreshCamera = nil
-			if o.SetCamera then o:SetCamera(0) end
+	-- (1.0.9: only while a model waits for it; this looked at every faded piece every frame)
+	if cameraPending then
+		cameraPending = false
+		local i
+		for i = 1, getn(objects) do
+			local o = objects[i]
+			if o.sadeRefreshCamera then
+				if o:IsVisible() then
+					o.sadeRefreshCamera = nil
+					if o.SetCamera then o:SetCamera(0) end
+				else
+					cameraPending = true
+				end
+			end
 		end
 	end
 end)
@@ -448,17 +592,23 @@ end
 -- events
 -- ------------------------------------------------------------
 
-local function ScheduleScan(delay)
-	SE.scanAt = GetTime() + (delay or 1)
-end
-
+-- 1.0.9: the scan timer runs only while a scan is due (it was called every frame)
 local scanFrame = CreateFrame("Frame")
+scanFrame:Hide()
 scanFrame:SetScript("OnUpdate", function()
-	if SE.scanAt and GetTime() >= SE.scanAt then
+	if not SE.scanAt then
+		this:Hide()
+	elseif GetTime() >= SE.scanAt then
 		SE.scanAt = nil
+		this:Hide()
 		Scan()
 	end
 end)
+
+local function ScheduleScan(delay)
+	SE.scanAt = GetTime() + (delay or 1)
+	scanFrame:Show()
+end
 
 SE:RegisterEvent("VARIABLES_LOADED")
 SE:RegisterEvent("PLAYER_ENTERING_WORLD")
@@ -471,6 +621,8 @@ SE:RegisterEvent("SPELLCAST_FAILED")
 SE:RegisterEvent("SPELLCAST_INTERRUPTED")
 SE:RegisterEvent("SPELLCAST_CHANNEL_STOP")
 SE:RegisterEvent("PLAYER_DEAD")
+SE:RegisterEvent("UNIT_AURA")
+SE:RegisterEvent("UI_INFO_MESSAGE")
 
 SE:SetScript("OnEvent", function()
 	if event == "VARIABLES_LOADED" then
@@ -514,6 +666,15 @@ SE:SetScript("OnEvent", function()
 	elseif event == "PLAYER_ENTERING_WORLD" then
 		lastWanted = GetTime() + 2   -- show the interface for a few seconds after loading
 		ScheduleScan(2)
+		NewAura()                    -- what you have now is not new
+	elseif event == "UNIT_AURA" then
+		if arg1 == "player" and NewAura() and DB and DB.reveal then
+			buffsUntil = GetTime() + DB.revealTime
+		end
+	elseif event == "UI_INFO_MESSAGE" then
+		if DB and DB.reveal and IsQuestProgress(arg1) then
+			questsUntil = GetTime() + DB.revealTime
+		end
 	elseif event == "PLAYER_REGEN_DISABLED" then
 		inCombat = true
 	elseif event == "PLAYER_REGEN_ENABLED" then
@@ -631,6 +792,39 @@ SlashCmdList["SADEEKRAN"] = function(msg)
 			for n in pairs(DB.extra) do Print("  fades too: " .. n) end
 			for n in pairs(DB.kept) do Print("  stays: " .. n) end
 		end
+	elseif cmd == "why" then
+		local now = GetTime()
+		if not DB.enabled then
+			Print("off: the interface always stays visible (/sade on).")
+			return
+		end
+		if wantedNow then
+			Print("the interface is shown: " .. (lastWhy or "?") .. ".")
+		elseif goal == 1 then
+			local left = math.max(0, DB.delay - (now - lastWanted))
+			Print(string.format("the interface fades in %.0f s (it was shown because %s).", left, lastWhy or "it was just loaded"))
+		elseif factor > DB.fadedAlpha + 0.01 then
+			Print("the interface is fading out (it was shown because " .. (lastWhy or "?") .. ").")
+		else
+			Print("the interface is faded. Nothing wants it now.")
+		end
+		if DB.reveal then
+			Print("pet frame: " .. (gWhy.pet and ("shown, " .. gWhy.pet) or "follows the interface"))
+			if gWhy.buffs then
+				Print(string.format("buff icons: shown %.0f s more, %s.", buffsUntil - now, gWhy.buffs))
+			else
+				Print("buff icons: follow the interface")
+			end
+			Print("quest tracker: " .. (qGoal == 1 and ("shown, " .. (qWhy or "?")) or "faded"))
+		else
+			Print("smart reveals are off (/sade reveal on).")
+		end
+	elseif cmd == "reveal" and (rest == "on" or rest == "off") then
+		DB.reveal = rest == "on"
+		Print("smart reveals (pet frame, new buffs, quest progress): " .. rest)
+	elseif cmd == "pethealth" and num and num >= 0 and num <= 100 then
+		DB.petHealth = num
+		Print("pet frame shows below " .. num .. "% pet health" .. (num == 0 and " (never)" or ""))
 	elseif cmd == "list" then
 		Print(getn(objects) .. " pieces fade:")
 		local names, i = {}, nil
@@ -645,6 +839,7 @@ SlashCmdList["SADEEKRAN"] = function(msg)
 		Print("/sade on | off | show | alpha 0-1 | delay <sec> | target any|hostile|none | health <0-100>")
 		Print("stays visible: " .. KEEP_TEXT[DB.keep] .. "  (/sade keep character|frame|map)")
 		Print("/sade key alt|ctrl|shift|none | buffs on|off | targetframe on|off | list")
+		Print("smart reveals " .. OnOff(DB.reveal) .. ", pet health " .. DB.petHealth .. "%: /sade reveal on|off | pethealth <0-100> | why")
 		Print("point with the mouse, then: /sade add (fade it too) | /sade keep (keep it visible) | /sade remove <name>")
 	end
 end

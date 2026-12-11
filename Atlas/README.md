@@ -50,3 +50,10 @@ Not: Atlas'ın sürüm numarası değiştiğinde ayarlar varsayılana döner (ek
 - `Atlas.lua`: `Atlas_Refresh` artık geçersiz/eskimiş bir harita seçimiyle (ör. başka bir eklentinin
   ayarladığı olmayan bir sıra numarası) çağrılırsa hata vermek yerine ilk haritaya döner.
 - `AtlasOptions.lua` ve `AtlasTitan.lua`: global `info` değişkeni yerel yapıldı.
+
+## 11 Aralık 2026 incelemesi
+
+- `Atlas.lua`: Atlas penceresindeki arama kutusu listeyi süzdüğünde, AtlasLoot boss satırlarının ganimetini
+  satırın ekrandaki sırasına göre buluyordu; bu yüzden aramadan sonra yanlış satırda çanta simgesi çıkıyor,
+  tıklayınca başka bir boss'un ganimeti açılıyordu. Artık her satırın asıl listedeki sırası da tutuluyor
+  (`ATLAS_SCROLL_INDEX`) ve AtlasLoot bunu kullanıyor. Arama ve görünüm aynı.

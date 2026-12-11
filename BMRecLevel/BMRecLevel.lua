@@ -149,6 +149,10 @@ function BMRecLevel_initialize()
 	end
 
 	BMRecLevelFrame:SetAlpha(BRL_CONFIG[BM_PLAYERNAME_REALM].border_alpha);
+	-- opt-in (/brlconfig strata): the bar under windows and dialogs; off = the original FULLSCREEN
+	if (BRL_CONFIG[BM_PLAYERNAME_REALM].low_strata) then
+		BRL_ApplyStrata();
+	end
 
 	if (IsAddOnLoaded("BhaldieInfoBar") or IsAddOnLoaded("Titan")) then
 		--[[if (BRL_CONFIG[BM_PLAYERNAME_REALM].show_moveable_frame == false or BRL_CONFIG[BM_PLAYERNAME_REALM].zone_info_enable == false) then
@@ -473,6 +477,35 @@ function BMRecLevelWorldMapButton_OnUpdate()
 	BMRecLevelWorldMapText:SetText(maptext);
 end
 
+-- Vanilla+ setup (opt-in): the bar is on the FULLSCREEN strata, so it is drawn over dialogs,
+-- ImmersiveDialogUI's letterbox bars, the spellbook and the talent window. "/brlconfig strata"
+-- moves it to MEDIUM (under all of those) and back; saved per character as low_strata.
+function BRL_ApplyStrata()
+	local strata = "FULLSCREEN";
+	if (BRL_CONFIG and BM_PLAYERNAME_REALM and BRL_CONFIG[BM_PLAYERNAME_REALM]
+		and BRL_CONFIG[BM_PLAYERNAME_REALM].low_strata) then
+		strata = "MEDIUM";
+	end
+	BMRecLevelFrame:SetFrameStrata(strata);
+	BMRecLevel:SetFrameStrata(strata);
+	return strata;
+end
+
+function BRL_Toggle_Strata()
+	if (not BRL_CONFIG or not BM_PLAYERNAME_REALM or not BRL_CONFIG[BM_PLAYERNAME_REALM]) then return; end
+	local config = BRL_CONFIG[BM_PLAYERNAME_REALM];
+	if (config.low_strata) then
+		config.low_strata = nil;
+	else
+		config.low_strata = true;
+	end
+	if (BRL_ApplyStrata() == "MEDIUM") then
+		DEFAULT_CHAT_FRAME:AddMessage(BM_GREEN .. "BMRecLevel: the zone bar now stays under windows and dialogs (/brlconfig strata to undo)." .. BM_FONT_OFF);
+	else
+		DEFAULT_CHAT_FRAME:AddMessage(BM_GREEN .. "BMRecLevel: the zone bar is drawn over windows and dialogs again (original)." .. BM_FONT_OFF);
+	end
+end
+
 function BRL_Zone_Info_Enable(msg)
 	if (msg == false) then
 		BRL_CONFIG[BM_PLAYERNAME_REALM].zone_info_enable = false;
@@ -572,6 +605,10 @@ function BRL_Reset_Everything()
 	BRL_CONFIG[BM_PLAYERNAME_REALM].show_rec_instances = true;
 	BRL_CONFIG[BM_PLAYERNAME_REALM].show_rec_battlegrounds = true;
 	BRL_CONFIG[BM_PLAYERNAME_REALM].show_tooltip_continent = false;
+	if (BRL_CONFIG[BM_PLAYERNAME_REALM].low_strata) then
+		BRL_CONFIG[BM_PLAYERNAME_REALM].low_strata = nil;
+		BRL_ApplyStrata();
+	end
 
 	BMRecLevelFrame:ClearAllPoints();
 	BMRecLevelFrame:SetPoint("CENTER", "UIParent", "CENTER", 0, 0);

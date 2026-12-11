@@ -5,7 +5,6 @@
 ## DefaultState: Enabled
 ## LoadOnDemand: 0
 ## SavedVariablesPerCharacter: wc3UI_Options
-WIIIUI.lua
 WIIIUI.xml
 WIIIUI_ClassBar.lua
 WIIIUI_PetBar.lua

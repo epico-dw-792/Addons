@@ -40,3 +40,11 @@ Hafif, animasyonlu loot / para / tecrübe bildirimi ve tek başınayken otomatik
   varsa pencere görünür hale geliyor.
 - Global `_` değişkeni sızıntısı giderildi.
 - Bildirimler beklerken her karede yeniden konumlandırılmıyor (gereksiz iş kaldırıldı).
+
+## 11 Aralık 2026 incelemesi
+- **Boş yer sayımı:** Ok kılıfı, mermi kesesi ve ruh/bitki/büyü çantalarındaki boş yuvalar da "boş yer"
+  sayılıyordu. Avcının normal çantaları doluyken bile otomatik loot deneniyor, alınamayan eşyalar için
+  bildirim çıkıyor, "Inventory is Full!" görünmüyor ve loot penceresi ancak 1 sn sonra açılıyordu.
+  Artık yalnızca sırt çantası ve sıradan çantalar ("Bag") sayılıyor. Çanta bilgisi okunamazsa eskisi
+  gibi sayılır.
+- `SimpleLoot.toc`: sürüm 1.0.1.

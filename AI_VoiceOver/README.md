@@ -23,8 +23,8 @@ paketlerinden gelir: bu kurulumda **AI_VoiceOverData_Vanilla** ve **AI_VoiceOver
 - Önemli ayarlar: gossip sıklığı (her NPC'de bir kez / görevli NPC'lerde bir kez / her zaman / asla),
   "Stop audio on disengage" (pencere kapanınca sesi kes), pencere ölçeği, katmanı, portreyi gizleme.
 - 1.12'de bir sesi durdurmanın tek yolu tüm ses efektlerini kapatıp açmaktır (MasterSoundEffects).
-  Bu yüzden duraklatma/atlama o an çalan diğer efektleri de keser; "Auto toggle dialog" açıkken yeni
-  satır başlarken NPC'nin kendi selam sesi de bu yolla kesilir.
+  Bu yüzden duraklatma/atlama o an çalan diğer efektleri de keser; "Auto toggle dialog" açıkken NPC ile
+  konuşulduğu an başlayan satırda NPC'nin kendi selam sesi de bu yolla kesilir (sıradaki satırlarda değil).
 
 ## Diğer eklentilerle birlikte
 - **ImmersiveDialogUI**: Blizzard gossip/görev pencerelerinin yerine sinematik diyalog açar. Sesler
@@ -57,3 +57,20 @@ paketlerinden gelir: bu kurulumda **AI_VoiceOverData_Vanilla** ve **AI_VoiceOver
 - `1.12/Libs/AceCore-3.0/AceCore-3.0.lua`: `strsplit` içindeki `beg` değişkeni global'e sızıyordu
   (`beg = beg or 1`); yerel yapıldı. Bu kopya UnitXP_SP3_Addon için de çalışan kopyadır.
 - Veri paketleri ve ses yolları değiştirilmedi.
+
+## 11 Aralık 2026 incelemesi
+- `VoiceOver.lua`: 1.12'de NPC'lerin GUID'i olmadığı için "bu NPC'nin selamını duydum" kaydı bütün
+  NPC'ler için tek bir `unknown` anahtarına yazılıyordu. Varsayılan "Play Once for Quest NPCs" ayarıyla ilk
+  selamdan sonra hiçbir görev veren NPC'nin selamı bir daha çalmıyordu ("Play Once for All NPCs" ayarında
+  hiçbir NPC'ninki). Artık anahtar NPC'nin adı: her NPC'nin selamı ayara göre bir kez çalar. Eski
+  `unknown` kaydı zararsız olarak kalır.
+- `SoundQueue.lua`, `Compatibility.lua`: "Mute Vocal NPCs Greetings" açıkken (varsayılan) 1.12'de her satır
+  başlarken "Enable All Sound" kapatılıp açılıyordu; bu müzik, ortam sesi ve savaş efektleri dahil bütün
+  sesleri yeniden başlatır. Kuyrukta sıradaki satır başlarken ve duraklatmadan devam ederken de oluyordu.
+  Artık yalnızca NPC ile konuşulduğu an başlayan satırda yapılıyor (NPC'nin kendi selamını kesmek için);
+  atlama ve duraklatma eskisi gibi sesi durdurur.
+- `Compatibility.lua`: 1.12'de düğme dokusu ayarlayan yardımcılar (`SetNormalTexture` vb.) her çağrıda yeni
+  bir doku nesnesi yaratıyordu ve bunlar hiç silinmez. Gossip atlama düğmesi her kuyruk güncellemesinde 3,
+  görev defterindeki ▶ düğmeleri her görev defteri yenilemesinde birer doku ekliyordu (oturum boyunca büyüyen
+  bellek); düğmenin yarı saydam vurgu/basılı görünümü de ilk güncellemede kayboluyordu. Artık ilk yaratılan
+  doku yeniden kullanılıyor (yeni istemciler de böyle yapar).

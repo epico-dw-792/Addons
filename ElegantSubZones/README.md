@@ -38,7 +38,8 @@ Bu iki eklenti aynı işi iki kez yapmasın diye sıraya konuldu:
   WIIIUI'nin "Move/Hide Zone text" seçeneği yalnızca minimap üstündeki bölge yazısını
   (`MinimapZoneTextButton`) etkiler; ikisi çakışmaz.
 - **Cinematic Travel:** uçarken arayüz gizlense de bu yazı görünür kalır; uçuş boyunca geçtiğiniz
-  bölgelerin adları sinematik olarak çıkar.
+  bölgelerin adları sinematik olarak çıkar. Uçuşun (ve ImmersiveDialogUI diyaloğunun) siyah bantları
+  ekrandayken yazı bandın üstünde çizilir (1.1).
 - NewLevelFrame'in seviye atlama penceresi de ekranın üstündedir; seviye atlama ile bölge değişimi
   aynı anda olursa yazılar kısa bir süre üst üste gelebilir.
 
@@ -52,3 +53,11 @@ Bu iki eklenti aynı işi iki kez yapmasın diye sıraya konuldu:
   adı çıkıyordu, bölge adı hiç görünmüyordu). Bina/mağara içleri (`ZONE_CHANGED_INDOORS`) eklendi.
 - ZoneIntro ile sıralama eklendi (yukarıda).
 - Animasyon fonksiyonu her gösterimde yeniden yaratılmıyor.
+
+## 11 Aralık 2026 incelemesi
+
+- 1.1: Uçarken bölge adları görünmüyordu. Cinematic Travel'ın siyah bantları HIGH katmanında ve ekranın
+  %18'i kadar; senin UI ölçeğinde (0.64) üst bant ekranın tepesinden 216 birim aşağı iniyor, bu yazı ise
+  150 ile 232 arasında, daha alttaki MEDIUM katmanında. Yazı bandın arkasında kalıyordu. Artık uçuş ya da
+  diyalog bantları ekrandayken yazı DIALOG katmanında, bandın üstünde çıkıyor. Bant yokken her şey
+  eskisi gibi (yer, boyut, renk ve süre değişmedi).

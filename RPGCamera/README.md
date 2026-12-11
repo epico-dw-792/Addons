@@ -79,6 +79,8 @@ oyunda kendine göre ayarla.
 | `/rpgcam inn on` · `off` | Han ve şehir kamerası (yakın ve alçak) |
 | `/rpgcam hold <0-15>` | Savaştan sonra kaç saniye beklenecek (varsayılan 5) |
 | `/rpgcam calm` | Hiç hareket yok: yalnızca omuz ve orta |
+| `/rpgcam panic` | Kamera bir yerde takılı kaldıysa: hemen varsayılan görünümüne (ImmersiveDialogUI'nin "Set Default Camera"sı) döner, RPG Camera'nın sonradan geri vereceği her şey unutulur. Tuş Atamaları'nda: *Camera back to default (panic)* |
+| `/rpgcam routes` | Süresi öğrenilmiş uçuş rotaları |
 | `/rpgcam reset` | İlk ayarlara dön |
 
 ## Diğer addon'larla uyumu
@@ -99,6 +101,14 @@ oyunda kendine göre ayarla.
   kamera.
 
 ## Sürümler
+- 1.19: Handa ya da şehirde biri seçiliyken `/reload` yapınca (ya da bir yükleme ekranından sonra), seçim kalkınca kamera
+  artık kapıda saklanan dış kameraya atlamıyor; handaki yakın kamera kalıyor. `/rpgcam reset`ten sonraki ilk girişte kamera
+  artık bir kereliğine varsayılan görünüme (görüş 5) geçmiyor. Uzaklıklar, süreler ve hareketler aynı.
+- 1.18: `/rpgcam panic` (ve tuşu): kamera hemen varsayılan görünümüne döner, borç kalmaz; uçuştaysan o uçuşun
+  kalanında geniş çekim tekrar yapılmaz. Uçuş haritasından seçtiğin bir rota bir kez uçulunca süresi öğreniliyor
+  (15 saniyeden kısa uçuşlar hariç); aynı rotada kamera inişten yaklaşık 5 saniye önce yavaşça geri yaklaşır,
+  inince yine kalkıştaki kameran tam olarak geri gelir. Güvenlik ağı: anlamsız bir adım sayısı (sayı değil ya da
+  çok uzak) unutulur, 10 saniyeden uzun kalmış bir zoom hızı ayarı geri alınır.
 - 1.17: Uçuşta geniş çekim. Kalkınca kamera 4 saniyede yavaşça 8 tekerlek adımı uzaklaşıyor (oyunun en uzak
   noktasında durur). Kalkıştaki kameran RPG Camera'nın açık olmayan görünümünde saklanıyor; inince olduğu gibi,
   arkana dönük geri geliyor. İniş yerindeki duvar ve ağaçlar mesafeyi değiştirmiyor. Şehirden şehre uçarken önce

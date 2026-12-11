@@ -13,8 +13,10 @@ Kritik vuruş yaptığınızda kısa bir ses (gülme / "bam") çalar.
 ## Gerekli dosyalar
 
 Ses dosyaları (`bam1.ogg` – `bam5.ogg`) `Interface\AddOns\Laugh\` klasöründe olmalıdır.
-İncelenen kopyada hiç ses dosyası yoktu (yüklemede ses dosyaları hiç gelmedi); oyundaki klasörde
-olduklarından emin olun. Dosya yoksa oyun hata vermez, sadece ses çıkmaz.
+Git deposunda yoklar, çünkü deponun `.gitignore` dosyası bütün `*.ogg`, `*.mp3` ve `*.wav` dosyalarını
+dışarıda bırakıyor (AI_VoiceOver'ın sesleri de bu yüzden depoda yok). Yani depodaki kopyada olmamaları,
+oyundaki klasörde de olmadıkları anlamına gelmez. Oyundaki `Laugh` klasöründe olduklarından emin olun;
+yoksa eklenti hata vermez, sadece kritik vuruşta ses çıkmaz.
 
 ## Diğer eklentilerle birlikte
 
@@ -24,3 +26,9 @@ olduklarından emin olun. Dosya yoksa oyun hata vermez, sadece ses çıkmaz.
 ## Bu kurulumda yapılan değişiklikler
 
 Değişiklik yok (kod incelendi; 1.12 ile uyumlu ve hafif).
+
+## 11 Aralık 2026 incelemesi
+
+- Ses dosyalarının neden depoda olmadığı yukarıya yazıldı (`.gitignore` `*.ogg` dosyalarını dışarıda bırakıyor).
+  Kod incelendi, değişmedi: sesler yoksa `PlaySoundFile` sessizce bir şey çalmaz, hata vermez. Yerine
+  uydurma ses dosyası eklenmedi.

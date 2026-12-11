@@ -34,11 +34,26 @@ eventFrame:RegisterEvent("BAG_UPDATE")
 -- YARDIMCI FONKSİYONLAR
 -- ============================================================
 
+-- Sadece her eşyayı alan çantalar sayılır (sırt çantası ve "Bag" alt türü). Ok kılıfı / mermi
+-- kesesi / ruh-bitki-büyü çantasındaki boş yerler eskiden "boş yer" sayılıyordu: avcının normal
+-- çantaları doluyken bile otomatik loot deneniyor, alınamayan eşyalar için bildirim çıkıyor ve
+-- "Inventory is Full!" hiç görünmüyordu. (1.12'de çanta türü yalnızca eşya bilgisinden okunur.)
+local function IsGeneralBag(bag)
+    if bag == 0 then return true end
+    local link = GetInventoryItemLink("player", ContainerIDToInventoryID(bag))
+    if not link then return false end
+    local _, _, idString = string.find(link, "item:(%d+)")
+    if not idString then return true end
+    local _, _, _, _, bagType, bagSubType = GetItemInfo(tonumber(idString))
+    if not bagType then return true end   -- bilgi yoksa eskisi gibi say
+    return bagSubType == "Bag"
+end
+
 local function GetEmptyInventorySlots()
     local emptySlots = 0
     for bag = 0, 4 do
         local numSlots = GetContainerNumSlots(bag)
-        if numSlots and numSlots > 0 then
+        if numSlots and numSlots > 0 and IsGeneralBag(bag) then
             for slot = 1, numSlots do
                 if not GetContainerItemInfo(bag, slot) then
                     emptySlots = emptySlots + 1

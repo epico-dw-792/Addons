@@ -2,7 +2,7 @@
 ## Title: ZoneIntro
 ## Notes: Yeni bölgelere ilk girişte sinematik bir karşılama sunar.
 ## Author: Mert
-## Version: 1.0
+## Version: 1.1
 ## SavedVariables: ZoneIntroDB
 
 ZoneIntro.lua

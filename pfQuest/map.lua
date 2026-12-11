@@ -591,10 +591,20 @@ function pfMap:DeleteNode(addon, title)
   if not addon then
     pfMap.tooltips = {}
   else
+    -- tooltips[spawn][title][map] = node: only remove the nodes of this addon
+    -- (nodes without an addon are stored as "PFDB", see AddNode)
     for mk, mv in pairs(pfMap.tooltips) do
       for tk, tv in pairs(mv) do
-        if ( title and tk == title ) or ( not title and tv.addon == addon ) then
-          pfMap.tooltips[mk][tk] = nil
+        if not title or tk == title then
+          for map, node in pairs(tv) do
+            if ( node.addon or "PFDB" ) == addon then
+              tv[map] = nil
+            end
+          end
+
+          if IsEmpty(tv) then
+            pfMap.tooltips[mk][tk] = nil
+          end
         end
       end
     end
@@ -629,8 +639,9 @@ function pfMap:NodeClick()
     end
 
     if this.node and this.title and this.node[this.title] then
-      -- delete node from map
-      pfMap:DeleteNode(this.node[this.title].addon, this.title)
+      -- delete node from map (nodes without an addon are stored as "PFDB";
+      -- DeleteNode without an addon would remove every node of every addon)
+      pfMap:DeleteNode(this.node[this.title].addon or "PFDB", this.title)
     end
 
     pfQuest.updateQuestGivers = true
@@ -1059,8 +1070,8 @@ pfMap:RegisterEvent("ZONE_CHANGED_NEW_AREA")
 pfMap:RegisterEvent("MINIMAP_ZONE_CHANGED")
 pfMap:RegisterEvent("WORLD_MAP_UPDATE")
 pfMap:SetScript("OnEvent", function()
-  -- save current zone
-  zone = GetCurrentMapZone()
+  -- save current zone (with its continent: zone indexes repeat on each continent)
+  zone = (GetCurrentMapContinent() or 0) * 100 + (GetCurrentMapZone() or 0)
 
   -- set map to current zone when possible
   if event == "ZONE_CHANGED" or event == "MINIMAP_ZONE_CHANGED" or event == "ZONE_CHANGED_NEW_AREA" then

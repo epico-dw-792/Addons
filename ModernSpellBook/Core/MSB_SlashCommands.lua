@@ -79,12 +79,9 @@ class "CSlashCommands"
 	EnableModern = function(self)
 		self.enabled = true
 
-		-- Replace vanilla SpellBookFrame_OnShow
-		SpellBookFrame_OnShow = function()
-			if (ModernSpellBookFrame.isForceLoading) then return end
-			ModernSpellBookFrame:Show()
-			SpellBookFrame:EnableMouse(false)
-		end
+		-- Replace vanilla SpellBookFrame_OnShow (the same function as at login: it also shows
+		-- the action bar grids that Blizzard's SpellBookFrame_OnHide hides)
+		SpellBookFrame_OnShow = MSB_ModernSpellBookFrameOnShow
 
 		-- Hide vanilla children
 		SpellBook:DisableVanillaSpellBook()
@@ -124,6 +121,11 @@ class "CSlashCommands"
 			fontSize = 11.5,
 			showAllRanks = false,
 			highlights = { learnedGlow = true, learnedBadge = true, availableGlow = true, availableBadge = true },
+			-- also the other defaults OnAddonLoaded/CSettingsMenu set: until the /reload the gear
+			-- menu's "Spell icon frame" entries indexed a missing iconFrame table (Lua error)
+			iconFrame = { spells = true, passives = true, other = true, unlearned = false },
+			showUpcoming = true,
+			showContinuationHeaders = true,
 		}
 
 		DEFAULT_CHAT_FRAME:AddMessage("|cff00ff00ModernSpellBook:|r Settings reset to defaults. /reload to apply.")

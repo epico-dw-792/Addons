@@ -369,6 +369,8 @@ end
 
 local itemLinkByNameCache = {}
 ShaguTweaks.GetItemLinkByName = function(name)
+  -- no name (e.g. a mail without an item): nothing to find in 25818 lookups
+  if not name then return end
   if itemLinkByNameCache[name] then
     return itemLinkByNameCache[name]
   end

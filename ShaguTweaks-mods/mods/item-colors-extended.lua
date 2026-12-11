@@ -153,6 +153,10 @@ module.enable = function(self)
     if not dis then
       local refresh_craft = function()
         local id = GetCraftSelectionIndex()
+        -- 1.12 fix: no craft selected (an empty list, e.g. Beast Training before any pet
+        -- skill is known, or the selection past the end of a shorter list): the game itself
+        -- does not ask for that entry's reagents, and neither does this refresh
+        local valid = type(id) == "number" and id >= 1 and id <= (GetNumCrafts() or 0)
 
         do
           -- icon
@@ -167,7 +171,7 @@ module.enable = function(self)
           end
 
           button.ShaguTweaks_border:SetBackdropBorderColor(defcolor["craft"][1], defcolor["craft"][2], defcolor["craft"][3], 0)
-          local iname = GetCraftInfo(id)
+          local iname = valid and GetCraftInfo(id)
           local link = GetItemLinkByName(iname)
           if link then
             local _, _, istring = string.find(link, "|H(.+)|h")
@@ -180,7 +184,7 @@ module.enable = function(self)
 
         do
           -- reagents
-          for i = 1, GetCraftNumReagents(id) do
+          for i = 1, (valid and GetCraftNumReagents(id) or 0) do
             local button = _G["CraftReagent"..i]
             local border = button.ShaguTweaks_border
 

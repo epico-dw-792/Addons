@@ -282,7 +282,9 @@ function Addon:QUEST_COMPLETE()
 end
 
 function Addon:ShouldPlayGossip(guid, text)
-    local npcKey = guid or "unknown"
+    -- 1.12 has no UnitGUID: every NPC shared the key "unknown", so after the first greeting no quest giver's
+    -- greeting played again ("Play Once for All NPCs": no greeting at all). Fall back to the NPC's name.
+    local npcKey = guid or Utils:GetNPCName() or "unknown"
 
     local gossipSeenForNPC = self.db.char.hasSeenGossipForNPC[npcKey]
 

@@ -104,3 +104,16 @@ Modül varsayılanları ve ayar anahtarları değiştirilmedi.
 
 Lua 5.0 tarayıcısı, 5.0 sınır kontrolü, sözdizimi kontrolü ve sahte 1.12 ortamında testler. Oyun içinde
 test edilmedi.
+
+## 11 Aralık 2026 incelemesi
+
+- **item-colors-glow** ("Item Rarity Border Glow", açık) ve **item-colors-extended** ("Item Rarity Borders
+  Extended", açık) – Zanaat (Craft) penceresi boşken ya da seçili bir satır yokken (örneğin avcının "Beast
+  Training" penceresi, henüz öğretilecek bir evcil hayvan yeteneği yokken; ya da seçim kısalan listenin dışında
+  kaldığında) seçili olmayan satırın malzemeleri soruluyordu: `GetCraftNumReagents` bir sayı döndürmezse
+  "'for' limit must be a number" hatası çıkıyordu. Oyunun kendisi bu durumda hiçbir şey sormuyor; artık bu
+  modüller de geçerli bir seçim yoksa boyamayı atlıyor (zanaat penceresi için daha önce yapılan tradeskill
+  düzeltmesinin aynısı). Geçerli bir seçimde her şey eskisi gibi.
+
+Doğrulama: Lua 5.0 derleme, tarayıcı ve sınır kontrolü; sahte 1.12 ortamında Lua 5.0 testi (eski kodda hata,
+yeni kodda hatasız). Oyun içinde test edilmedi.

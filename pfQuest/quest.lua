@@ -223,6 +223,7 @@ pfQuest:SetScript("OnUpdate", function()
 end)
 
 local questlog_flip, questlog_flop = {}, {}
+local collapsed_headers = {}
 function pfQuest:UpdateQuestlog()
   -- initialize flip flop if not yet defined
   pfQuest.questlog_tmp = pfQuest.questlog_tmp or questlog_flip
@@ -230,12 +231,24 @@ function pfQuest:UpdateQuestlog()
   local _, numQuests = GetNumQuestLogEntries()
   local found = 0
   local change = nil
+  local current_header
+
+  -- forget the collapsed headers of the last scan
+  for k in pairs(collapsed_headers) do
+    collapsed_headers[k] = nil
+  end
 
   -- iterate over all quests
   for qlogid=1,40 do
-    local title, _, _, header, _, complete = compat.GetQuestLogTitle(qlogid)
+    local title, _, _, header, collapsed, complete = compat.GetQuestLogTitle(qlogid)
     local objectives = GetNumQuestLeaderBoards(qlogid)
     local watched, questid, state
+
+    -- the game hides the quests below a collapsed header from the quest log
+    if title and header then
+      current_header = title
+      if collapsed then collapsed_headers[title] = true end
+    end
 
     if title and not header then
       questid = pfDatabase:GetQuestIDs(qlogid)
@@ -276,6 +289,9 @@ function pfQuest:UpdateQuestlog()
         pfQuest.questlog_tmp[questid] = pfQuest.questlog[questid]
       end
 
+      -- remember the header, to keep the quest while that header is collapsed
+      pfQuest.questlog_tmp[questid].header = current_header
+
       found = found + 1
       if found >= numQuests then
         break
@@ -286,8 +302,15 @@ function pfQuest:UpdateQuestlog()
   -- quest removal events
   for questid, data in pairs(pfQuest.questlog) do
     if not pfQuest.questlog_tmp[questid] then
-      table.insert(pfQuest.queue, { data.title, questid, nil, "REMOVE" })
-      change = true
+      if data.header and collapsed_headers[data.header] then
+        -- still in the quest log, only hidden below a collapsed header:
+        -- don't record it as completed. It has no quest log index now.
+        data.qlogid = nil
+        pfQuest.questlog_tmp[questid] = data
+      else
+        table.insert(pfQuest.queue, { data.title, questid, nil, "REMOVE" })
+        change = true
+      end
     end
   end
 
@@ -624,7 +647,8 @@ QuestLog_Update = function(a1, a2, a3)
     end
   end
 
-  if pfQuest_config["questlogbuttons"] ==  "1" then
+  -- the buttons only exist when the option was on at login (it is applied on reload)
+  if pfQuest_config["questlogbuttons"] ==  "1" and pfQuest.buttonOnline then
     local questids = pfDatabase:GetQuestIDs(GetQuestLogSelection())
     if questids and questids[1] and tonumber(questids[1]) and pfQuest.questlog[questids[1]] then
       pfQuest.buttonOnline:SetID(questids[1])

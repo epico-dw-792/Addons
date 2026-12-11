@@ -2277,7 +2277,8 @@ local function WindowRefresh()
 		local enabled = true;
 		if option.dependency then
 			for i = 1, table.getn(option.dependency), 2 do
-				if GetCVar(option.dependency[i]) ~= option.dependency[i + 1] then
+				-- A dependency this DLL does not have counts as not met (GetCVar would raise an error).
+				if not HasCVar(option.dependency[i]) or GetCVar(option.dependency[i]) ~= option.dependency[i + 1] then
 					enabled = false;
 				end
 			end
@@ -3005,7 +3006,8 @@ local function DebugButton(f, name, text, width, x, y, onClick)
 end
 
 local function DebugViewNow()
-	local v = tonumber(GetCVar("comfyDebugView") or "0") or 0;
+	-- 0 (off) with a DLL that has no comfyDebugView: the panel refreshes ten times a second.
+	local v = HasCVar("comfyDebugView") and tonumber(GetCVar("comfyDebugView") or "0") or 0;
 	return math.max(0, math.min(v, table.getn(DEBUG_VIEWS) - 1));
 end
 
@@ -3023,6 +3025,10 @@ local function DebugRefresh()
 end
 
 local function DebugViewStep(step)
+	if not HasCVar("comfyDebugView") then
+		Say("this comfyatmos.dll has no debug views.");
+		return;
+	end
 	local count = table.getn(DEBUG_VIEWS);
 	SetCVar("comfyDebugView", math.mod(DebugViewNow() + step + count, count));
 	DebugRefresh();
@@ -3135,7 +3141,8 @@ end;
 local unitShadowOff = nil;
 
 local function SyncUnitShadow(logout)
-	local off = not logout and GetCVar("comfyVolume") == "1" and HasCVar("comfySunShadows")
+	-- comfyVolume through HasCVar too: a DLL without it raised an error here twice a second (2026-12-11).
+	local off = not logout and HasCVar("comfyVolume") and GetCVar("comfyVolume") == "1" and HasCVar("comfySunShadows")
 		and GetCVar("comfySunShadows") == "1"
 		and (not HasCVar("comfySunShadowsUnits") or GetCVar("comfySunShadowsUnits") == "1")
 		and (not HasCVar("comfyAtmosphere") or GetCVar("comfyAtmosphere") == "1");
@@ -3143,7 +3150,8 @@ local function SyncUnitShadow(logout)
 		return;
 	end
 	unitShadowOff = off;
-	SetCVar("shadowLOD", off and "0" or GetCVarDefault("shadowLOD"));
+	-- GetCVarDefault is not in every 1.12 client (see the Defaults button); the game's default is 1.
+	SetCVar("shadowLOD", off and "0" or (GetCVarDefault and GetCVarDefault("shadowLOD")) or "1");
 end
 
 local syncFrame = CreateFrame("Frame");
@@ -3279,6 +3287,9 @@ frame:RegisterEvent("VARIABLES_LOADED");
 frame:RegisterEvent("PLAYER_LOGOUT");
 frame:SetScript("OnEvent", function()
 	if not DllLoaded() then
+		-- No DLL, no notices: the frame asked for comfyNotice<n> twice a second all session, each time an error
+		-- caught by pcall (2026-12-11).
+		noticeFrame:Hide();
 		return;
 	end
 	if event == "PLAYER_LOGOUT" then
@@ -3290,9 +3301,16 @@ frame:SetScript("OnEvent", function()
 		return;
 	end
 	if not AddControls() then
-		DEFAULT_CHAT_FRAME:AddMessage(
-			"|cff88cc88comfyatmosphere|r: this client's options panel has no page for the settings. "
-			.. "Type /atmos to open them.");
+		-- Said once, not at every login and /reload (2026-12-11): a stock 1.12 client never has the page.
+		if not ComfyAtmosphereDB then
+			ComfyAtmosphereDB = {};
+		end
+		if not ComfyAtmosphereDB.noPanelNoticeShown then
+			ComfyAtmosphereDB.noPanelNoticeShown = true;
+			DEFAULT_CHAT_FRAME:AddMessage(
+				"|cff88cc88comfyatmosphere|r: this client's options panel has no page for the settings. "
+				.. "Type /atmos to open them.");
+		end
 	end
 	MinimapButtonBuild();
 	syncFrame:Show();

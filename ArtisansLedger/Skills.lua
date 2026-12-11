@@ -173,6 +173,9 @@ function skills.Click(i, q)
     elseif i == 4 and q.abandon then
         local dialog = StaticPopup_Show("UNLEARN_SKILL", q.text)
         if dialog then dialog.data = q.index end
+        -- 1.1.3: the question must not open behind the book (both live on the DIALOG layer),
+        -- as the Innkeeper Rumors book does for Abandon
+        if type(dialog) == "table" and dialog.SetFrameStrata then dialog:SetFrameStrata("FULLSCREEN_DIALOG") end
     end
 end
 

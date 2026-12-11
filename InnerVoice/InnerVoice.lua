@@ -15,6 +15,7 @@ local DEFAULTS = {
 	enabled = true, prefix = true, screen = false,
 	level = true, trainer = true, lowhp = true, armor = true, skull = true,
 	flight = true, sky = true, death = true,
+	companion = true,
 }
 -- slash name -> setting, and a few words for the help text
 local TOGGLES = {
@@ -26,6 +27,7 @@ local TOGGLES = {
 	{ "flight", "after a flight" },
 	{ "sky", "dawn and dusk" },
 	{ "death", "death and coming back" },
+	{ "companion", "your pet and your ammunition" },
 }
 
 local IV = CreateFrame("Frame", "InnerVoiceFrame")
@@ -120,6 +122,7 @@ local function Fill(text)
 	text = sgsub(text, "{city}", Safe(race and race.city or "the city"))
 	text = sgsub(text, "{zone}", Safe(GetRealZoneText()))
 	text = sgsub(text, "{level}", tostring(UnitLevel("player")))
+	text = sgsub(text, "{pet}", Safe(UnitName("pet") or "my companion"))
 	return text
 end
 
@@ -330,6 +333,112 @@ local function OnTarget()
 	end
 end
 
+-- ------------------------------------------------------------
+-- the companion (a hunter's pet) and the ammunition
+-- ------------------------------------------------------------
+
+local function HunterPet()
+	if not UnitExists("pet") then return nil end
+	if HasPetUI then
+		local _, isHunterPet = HasPetUI()
+		if not isHunterPet then return nil end
+	end
+	local name = UnitName("pet")
+	if not name or name == "" or name == UNKNOWNOBJECT or name == "Unknown" then return nil end
+	return name
+end
+
+-- a pet seen for the first time (the one you have when Inner Voice first looks is known already)
+local function OnPet(first)
+	if not DB.companion then return end
+	DB.pets = DB.pets or {}
+	local name = HunterPet()
+	if first and not DB.petsSeen then
+		-- the game may name the pet a moment after login: one coming in the next 20 s is not new
+		DB.petsSeen = true
+		IV.firstLookUntil = GetTime() + 20
+		if name then DB.pets[name] = true end
+		return
+	end
+	DB.petsSeen = true
+	if name and not DB.pets[name] then
+		DB.pets[name] = true
+		if IV.firstLookUntil and GetTime() < IV.firstLookUntil then
+			IV.firstLookUntil = nil
+		else
+			Think("petNew", 3, true)
+		end
+	end
+	IV.petHappy = name and GetPetHappiness and GetPetHappiness() or nil
+	IV.petDead = name and UnitIsDead("pet") and true or false
+end
+
+local function OnPetHealth()
+	if not DB.companion then return end
+	local name = HunterPet()
+	if not name then return end
+	if UnitIsDead("pet") then
+		if not IV.petDead then
+			IV.petDead = true
+			if Ready("petDead", 60) then Think("petDead", 0.5) end
+		end
+		return
+	end
+	local hp, max = UnitHealth("pet"), UnitHealthMax("pet")
+	if IV.petDead and hp and hp > 0 then
+		IV.petDead = false
+		if Ready("petRevived", 60) then Think("petRevived", 1.5, true) end
+		return
+	end
+	if InCombat() and max and max > 0 and hp and hp > 0 and hp / max < 0.3 and Ready("petHurt", 120) then
+		Think("petHurt", 0.2)
+	end
+end
+
+local function OnHappiness()
+	if not DB.companion or not GetPetHappiness or not HunterPet() then return end
+	local h = GetPetHappiness()
+	local was = IV.petHappy
+	IV.petHappy = h
+	if h == 1 and was and was > 1 and Ready("petHungry", 600) then Think("petHungry", 2, true) end
+end
+
+-- the ammunition slot: low (under 100) and empty, said once each until it is filled again
+local function CheckAmmo()
+	if not DB.companion or classTok ~= "HUNTER" or not GetInventoryItemCount then return end
+	local n = GetInventoryItemCount("player", 0) or 0
+	local was = IV.ammo
+	IV.ammo = n
+	if not was then return end
+	if n == 0 and was > 0 and GetInventoryItemTexture and GetInventoryItemTexture("player", 0) == nil and was < 100 then
+		if Ready("ammoOut", 600) then Think("ammoOut", 1, true) end
+	elseif n > 0 and n < 100 and was >= 100 then
+		if Ready("ammoLow", 900) then Think("ammoLow", 1, true) end
+	end
+end
+
+-- the hour of the sky you see. comfyatmos.dll (ComfyAtmosphere) can show the computer's clock or a fixed
+-- hour instead of the server's; it writes "<hour> <state>" into the CVar comfyTimeShown (state 1: a fixed
+-- hour, 4: the computer's clock). Without the DLL (the CVar does not exist and GetCVar raises an error),
+-- or on the server's time, the server's hour. Only read, never set.
+local skyCVar   -- nil: not asked yet; false: no comfyTimeShown (asked once only)
+local function ReadSky() return GetCVar("comfyTimeShown") end
+local function SkyHour()
+	if skyCVar ~= false then
+		local ok, raw = pcall(ReadSky)
+		if ok and type(raw) == "string" then
+			skyCVar = true
+			-- the DLL writes it in place only while it is 16 characters long; another length is an old value
+			local _, _, hour, state = sfind(raw, "^%s*([%d%.]+)%s+(%d)")
+			hour, state = tonumber(hour), tonumber(state)
+			if hour and string.len(raw) == 16 and (state == 1 or state == 4) then return math.mod(math.floor(hour), 24) end
+		elseif not skyCVar then
+			skyCVar = false
+		end
+	end
+	return (GetGameTime())
+end
+
 local function Slow(now)
 	-- landing after a flight
 	local onTaxi = UnitOnTaxi("player") and true or false
@@ -343,12 +452,17 @@ local function Slow(now)
 			if DB.death then Think("alive", 1.5) end
 		end
 	end
-	-- dawn and dusk (server time)
-	local h = GetGameTime()
+	-- dawn and dusk (server time, or the hour ComfyAtmosphere's sky shows)
+	local h = SkyHour()
 	if IV.hour and h ~= IV.hour and (h == 6 or h == 20) and DB.sky and not IsInInstance() and Ready("sky", 1800) then
 		Think(h == 6 and "dawn" or "dusk", 1, true)
 	end
 	IV.hour = h
+	-- the arrows, every few seconds
+	if not IV.ammoAt or now >= IV.ammoAt then
+		IV.ammoAt = now + 3
+		CheckAmmo()
+	end
 	-- remember where we are, in case the game closes without a logout
 	if not IV.wakeAt and (not IV.savedAt or now - IV.savedAt >= 60) then
 		IV.savedAt = now
@@ -371,7 +485,7 @@ end)
 
 local EVENTS = { "ADDON_LOADED", "VARIABLES_LOADED", "PLAYER_ENTERING_WORLD", "PLAYER_LOGOUT",
 	"PLAYER_LEVEL_UP", "TRAINER_SHOW", "ZONE_CHANGED_NEW_AREA", "UNIT_HEALTH", "UPDATE_INVENTORY_ALERTS",
-	"PLAYER_TARGET_CHANGED", "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST" }
+	"PLAYER_TARGET_CHANGED", "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST", "UNIT_PET", "UNIT_HAPPINESS" }
 local ei
 for ei = 1, getn(EVENTS) do IV:RegisterEvent(EVENTS[ei]) end
 
@@ -389,13 +503,14 @@ IV:SetScript("OnEvent", function()
 		WhoAmI()
 		IV.dead = UnitIsDeadOrGhost("player") and true or false
 		IV.taxi = UnitOnTaxi("player") and true or false
-		IV.hour = GetGameTime()
+		IV.hour = SkyHour()
 		if not IV.session then
 			IV.session = true
 			IV.away = TimeAway()
 			IV.wakeAt = GetTime() + 4
 		end
 		IV.ready = true
+		OnPet(true)
 	elseif event == "PLAYER_LOGOUT" then
 		Remember()
 		DB.logout = time()
@@ -406,7 +521,12 @@ IV:SetScript("OnEvent", function()
 	elseif event == "ZONE_CHANGED_NEW_AREA" then
 		CheckCity(3)
 	elseif event == "UNIT_HEALTH" then
-		if arg1 == "player" then OnHealth() end
+		if arg1 == "player" then OnHealth()
+		elseif arg1 == "pet" then OnPetHealth() end
+	elseif event == "UNIT_PET" then
+		if arg1 == "player" and IV.ready then OnPet(false) end
+	elseif event == "UNIT_HAPPINESS" then
+		OnHappiness()
 	elseif event == "UPDATE_INVENTORY_ALERTS" then
 		if IV.ready and not IV.wakeAt then OnGear() end
 	elseif event == "PLAYER_TARGET_CHANGED" then
@@ -427,7 +547,8 @@ end)
 
 local TEST_CATS = { "wakeRested", "wakeRough", "nap", "wakeGhost", "wakeDungeon", "firstLogin", "level", "trainer",
 	"trainerCity", "lowHealth", "death", "alive", "armorYellow", "armorRed", "skull", "landing", "dawn", "dusk",
-	"mount40", "mount60", "level10", "level60" }
+	"mount40", "mount60", "level10", "level60",
+	"petNew", "petHurt", "petDead", "petRevived", "petHungry", "ammoLow", "ammoOut" }
 
 local function OnOff(v) return v and "|cff40ff40on|r" or "|cffff4040off|r" end
 

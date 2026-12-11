@@ -41,6 +41,9 @@ ATLAS_INST_ENT_DROPDOWN = {};
 ATLAS_NUM_LINES = 24;
 ATLAS_CUR_LINES = 0;
 ATLAS_SCROLL_LIST = {};
+--line number in ATLAS_DATA of each ATLAS_SCROLL_LIST entry (differs while a search filters the list;
+--AtlasLoot uses it to find the loot table of a boss line)
+ATLAS_SCROLL_INDEX = {};
 
 ATLAS_DATA = {};
 ATLAS_SEARCH_METHOD = nil;
@@ -232,6 +235,7 @@ function Atlas_Search(text)
 	local i = 1;
 	while ( data[i] ~= nil ) do
 		ATLAS_SCROLL_LIST[i] = data[i][1];
+		ATLAS_SCROLL_INDEX[i] = data[i].atlasIndex or i;
 		i = i + 1;
 	end
 
@@ -915,6 +919,7 @@ function AtlasSimpleSearch(data, text)
 			if ( match ) then
 				new[n] = {};
 				new[n][1] = data[i][1];
+				new[n].atlasIndex = i;
 				n = n + 1;
 			end
 		end

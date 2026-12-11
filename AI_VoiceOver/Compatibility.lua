@@ -469,11 +469,14 @@ if Version.IsLegacyVanilla then
     end
 
     function Utils:PlaySound(soundData)
-        -- Interrupt NPC greeting voiceline
-        if Addon.db.profile.Audio.AutoToggleDialog then
+        -- Interrupt NPC greeting voiceline. Toggling "Enable All Sound" restarts every game sound (music,
+        -- ambience, combat), so do it only for a line that starts as the NPC is spoken to (SoundQueue sets
+        -- interruptGreeting), not for every queued line that follows or a resumed one.
+        if Addon.db.profile.Audio.AutoToggleDialog and soundData.interruptGreeting then
             SetCVar("MasterSoundEffects", 0)
             SetCVar("MasterSoundEffects", 1)
         end
+        soundData.interruptGreeting = nil
 
         PlaySoundFile(soundData.filePath)
         soundData.handle = 1 -- Just put something here to flag the sound as stoppable
@@ -628,7 +631,13 @@ if Version.IsLegacyVanilla or Version.IsLegacyBurningCrusade then
         ApplyMixinsAndOverrides(region, FontStringMixins)
         return region
     end
+    -- The texture made by the first call is re-used, as newer clients do. A new region used to be created on
+    -- every call and never freed: the stop-gossip button sets its three textures on every queue refresh and the
+    -- quest log play buttons on every QuestLog_Update, and the alpha set once after the first call was lost.
     function FrameOverrides:SetNormalTexture(file)
+        if self._normalTexture then
+            return self._normalTexture:SetTexture(file)
+        end
         local texture = self:CreateTexture(nil, "ARTWORK")
         local success = texture:SetTexture(file)
         texture:SetAllPoints()
@@ -640,6 +649,9 @@ if Version.IsLegacyVanilla or Version.IsLegacyBurningCrusade then
         return self._normalTexture
     end
     function FrameOverrides:SetPushedTexture(file)
+        if self._pushedTexture then
+            return self._pushedTexture:SetTexture(file)
+        end
         local texture = self:CreateTexture(nil, "ARTWORK")
         local success = texture:SetTexture(file)
         texture:SetAllPoints()
@@ -651,6 +663,9 @@ if Version.IsLegacyVanilla or Version.IsLegacyBurningCrusade then
         return self._pushedTexture
     end
     function FrameOverrides:SetDisabledTexture(file)
+        if self._disabledTexture then
+            return self._disabledTexture:SetTexture(file)
+        end
         local texture = self:CreateTexture(nil, "ARTWORK")
         local success = texture:SetTexture(file)
         texture:SetAllPoints()
@@ -662,6 +677,9 @@ if Version.IsLegacyVanilla or Version.IsLegacyBurningCrusade then
         return self._disabledTexture
     end
     function FrameOverrides:SetHighlightTexture(file)
+        if self._highlightTexture then
+            return self._highlightTexture:SetTexture(file)
+        end
         local texture = self:CreateTexture(nil, "HIGHLIGHT")
         local success = texture:SetTexture(file)
         texture:SetAllPoints()

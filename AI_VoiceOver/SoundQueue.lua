@@ -101,6 +101,9 @@ function SoundQueue:AddSoundToQueue(soundData)
 
     -- If the sound queue only contains one sound, play it immediately
     if self:GetQueueSize() == 1 and not Addon.db.char.IsPaused then
+        -- Only a line that starts as it is added can cut the NPC's own greeting (1.12 restarts all game sound
+        -- for that, see Utils:PlaySound); queued lines and resumed ones start long after any greeting.
+        soundData.interruptGreeting = true
         self:PlaySound(soundData)
     end
 

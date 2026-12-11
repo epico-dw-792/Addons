@@ -57,3 +57,30 @@ sayfalı büyü kitabı ve üç ağacı yan yana gösteren modern yetenek pencer
 - `/msb reset` – ayarları sıfırlar.
 - `/msb check` – oyunun her yetenek ağacı için bildiği: gösterilen, adı olmayan, ön koşulu eksik yetenekler.
 - Kitaptaki dişli simgesi: öğrenilmemiş büyüler, vurgular, yazı boyutu, açık/koyu yazı.
+
+## 11 Aralık 2026 incelemesi
+- **Boş eylem yuvaları açık kalıyordu:** Kitap kapanınca ek eylem çubuklarının ızgarası iki kez
+  gizleniyordu (bizim pencere + Blizzard'ın `SpellBookFrame_OnHide`'ı), girişteki görünmez aç-kapa
+  da bir kez daha gizliyordu. Sayaç sıfırın altına iniyor, kitap bir kez açıldıktan sonra ek
+  çubukların boş yuvaları ekranda kalıyordu. Artık ızgara her açılışta bir kez gösteriliyor,
+  kapanınca Blizzard'ınki bir kez gizliyor (`MSB_Spellbook.lua`, `MSB_Settings.lua`,
+  `/msb` geri açarken de aynı işlev: `MSB_SlashCommands.lua`).
+- **Büyü simgelerinde bekleme süresi hiç görünmüyordu:** 1.12'de `GetSpellCooldown` büyü adı değil
+  kitap sırası ister; ad ile sorgu hep hata verip sessizce yutuluyordu. Artık sıra numarasıyla,
+  yalnızca o sıra hâlâ aynı büyüyse soruluyor ve süre yalnızca değişince işleniyor
+  (`MSB_SpellItem.lua`).
+- **Pasif büyüler:** 1.12'deki adı `IsSpellPassive`; eskiden yalnızca rütbesi tam "Passive" olanlar
+  pasif sayılıyordu, "Racial Passive" olanlar (Nature Resistance gibi) kullanılabilir büyü gibi
+  çiziliyordu. Artık pasifler arasında (`MSB_Compat.lua`).
+- **Sayfa çevirme sesi** çalmıyordu: ses adı 1.12'de "igAbiliityPageTurn" (çift i). Düzeltildi.
+- **Shift + tık ile sohbete büyü:** Öğrenilmemiş (gri) bir büyüde Lua hatası veriyordu; SuperWoW'un
+  büyü numarası yoksa kitaptaki sıra numarası yanlış bir bağlantıya giriyordu. İkisinde de artık
+  büyünün adı yazılıyor.
+- **Pet sekmesi:** Pet sekmesi açıkken pet gidince (öldü / gönderildi) sınıf sekmesine geçiliyor ama
+  sekme seçili görünmüyor, son sekme de kaydedilmiyordu. Düzeltildi (`MSB_Tabs.lua`).
+- **Yetenek penceresinin yeri ve boyu** kaydediliyor ama girişte geri yüklenmiyordu (pencere,
+  ayarlar oyundan okunmadan yaratılıyor). Artık ilk açılışta kaydedilen yer ve boy kullanılıyor
+  (`MSB_TalentTree.lua`).
+- `/msb reset` sonrası /reload yapılmadan dişli menüsünde "Spell icon frame" Lua hatası veriyordu;
+  sıfırlama artık bu varsayılanları da yazıyor.
+- Yanlışlıkla genel (global) olan `spells` değişkeni yerel yapıldı.

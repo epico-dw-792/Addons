@@ -1,6 +1,6 @@
 -- Inner Voice: what your character thinks.
 -- Simple English, fantasy flavour, lore of World of Warcraft 1.12.
--- Placeholders: {name} your name, {city} your home city, {zone}, {level}.
+-- Placeholders: {name} your name, {city} your home city, {zone}, {level}, {pet} your pet's name.
 -- A category's pool is: the lines for your race + the general lines.
 
 InnerVoice_Lines = { general = {}, races = {}, classes = {} }
@@ -219,6 +219,46 @@ G.dusk = {
 	"The first stars. Time to be careful.",
 }
 
+-- the companion (a hunter's pet) and the arrows
+G.petNew = {
+	"{pet}. A name for a new friend. We will learn each other's ways.",
+	"It still watches me as if it might run. Give it time.",
+	"{pet} follows me now. Whatever it was before, it is mine to look after.",
+	"A wild thing that chose to stay. I will not make it regret that.",
+}
+G.petHurt = {
+	"Hold on, {pet}!",
+	"{pet} is bleeding. Finish this, quickly.",
+	"Not {pet}. Not today.",
+	"Stay with me, {pet}.",
+}
+G.petDead = {
+	"{pet}... no.",
+	"I was too slow. {pet} paid for it.",
+	"Get up, {pet}. Please, get up.",
+	"{pet} fell for me. I will not forget it.",
+}
+G.petRevived = {
+	"There you are. Never do that to me again.",
+	"Welcome back, {pet}. Shake it off.",
+	"{pet} breathes again. So do I.",
+}
+G.petHungry = {
+	"{pet} keeps eyeing my pack. I owe it a meal.",
+	"A hungry beast is an unhappy one. Time to feed {pet}.",
+	"{pet} has gone sullen. When did I last feed it?",
+	"Even loyalty needs a full belly.",
+}
+G.ammoLow = {
+	"My ammunition is running low. Every shot counts now.",
+	"Not many shots left. I should restock in the next town.",
+	"I can count my shots on a few hands. Not good.",
+}
+G.ammoOut = {
+	"Out of ammunition. A hunter's worst nightmare.",
+	"Empty. Not a single shot left.",
+}
+
 -- ============================================================
 -- RACES (keys are the race tokens of UnitRace: Scourge = Undead)
 -- ============================================================
@@ -378,6 +418,9 @@ L.races.NightElf = {
 	landing = { "The hippogryph flew well. I should bring it something sweet next time." },
 	armorYellow = { "My gear is worn. A Sentinel always takes care of her weapons, and so must I." },
 	mount40 = { "A nightsaber of my own. The great cats of Darnassus are waiting for me." },
+	petNew = { "Elune, watch over {pet} as you watch over me." },
+	petRevived = { "Elune be thanked. {pet} is back on its feet." },
+	petHungry = { "{pet} has the look of a cat that has not eaten under the moon. My fault." },
 }
 
 L.races.Orc = {

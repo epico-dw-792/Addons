@@ -2,6 +2,7 @@
 ## Title: Cinematic Travel
 ## Notes: Uçuş rotalarında arayüzü gizler ve sinematik siyah barlar ekler.
 ## Author: Mert
-## Version: 1.0
+## Version: 1.1
+## SavedVariables: CinematicTravelDB
 
 CinematicTravel.lua

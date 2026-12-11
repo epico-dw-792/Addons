@@ -74,3 +74,12 @@ içinde saklanır.
   `ClassSubPatterns`, `Atlastextbase`, `dataSource_backup`, `quantityFrame`, `itemModified`,
   `itemRequiredLevel`, `pricetext1-5`, `priceicon1-5`.
 - `Core\AtlasLoot.xml`: `Vplus.lua` dosya adı gerçek adıyla (`VPlus.Lua`) yazıldı.
+
+## 11 Aralık 2026 incelemesi
+
+- `Core\AtlasLoot.lua` (boss listesi): Atlas'ın arama kutusuyla liste süzülünce çanta simgeleri ve tıklama
+  yanlış boss'a gidiyordu (ör. Ragefire Chasm'da "a" araması: Bazzalan satırı Taragaman'ın ganimetini
+  açıyordu, "Jergosh" aramasında Jergosh'un simgesi yoktu). Artık satırın asıl listedeki sırası kullanılıyor.
+- `Core\AtlasLoot.lua` (tarif bağlantısı): sohbet satırı açıkken bir tarife Shift+tık, yapılan eşya
+  istemci önbelleğinde yoksa Lua hatası veriyordu. Artık o durumda tarifin adı yazılıyor (önbellekteyse
+  eskisi gibi eşya bağlantısı).

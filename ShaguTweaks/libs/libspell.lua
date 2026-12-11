@@ -126,4 +126,15 @@ function libspell.GetSpellInfo(index, bookType)
   return name, rank, icon, castingTime, minRange, maxRange
 end
 
+-- A new spell or rank moves every spell after it to the next spellbook index,
+-- and a new rank is the new highest rank: the lookups above were cached for
+-- the whole session (a "#showtooltip" macro then showed the icon of the spell
+-- that took the old index). Forget them whenever the spellbook changes.
+local reset = CreateFrame("Frame")
+reset:RegisterEvent("LEARNED_SPELL_IN_TAB")
+reset:RegisterEvent("SPELLS_CHANGED")
+reset:SetScript("OnEvent", function()
+  spellmaxrank, spellindex, spellinfo = {}, {}, {}
+end)
+
 ShaguTweaks.libspell = libspell

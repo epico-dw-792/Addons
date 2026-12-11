@@ -624,7 +624,7 @@ function FHH_Find(spellID, rankNum, findAll)
 	if (zoneConnections == nil) then
 		-- player is in an unknown zone; instead of doing nothing, let's pick a known zone to start searching from.
 		local _, race = UnitRace("player");
-		if (race == "Night Elf") then
+		if (race == "NightElf" or race == "Night Elf") then -- UnitRace's second value is "NightElf"
 			zoneName = "Teldrassil";
 		elseif (race == "Dwarf") then
 			zoneName = "Dun Morogh";

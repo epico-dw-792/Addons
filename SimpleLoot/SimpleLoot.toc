@@ -1,5 +1,5 @@
 ## Interface: 11200
 ## Title: SimpleLoot
 ## Notes: Hafif ve animasyonlu loot, exp ve gold penceresi.
-## Version: 1.0
+## Version: 1.0.1
 SimpleLoot.lua

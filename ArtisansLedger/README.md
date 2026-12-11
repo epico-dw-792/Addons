@@ -79,6 +79,8 @@ Folio'yu da kur (zip'te var). Yeni addon ve yeni dokular olduğu için **oyunu t
 açman gerekir**; `/reload` yetmez.
 
 ## Sürümler
+**1.1.3** - Skills sekmesindeki *Unlearn* onayı kitabın arkasında kalmıyor (bkz. DEGISIKLIKLER.md).
+
 **1.1.2** - Meslek şeritleri temizlendi (yuvarlak köşeler, kenar, gölge); amblemler ince altın
 halkada. Bütün yuvarlak resimler aynı boyda. Tarif ve beceri sayfasındaki büyük ikon altın
 çerçevenin içine tam oturuyor. Listelerdeki başlıklar (Class Skills, Weapon Skills, Bags...) ince

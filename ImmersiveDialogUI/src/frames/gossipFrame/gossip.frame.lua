@@ -256,6 +256,26 @@ local function GossipDimVoiceOverFrame(frame)
     frame:SetAlpha(0)
 end
 
+-- FIX: VoiceOver çerçevesi yalnızca diyalog açılırken saydamlaştırılıyordu. Diyalog sürerken ilk kez
+-- görünürse (ör. "Continue" sonrası teslim sesi başlayınca; ilerleme sayfasının sesi yok, çerçeve o ana
+-- kadar gizliydi) kara bandın üstünde tam görünür kalıyordu. Diyalog olaylarından bir kare sonra (VoiceOver
+-- da aynı olayı işlemiş olur) görünür ve saydamlaştırılmamışsa saydamlaştırılır; geri getirme listesine
+-- girdiği için diyalog bitince eski alfasına döner.
+local gossipVODimmer = CreateFrame("Frame")
+gossipVODimmer:Hide()
+gossipVODimmer:SetScript("OnUpdate", function()
+    this:Hide()
+    local f = VoiceOverFrame
+    if not f or f.iduiSavedAlpha ~= nil or not f.IsVisible or not f:IsVisible() then return end
+    if (DGossipFrame and DGossipFrame:IsVisible()) or (DQuestFrame and DQuestFrame:IsVisible()) then
+        GossipDimVoiceOverFrame(f)
+    end
+end)
+
+function IDUI_DimVoiceOverLater()
+    gossipVODimmer:Show()
+end
+
 -- FIX: Durumu oyun tarafından yönetilen çerçeveleri körlemesine geri gösterme
 -- (diyalog sonrası eski NPC ipucu ekranda asılı kalıyordu; hedef kalmadıysa boş hedef çerçevesi).
 local function GossipCanRestoreFrame(frame)
@@ -334,36 +354,79 @@ local function FixGossipParents()
     layoutApplied["GossipParentsFixed"] = true
 end
 
+-- Letterbox bands. They slide in and out (0.25 s) and are 18% of the screen, the same as
+-- Cinematic Travel's flight bands and ZoneIntro's. gossip.frame.lua and quest.frame.lua both
+-- define these two functions with the same body; the state lives in IDUI_BlackBarSlide.
+local function IDUIBarSlider()
+    local S = IDUI_BlackBarSlide
+    if type(S) ~= "table" then
+        S = { cur = 0, goal = 0 }
+        IDUI_BlackBarSlide = S
+    end
+    if not S.frame then
+        S.frame = CreateFrame("Frame")
+        S.frame:Hide()
+        S.frame:SetScript("OnUpdate", function()
+            local full = (GetScreenHeight() or 768) * 0.18
+            local target = S.goal * full
+            local step = full / 0.25 * (arg1 or 0)
+            if S.cur < target then
+                S.cur = math.min(target, S.cur + step)
+            else
+                S.cur = math.max(target, S.cur - step)
+            end
+            if DQuestTopBlackBar then DQuestTopBlackBar:SetHeight(S.cur + 10) end
+            if DQuestBottomBlackBar then DQuestBottomBlackBar:SetHeight(S.cur + 10) end
+            if S.cur == target then
+                this:Hide()
+                if S.cur <= 0 then
+                    if DQuestTopBlackBar then DQuestTopBlackBar:Hide() end
+                    if DQuestBottomBlackBar then DQuestBottomBlackBar:Hide() end
+                end
+            end
+        end)
+    end
+    return S
+end
+
 function ShowBlackBars()
     local screenWidth = GetScreenWidth() or 1024;
-    local screenHeight = GetScreenHeight() or 768;
-    local barHeight = screenHeight * 0.18;
 
     if not DQuestTopBlackBar then
         DQuestTopBlackBar = CreateFrame("Frame", nil, UIParent);
-        DQuestTopBlackBar:SetFrameStrata("BACKGROUND");
+        DQuestTopBlackBar:SetFrameStrata("HIGH");
         DQuestTopBlackBar:SetBackdrop({ bgFile = "Interface\\Addons\\ImmersiveDialogUI\\src\\assets\\art\\parchment\\BlackBar" });
         DQuestTopBlackBar:SetBackdropColor(0, 0, 0, 1);
         DQuestTopBlackBar:SetPoint("TOPLEFT", UIParent, "TOPLEFT", -5, 5);
     end
-    DQuestTopBlackBar:SetWidth(screenWidth+10);
-    DQuestTopBlackBar:SetHeight(barHeight+10);
-    DQuestTopBlackBar:Show();
     if not DQuestBottomBlackBar then
         DQuestBottomBlackBar = CreateFrame("Frame", nil, UIParent);
-        DQuestBottomBlackBar:SetFrameStrata("BACKGROUND");
+        DQuestBottomBlackBar:SetFrameStrata("HIGH");
         DQuestBottomBlackBar:SetBackdrop({ bgFile = "Interface\\Addons\\ImmersiveDialogUI\\src\\assets\\art\\parchment\\BlackBar" });
         DQuestBottomBlackBar:SetBackdropColor(0, 0, 0, 1);
         DQuestBottomBlackBar:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", -5, -5);
     end
+    DQuestTopBlackBar:SetWidth(screenWidth+10);
     DQuestBottomBlackBar:SetWidth(screenWidth+10);
-    DQuestBottomBlackBar:SetHeight(barHeight+10);
+    local S = IDUIBarSlider()
+    if S.cur <= 0 then
+        DQuestTopBlackBar:SetHeight(10);
+        DQuestBottomBlackBar:SetHeight(10);
+    end
+    DQuestTopBlackBar:Show();
     DQuestBottomBlackBar:Show();
+    if S.goal ~= 1 then
+        S.goal = 1
+        S.frame:Show()
+    end
 end
 
 function HideBlackBars()
-    if DQuestTopBlackBar then DQuestTopBlackBar:Hide() end
-    if DQuestBottomBlackBar then DQuestBottomBlackBar:Hide() end
+    local S = IDUIBarSlider()
+    if S.goal ~= 0 then
+        S.goal = 0
+        S.frame:Show()
+    end
 end
 
 function HideDefaultFrames()
@@ -442,6 +505,10 @@ function DGossipFrame_OnEvent()
             ShowUIPanel(DGossipFrame);
             ShowBlackBars();
             if (not DGossipFrame:IsVisible()) then
+                -- FIX: arayüz gizliyken (Alt+Z) pencere görünmez kalıyor ve OnHide hiç çalışmıyordu; kara
+                -- bantlar açık kalıyor, arayüz geri gelince ekranda takılı kalıyordu.
+                RestoreGossipHiddenFrames()
+                HideBlackBars()
                 DGossipFrame_CloseUI();
                 return;
             end
@@ -467,6 +534,7 @@ function DGossipFrame_OnEvent()
         IDUICamIn();
         StartGossipPagination(GetGossipText());
         DGossipKeyFrame:EnableKeyboard(true)
+        IDUI_DimVoiceOverLater()
     elseif (event == "GOSSIP_CLOSED") then
         DGossipKeyFrame:EnableKeyboard(false)
         local waitQuest = gossipExpectQuest and (GetTime() - gossipExpectQuest) < 5

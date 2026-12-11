@@ -48,3 +48,9 @@ dokunulmaz.
 - `Libs/AceConsole-2.0`: kullanım çıktısındaki `s` ve `desc` genel değişken sızıntıları yerelleştirildi
   (aynı hata SuperAPI'deki daha yeni kopyada da var; oyunda etkin olan o kopyadır).
 - Genel değişkenler: kaldırılan `activate`, `s`, `desc`; eklenen yok. `Lern2Spell`, `Lern2SpellDB` ve komutlar aynı.
+
+## 11 Aralık 2026 incelemesi
+- `Lern2Spell.lua`: Rütbesine göre simgesi değişen büyüler (ör. Conjure Water / Conjure Food) artık
+  yine yükseltiliyor. Önceki hızlandırma yalnızca yeni rütbenin simgesini taşıyan düğmelere
+  bakıyordu; eski rütbenin simgesi farklı olunca düğme atlanıyordu. Artık büyünün kitaptaki bütün
+  rütbelerinin simgeleri sayılıyor (tarama yine yalnızca bu düğmelerle sınırlı).

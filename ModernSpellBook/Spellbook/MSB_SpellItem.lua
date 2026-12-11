@@ -173,10 +173,22 @@ class "CSpellItem"
 			local displayName = spellInfo.spellName
 
 			-- Get real spell ID from spellbook slot (3rd return of GetSpellName)
-			local realSpellID = spellInfo.spellID
+			local realSpellID = nil
 			if (spellInfo.bookType) then
 				local _, _, sid = GetSpellName(spellInfo.spellID, spellInfo.bookType)
 				if (sid) then realSpellID = sid end
+			end
+
+			-- Vanilla+ setup: the spell id is SuperWoW's 3rd return of GetSpellName. Without it the
+			-- spellbook slot number went into the link (a link to an unrelated spell); write the
+			-- name instead.
+			if (not realSpellID) then
+				if (spellInfo.spellRank and spellInfo.spellRank ~= "") then
+					ChatFrameEditBox:Insert(displayName .. "(" .. spellInfo.spellRank .. ")")
+				else
+					ChatFrameEditBox:Insert(displayName)
+				end
+				return
 			end
 
 			local link = "|cff71d5ff|Henchant:" .. realSpellID .. "|h[" .. displayName .. "]|h|r"
@@ -281,11 +293,21 @@ class "CSpellItem"
 					PickupSpell(spellInfo.spellID, BOOKTYPE_SPELL)
 				end
 			end)
+			-- Vanilla+ setup: 1.12's GetSpellCooldown takes (slot, bookType); a spell name only works
+			-- from 2.0 on, so the old by-name query always failed inside its pcall and no cooldown
+			-- was ever shown. Ask by slot, but only while that slot still holds this spell (slots
+			-- move when a spell is learned, until the page is redrawn), and pass the timer on only
+			-- when it changes (CooldownFrame_SetTimer restarts the model each call).
+			local slot, book = spellInfo.spellID, spellInfo.bookType
+			frame.msbCdStart, frame.msbCdDuration = nil, nil
+			if (cooldown) then cooldown:Hide() end   -- the pooled item may still show another spell's
 			frame:SetScript("OnUpdate", function()
-				if (not frame:IsVisible()) then return end
-				-- Query by spell name to avoid CTD from stale slot indices
-				local ok, start, duration, enable = pcall(GetSpellCooldown, spellInfo.castName or spellInfo.spellName)
-				if (ok and start and cooldown) then
+				if (not frame:IsVisible() or not cooldown or not slot or not book) then return end
+				if (book == BOOKTYPE_PET and not HasPetSpells()) then return end
+				if (GetSpellName(slot, book) ~= spellInfo.spellName) then return end
+				local start, duration, enable = GetSpellCooldown(slot, book)
+				if (start and (start ~= frame.msbCdStart or duration ~= frame.msbCdDuration)) then
+					frame.msbCdStart, frame.msbCdDuration = start, duration
 					local cdFunc = CooldownFrame_SetTimer or CooldownFrame_Set
 					if (cdFunc) then cdFunc(cooldown, start, duration, enable) end
 				end

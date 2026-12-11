@@ -68,3 +68,11 @@ aralık gösterir, ipucu yine öneri listesini verir).
   `Common_Variables`, `PLUGIN_POSITION`, `ITEM_QUALITY6_TOOLTIP_COLOR` gibi önekleri genel adlar eklentinin
   kendi dosyaları arasında paylaşıldığı için yeniden adlandırılmadı (bu kurulumda başka eklenti kullanmıyor).
   Girişteki "loaded" sohbet/ekran mesajı ve çerçeve katmanı (`FULLSCREEN`) orijinal haliyle bırakıldı.
+
+## 11 Aralık 2026 incelemesi
+- **İsteğe bağlı: çubuğu pencerelerin altına almak** (`/brlconfig strata`). Bölge çubuğu `FULLSCREEN`
+  katmanında olduğu için diyalogların, ImmersiveDialogUI'nin sinematik siyah bantlarının, büyü
+  kitabının ve yetenek penceresinin üstünde çiziliyor. Bu komutla çubuk ve yazısı `MEDIUM` katmanına
+  iner (hepsinin altında kalır); komut tekrar yazılınca eski haline döner. Karakter başına
+  `BRL_CONFIG` içinde (`low_strata`) saklanır; "Reset All" de eski haline döndürür.
+  **Varsayılan değişmedi** (`FULLSCREEN`).

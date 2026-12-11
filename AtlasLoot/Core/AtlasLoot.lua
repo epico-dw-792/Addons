@@ -614,7 +614,7 @@ Hooks the Atlas scroll frame.
 Required as the Atlas function cannot deal with the AtlasLoot button template or the added Atlasloot entries
 ]]
 function AtlasLoot_AtlasScrollBar_Update()
-	local line, lineplusoffset;
+	local line, lineplusoffset, bossID;
 	if (getglobal("AtlasBossLine1_Text") ~= nil) then
 		local zoneID = ATLAS_DROPDOWNS[AtlasOptions.AtlasType][AtlasOptions.AtlasZone];
 		--Update the contents of the Atlas scroll frame
@@ -623,20 +623,23 @@ function AtlasLoot_AtlasScrollBar_Update()
 		for line=1,ATLAS_NUM_LINES do
 			lineplusoffset = line + FauxScrollFrame_GetOffset(AtlasScrollBar);
 			if ( lineplusoffset <= ATLAS_CUR_LINES ) then
+				--line number in the unfiltered boss list: the loot tables are listed by it, and after a
+				--search in the Atlas window the shown lines are only some of them (wrong loot was linked)
+				bossID = (ATLAS_SCROLL_INDEX and ATLAS_SCROLL_INDEX[lineplusoffset]) or lineplusoffset;
 				getglobal("AtlasBossLine"..line.."_Text"):SetText(ATLAS_SCROLL_LIST[lineplusoffset]);
-				if AtlasLootItemsFrame.activeBoss == lineplusoffset then
+				if AtlasLootItemsFrame.activeBoss == bossID then
 					getglobal("AtlasBossLine"..line):Enable();
 					getglobal("AtlasBossLine"..line.."_Loot"):Hide();
 					getglobal("AtlasBossLine"..line.."_Selected"):Show();
-				elseif (AtlasLootBossButtons[zoneID]~=nil and AtlasLootBossButtons[zoneID][lineplusoffset] ~= nil and AtlasLootBossButtons[zoneID][lineplusoffset] ~= "") then
+				elseif (AtlasLootBossButtons[zoneID]~=nil and AtlasLootBossButtons[zoneID][bossID] ~= nil and AtlasLootBossButtons[zoneID][bossID] ~= "") then
 					getglobal("AtlasBossLine"..line):Enable();
 					getglobal("AtlasBossLine"..line.."_Loot"):Show();
 					getglobal("AtlasBossLine"..line.."_Selected"):Hide();
-				elseif (AtlasLootWBBossButtons[zoneID]~=nil and AtlasLootWBBossButtons[zoneID][lineplusoffset] ~= nil and AtlasLootWBBossButtons[zoneID][lineplusoffset] ~= "") then
+				elseif (AtlasLootWBBossButtons[zoneID]~=nil and AtlasLootWBBossButtons[zoneID][bossID] ~= nil and AtlasLootWBBossButtons[zoneID][bossID] ~= "") then
 					getglobal("AtlasBossLine"..line):Enable();
 					getglobal("AtlasBossLine"..line.."_Loot"):Show();
 					getglobal("AtlasBossLine"..line.."_Selected"):Hide();
-				elseif (AtlasLootBattlegrounds[zoneID]~=nil and AtlasLootBattlegrounds[zoneID][lineplusoffset] ~= nil and AtlasLootBattlegrounds[zoneID][lineplusoffset] ~= "") then
+				elseif (AtlasLootBattlegrounds[zoneID]~=nil and AtlasLootBattlegrounds[zoneID][bossID] ~= nil and AtlasLootBattlegrounds[zoneID][bossID] ~= "") then
 					getglobal("AtlasBossLine"..line):Enable();
 					getglobal("AtlasBossLine"..line.."_Loot"):Show();
 					getglobal("AtlasBossLine"..line.."_Selected"):Hide();
@@ -645,7 +648,7 @@ function AtlasLoot_AtlasScrollBar_Update()
 					getglobal("AtlasBossLine"..line.."_Loot"):Hide();
 					getglobal("AtlasBossLine"..line.."_Selected"):Hide();
 				end
-				getglobal("AtlasBossLine"..line).idnum = lineplusoffset;
+				getglobal("AtlasBossLine"..line).idnum = bossID;
 				getglobal("AtlasBossLine"..line):Show();
 			elseif ( getglobal("AtlasBossLine"..line) ) then
 				--Hide lines that are not needed
@@ -3480,8 +3483,10 @@ function AtlasLootItem_OnClick(arg1)
 			if tonumber(string.sub(this.itemID, 2)) < 100000 then
 				if ChatFrameEditBox:IsVisible() then
 					local craftitem = GetSpellInfoVanillaDB["craftspells"][tonumber(string.sub(this.itemID, 2))]["craftItem"]
-					if craftitem ~= nil and craftitem ~= "" then
-						local craftname = GetItemInfo(craftitem)
+					local craftname = (craftitem ~= nil and craftitem ~= "") and GetItemInfo(craftitem)
+					--a crafted item that is not in the client cache yet has no name: the recipe name is
+					--inserted instead of a Lua error (like recipes without a crafted item)
+					if craftname then
 						ChatFrameEditBox:Insert("\124"..string.sub(color, 2).."|Hitem:"..craftitem.."\124h["..craftname.."]|h|r");
 					else
 						ChatFrameEditBox:Insert(name);

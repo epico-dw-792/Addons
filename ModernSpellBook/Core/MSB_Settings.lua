@@ -39,10 +39,11 @@ class "CSettingsMenu"
 			ToggleDropDownMenu(1, nil, dropdown, settings.button, 0, 0)
 		end)
 
-		-- Hide dropdown when spellbook closes
+		-- Hide dropdown when spellbook closes. (The action bar grids are not hidden here any
+		-- more: Blizzard's SpellBookFrame_OnHide already does it, a second time made the count
+		-- go below zero.)
 		parent:SetScript("OnHide", function()
 			CloseDropDownMenus()
-			ActionBarHelper:HideAllGrids()
 		end)
 
 		ModernSpellBookFrame.settingsButton = self.button

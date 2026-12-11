@@ -74,11 +74,52 @@ Varsayılan ayarlar ve kayıtlı verileriniz (`pfQuest_config`, `pfQuest_history
 - **SuperAPI / ShaguTweaks**: `SetItemRef` kancaları zincirleniyor; görev dışı
   bağlantılar onlara iletilir.
 
-## Öneri (uygulanmadı)
+## Yalnızca İngilizce veritabanı (11 Aralık 2026)
 
-Bu pfQuest "full" paket: her girişte 9 dilin veritabanı (yaklaşık 28 MB fazladan
-metin) belleğe yükleniyor. Oyun istemciniz İngilizce (enUS/enGB) ise pfQuest'in
-yalnızca İngilizce olan "pfQuest-enUS" paketini kullanmak veya `pfQuest.toc`
-içindeki `init\koKR.xml` … `init\ptBR.xml` satırlarını kaldırmak giriş süresini ve
-bellek kullanımını belirgin şekilde azaltır. İstemci dili burada doğrulanamadığı
-için bu değişiklik yapılmadı (Almanca vb. istemcide bölge adları bozulurdu).
+`pfQuest.toc` artık yalnızca `init\data.xml`, `init\enUS.xml` ve `init\addon.xml`
+yüklüyor; `init\koKR.xml` … `init\ptBR.xml` satırları kaldırıldı. Bu, pfQuest'in resmî
+"pfQuest-enUS" paketiyle aynı düzen: her girişte okunmayan 8 dilin veritabanı (yaklaşık
+27 MB metin) artık belleğe yüklenmiyor, giriş ve `/reload` kısalıyor.
+
+- Neden güvenli: istemci dili enUS (`Config.wtf`: `PreferedLocale "enUS"`), pfQuest'in
+  "Translate" ayarı kullanılmıyor (Naisra'da "Reset Language"). pfQuest-vanillaplus yalnızca
+  `enUS-vanillaplus` yüklüyor ve öteki dillere `if pfDB[db][loc]` ile bakıyor.
+- Yan etkisi: görev penceresindeki "Translate" menüsünde artık öteki diller listelenmiyor
+  (pfQuest yüklü olmayan dilleri `database.lua` içinde listeden kendisi çıkarıyor).
+- `db/` altındaki dil klasörleri yerinde duruyor; geri almak için 8 satırı `init\enUS.xml`
+  satırının altına geri eklemek yeter.
+
+## 11 Aralık 2026 incelemesi
+
+- **quest.lua – kapalı (daraltılmış) başlıklar**: Görev günlüğünde bir bölge başlığı
+  kapatılınca oyun o başlığın altındaki görevleri listeden gizler. pfQuest bu görevleri
+  "günlükten çıktı" sanıp **tamamlanmış** olarak `pfQuest_history`'e yazıyor ve haritadaki
+  işaretlerini siliyordu (pfQuest günlüğünde ve InnkeeperRumors'ın günlüğünde yapılmamış görevler
+  "bitti" görünüyordu). Artık başlık kapalıyken bu görevler günlükte sayılıyor, tamamlandı diye
+  yazılmıyor. Gerçekten teslim edilen görev yine kaydediliyor (başlık kapalıyken teslim edildiyse
+  başlık açılınca ya da kaybolunca).
+- **tracker.lua – kapalı başlığın altındaki görev**: Bu görevlerin günlükte bir sıra numarası
+  olmadığı için izleyicide sağ tıklama artık hiçbir şey yapmıyor (boş numarayla
+  `SelectQuestLogEntry` çağrılmıyor).
+- **quest.lua – "Enable Quest Log Buttons"**: Ayar penceresinde bu seçenek oyun içinde açılınca,
+  arayüz yeniden yüklenene kadar her görev günlüğü güncellemesinde Lua hatası çıkıyordu (düğmeler
+  yalnızca girişte oluşturuluyor). Artık hata yok; düğmeler "Save & Close" (yeniden yükleme)
+  sonrası görünüyor.
+- **tracker.lua – gizli izleyici**: pfQuest'in görev izleyicisi kapalıyken bile (Naisra'da kapalı)
+  her `QUEST_LOG_UPDATE` / `QUEST_WATCH_UPDATE` / `QUEST_FINISHED` olayında her satırı yeniden
+  hesaplıyor, bütün satırları sıralayıp yeniden diziyordu. Artık izleyici gizliyken bu iş
+  yapılmıyor; izleyici açıldığında bütün satırlar bir kez yenileniyor. Görünüm aynı.
+- **map.lua – dünya haritası işaretleri**: Harita yalnızca bölge sıra numarasına bakarak
+  yenileniyordu; öteki kıtada aynı sıra numaralı bir bölgeye geçince (ör. hearthstone ya da
+  gemiyle kıta değiştirince) önceki bölgenin işaretleri yeni haritada, bir sonraki işaret
+  değişikliğine kadar yanlış yerlerde kalıyordu. Artık kıta da karşılaştırılıyor.
+- **map.lua – yaratık ipuçları**: Bir eklentinin bütün işaretleri silindiğinde (`/db clean`,
+  "Reset", dünya haritası menüsünde "All Quests / Tracked / Hide Quests" değişimi, izleme
+  listesinin kapatılması) yaratık ve nesne ipuçlarındaki görev satırları silinmiyordu; silinmiş
+  görevlerin bilgisi ipuçlarında kalıyordu. Ayrıca bir başlık silinince (InnkeeperRumors'ın
+  "Show on Map" temizliği) aynı görevin günlükteki ilerleme satırları da ipuçlarından gidiyordu.
+  Artık yalnızca silinen eklentinin ipucu kayıtları siliniyor.
+- **map.lua – Shift-tıklama**: Eklenti adı olmadan eklenmiş bir harita işaretine (ör. pfQuest
+  günlüğünde bir göreve tıklanarak gösterilen) Shift ile tıklamak haritadaki **bütün** işaretleri
+  (görevler, hancı izleme, aramalar) siliyordu. Artık yalnızca o işaret siliniyor.
+- Ayarlarınız ve kayıtlı verileriniz değiştirilmedi. Testler: `a_pfquest/tests/` (Lua 5.0).

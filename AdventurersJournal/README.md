@@ -25,6 +25,8 @@ değil, karakterinin ağzından kısa bir hikâye görürsün. Dil İngilizce ve
 - **İlerleme:** seviye (10, 20, 30, 40, 50, 60 için özel cümleler), yeni uçuş noktaları ve uçuşlar,
   itibar seviyesi değişimleri, yeni ev hanı, yeni öğrenilen büyüler, meslekte 75/150/225/300,
   ilk 1, 10, 50, 100, 250, 500, 1000 ve 5000 altın.
+- **Yoldaş (1.7):** avcının petleri. Kurulumda zaten olan pete bir kez "geriye dönük" bir sayfa satırı,
+  yeni evcilleştirilen her pete (adı, türü, bölge) bir satır, petin her düşüşüne (yeriyle) bir satır.
 - **Senin notların:** kitaptaki *Add note* düğmesiyle ya da `/journal note ...` ile kendi satırını yazarsın.
 
 Paragraflar bölge değişince, dört cümleden sonra ve ölümden önce bölünür; böylece sayfa
@@ -69,6 +71,9 @@ Kayıtlar karakter başına tutulur (`AdventurersJournalDB`).
 - Sohbete sadece kendi kısa "Journal:" bilgilerini yazar (ör. "written down."), başkasına hiçbir şey göndermez.
 
 ## Bu kurulumda yapılan değişiklikler
+**1.7** - Yoldaş
+- Petin günlüğe giriyor (yukarıda "Yoldaş"). Kayıtlı ayarlara `pets` ve `petsSeen` eklendi.
+
 **1.6** - Kendi penceresi Folio görünüşünde
 - Günlüğün kendi penceresi (Innkeeper Rumors yokken ya da `/journal window` ile) artık metal
   çerçeveli: halkada deri günlük resmi, kırmızı X; koyu taşın üstünde yırtık kenarlı bir parşömen,
@@ -124,3 +129,14 @@ Kayıtlar karakter başına tutulur (`AdventurersJournalDB`).
   satırları ve boş günler silinir (en son gün kalır). Görev, keşif gibi gerçek kayıtlara dokunulmaz.
 
 **1.0** - İlk sürüm, bu kurulum için yazıldı.
+
+## 11 Aralık 2026 incelemesi
+- **Oyunun işlevi her zaman çağrılıyor:** görev alma, teslim, bırakma ve uçuş kancaları günlüğe yazmayı
+  korumasız yapıyordu; günlükte bir hata çıksaydı oyunun kendi işlevi (görevi almak, teslim etmek,
+  bırakmak, uçmak) hiç çağrılmazdı. Artık günlüğün işi `pcall` içinde, oyunun işlevi her zaman çağrılıyor.
+- **"[]" yok:** teslimde oyun bir ödül eşyasını henüz yüklememişse adı boş geliyor ve sayfaya "[]"
+  yazılıyordu ("paid me with [], 2 [Healing Potion]..."). Artık adı gelmeyen eşya yazılmıyor
+  (Innkeeper Rumors 3.0.3'teki düzeltmenin aynısı).
+- **"an owl":** pet satırlarında türün adı sesli harfle başlayınca "a owl" yazıyordu (Teldrassil'de
+  bir avcının ilk evcilleştirdiği hayvan çoğu zaman Strigid Owl). Artık "an owl" / "An owl". Kayıtlar
+  değişmedi; eski satırlar da doğru okunuyor.

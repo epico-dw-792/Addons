@@ -1889,6 +1889,9 @@ IR.ui = {
     ShowQuest = ShowQuest,
     Refresh = function() if W:IsVisible() then Refresh() end end,
     Tab = function() return ui.tab end,
+    -- 3.0.5: for the old board's contract (CinematicTravel's campfire mode)
+    IsShown = function() return W:IsShown() end,
+    Close = function() if W:IsShown() then W:Hide() end end,
 }
 
 -- the game hides the quests under a collapsed header from everyone; keep them all open
@@ -2030,14 +2033,17 @@ learn:RegisterEvent("QUEST_COMPLETE")
 learn:SetScript("OnEvent", function() pcall(LearnFromQuestFrame) end)
 
 -- taking a quest you heard of as a rumor: remember who told you
+-- (3.0.5: all of it inside pcall, so nothing here can keep the quest from being accepted)
+local function RememberOrigin()
+    local title = A.CleanTitle(GetTitleText())
+    if not title then return end
+    local e, heard, zone = RumorOf(title)
+    if e and heard and heard.who then Origins()[title] = { who = heard.who, zone = zone, time = time() } end
+end
 if AcceptQuest then
     local origAccept = AcceptQuest
     AcceptQuest = function(a1, a2, a3)
-        local ok, title = pcall(function() return A.CleanTitle(GetTitleText()) end)
-        if ok and title then
-            local e, heard, zone = RumorOf(title)
-            if e and heard and heard.who then Origins()[title] = { who = heard.who, zone = zone, time = time() } end
-        end
+        pcall(RememberOrigin)
         return origAccept(a1, a2, a3)
     end
 end

@@ -264,6 +264,22 @@ T.learn = {
 }
 T.noteIntro = "I wrote down:"
 
+-- 1.x: the companion (a hunter's pet). {pet} its name, {family} what it is (wolf, cat ...)
+T.petNew = {
+	"I tamed {pet}, a {family}, in {zone}. It watched me a long time before it trusted me.",
+	"A {family} chose to follow me in {zone}. I named it {pet}.",
+	"{pet} joined me today, a {family} from {zone}. We will learn each other's ways.",
+}
+T.petFirst = {
+	"{pet} the {family} has walked at my side for some time now. It deserves a place in these pages.",
+	"I should have written about {pet} sooner. My {family} has been with me on every road so far.",
+}
+T.petDeath = {
+	"{pet} fell at {place}. I was too slow to save it.",
+	"At {place}, {pet} went down fighting for me.",
+	"{pet} was struck down at {place}. The silence after was the worst part.",
+}
+
 -- the first time you arrive somewhere: a short impression (simple English)
 T.zoneFlavor = {
 	-- Kalimdor

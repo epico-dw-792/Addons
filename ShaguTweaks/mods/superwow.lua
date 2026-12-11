@@ -21,9 +21,28 @@ local module = ShaguTweaks:register({
 module.enable = function(self)
   local libcast = ShaguTweaks.libcast
 
+  -- libcast.db got one entry for every unit that ever cast something (by GUID)
+  -- and kept it for the whole session. Every 30 seconds the entries whose cast
+  -- is over are dropped (the same as UnitCastingInfo clearing them); the
+  -- player's own entry (by name) is always kept.
+  local nextsweep = 0
+  local function Sweep(now)
+    local player = UnitName("player")
+    for unit, db in pairs(libcast.db) do
+      if unit ~= player and not (db.cast and db.start and db.casttime and db.start + db.casttime / 1000 > now) then
+        libcast.db[unit] = nil
+      end
+    end
+  end
+
   local unitcast = CreateFrame("Frame")
   unitcast:RegisterEvent("UNIT_CASTEVENT")
   unitcast:SetScript("OnEvent", function()
+    if GetTime() > nextsweep then
+      nextsweep = GetTime() + 30
+      Sweep(GetTime())
+    end
+
     if arg3 == "START" or arg3 == "CAST" or arg3 == "CHANNEL" then
       -- human readable argument list
       local guid = arg1

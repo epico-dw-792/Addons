@@ -68,3 +68,32 @@ yüklendikten sonra) `IsAddOnLoaded("WIIIUI")` ile yapılır. WIIIUI yoksa her �
 
 Lua 5.0 tarayıcısı, 5.0 sınır kontrolü (upvalue/local), sözdizimi kontrolü ve sahte (mock) 1.12 ortamında
 değişen kod yollarının testleri. Oyun içinde test edilmedi.
+
+## 11 Aralık 2026 incelemesi
+
+- **mods/nameplate-classcolor.lua** ("Nameplate Class Colors", açık) – İsim plakaları açıkken ve hedef yokken,
+  tanınmayan her yaratık adı için oyun gizlice bir an o yaratığı hedef alıp bırakıyordu (TargetByName +
+  ClearTarget), sadece oyuncu mu diye anlamak için. Bu, bütün eklentilere "hedef değişti" olayı gönderiyordu:
+  RPGCamera kamerayı odak görünümüne çevirip sonra geri dönüyordu, InnerVoice ve AdventurersJournal hiç seçilmemiş
+  bir hedef görüyordu. Artık SuperWoW varken plaka biriminin kimliği (GUID) doğrudan okunuyor: oyuncu plakaları yine
+  sınıf rengini alıyor (bilinmeyen oyuncular da), gizli hedef alma hiç yapılmıyor. SuperWoW yoksa eskisi gibi.
+- **mods/target-castbar.lua** ("Enemy Castbars", açık) – SuperWoW ile düşmanın kanal büyüleri (channel) hedef
+  çerçevesindeki çubukta dolarak gösteriliyordu; artık oyunun kendi kanal çubuğu gibi azalarak gösteriliyor.
+- **mods/superwow.lua** ("Super WoW Compatibility", açık) – Yakında büyü yapan her birim (GUID) için bir kayıt
+  açılıyor ve oturum boyunca hiç silinmiyordu (bellek sürekli büyüyordu). Artık 30 saniyede bir, büyüsü bitmiş
+  kayıtlar siliniyor; süren büyüler ve oyuncunun kendi kaydı kalıyor.
+- **libs/libspell.lua** – Büyü kitabı aramaları oturum boyunca saklanıyordu. Yeni bir büyü ya da rütbe öğrenilince
+  ondan sonraki büyülerin kitap sırası kayıyor, ama eski sıra kullanılmaya devam ediyordu: "/cast Büyü(Rank 1)"
+  satırlı makrolarda "Macro Icons" başka bir büyünün simgesini gösterebiliyordu; makroya yazılmış ama henüz
+  öğrenilmemiş bir büyü, öğrenildikten sonra da /reload'a kadar bulunamıyordu; hata ayıklayıcı süreleri için
+  rütbe yanlış okunabiliyordu. Artık büyü kitabı değişince (yeni büyü, rütbe) aramalar yeniden yapılıyor.
+- **main.lua** – Modüller yüklenirken biri hata verirse, sıradaki bütün modüller (rastgele bir kısmı) hiç
+  açılmıyordu. Artık diğerleri yine açılıyor; hata da hepsi yüklendikten sonra eskisi gibi sohbete yazılıyor.
+- **main.lua** – Aynı Lua hatası her karede tekrarlanınca (bozuk bir OnUpdate) sohbet saniyede onlarca kırmızı
+  satırla doluyordu ("Chat History" bunları da saklıyordu). Artık aynı hata bir kez yazılıyor; ancak en az bir
+  saniye durduktan sonra yeniden yazılıyor. Farklı hatalar her zaman yazılıyor.
+- **helpers.lua** – `GetItemLinkByName(nil)` (eşyasız bir posta gibi) 25818 eşya kimliğini boşuna tarıyordu;
+  artık hemen dönüyor.
+
+Doğrulama: Lua 5.0 derleme, tarayıcı ve sınır kontrolü; sahte 1.12 ortamında Lua 5.0 testleri (her düzeltme için
+eski kodda başarısız, yeni kodda başarılı). Oyun içinde test edilmedi.

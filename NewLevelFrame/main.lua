@@ -7,8 +7,17 @@ print = function(msg) if msg then DEFAULT_CHAT_FRAME:AddMessage(msg) end end
 newLevelFrame = CreateFrame("Frame", nil, UIParent)
 newLevelFrameTexture = newLevelFrame:CreateTexture(nil, "BACKGROUND")
 
+-- 1.3: while Cinematic Travel's or ImmersiveDialogUI's black bands are up (a quest turned in in a
+-- dialog is the usual level-up), the frame is drawn above them (DIALOG), else BACKGROUND as before
+local function BandsUp()
+    if TravelTopBlackBar and TravelTopBlackBar:IsVisible() then return true end
+    if DQuestTopBlackBar and DQuestTopBlackBar:IsVisible() then return true end
+    return false
+end
+
 function showNewLevelFrame(level)
     if newLevelFrame.footer then
+        newLevelFrame:SetFrameStrata(BandsUp() and "DIALOG" or "BACKGROUND")
         newLevelFrame.footer:SetText(string.format(NEW_LEVEL_NUM_STR, tonumber(level) or 0))
         if not newLevelFrame:IsVisible() or newLevelFrame:GetAlpha() < 0.1 then
             newLevelFrame:Show()

@@ -29,8 +29,13 @@ oturumlar arasında da hatırlanır.
 | Zırh sarıya/kırmızıya dönünce | "Bir demirciye gitmeliyim" |
 | Kafatası seviyeli bir düşmanı hedef alınca | "Ondan uzak durmalıyım" (zindanlarda susar) |
 | Uçuştan inince | Bacaklarım tutulmuş gibi cümleler |
-| Şafak (06:00) ve alacakaranlık (20:00) | Sunucu saatine göre, zindan dışındayken |
+| Şafak (06:00) ve alacakaranlık (20:00) | Gökyüzünün saatine göre, zindan dışındayken: ComfyAtmosphere bilgisayar saatini ya da sabit bir saati gösteriyorsa onun saati, yoksa sunucu saati |
 | Ölüm ve diriliş | Son düşünce, sonra rahatlama. Sadece hayalet olunca "dirildim" demez. |
+| **Yoldaş (1.1)**: yeni bir pet ilk kez gelince | Yeni dostla ilgili bir cümle (kurulumda zaten olan pet için söylenmez) |
+| Petin canı savaşta %30'un altına inince | "Dayan, {pet}!" gibi (2 dakikada bir) |
+| Pet ölünce / Revive Pet ile kalkınca | Üzüntü, sonra rahatlama |
+| Pet mutsuz (kırmızı) olunca | "Ona bir öğün borçluyum" gibi (10 dakikada bir) |
+| Avcının mühimmatı 100'ün altına inince / bitince | Birer kez; yeniden dolana kadar tekrar söylenmez |
 
 Seviye, eğitmen, zırh, uçuş ve gökyüzü düşünceleri savaş bitene kadar bekler. Uçuş sırasında da
 beklerler, çünkü CinematicTravel uçuşta sohbeti gizliyor. İki düşünce arasında en az 2,5 saniye olur.
@@ -62,7 +67,18 @@ Ayarlar ve cümle sırası karakter başına tutulur (`InnerVoiceDB`).
 - **CinematicTravel:** iniş düşüncesi, CinematicTravel arayüzü geri getirdikten sonra yazılır.
 - **NewLevelFrame, ZoneIntro:** onların gösterisi bitsin diye seviye ve şehir düşünceleri birkaç saniye
   sonra gelir.
+- **ComfyAtmosphere:** şafak ve alacakaranlık için DLL'in `comfyTimeShown` değeri okunur (yalnızca okunur; 1.2).
 - Hiçbir oyun işlevini sarmaz ya da değiştirmez, sadece olayları dinler.
 
 ## Bu kurulumda yapılan değişiklikler
-İlk sürüm (1.0), bu kurulum için yazıldı.
+- 1.1: Yoldaş düşünceleri (yukarıdaki tablo). `{pet}` petin adıyla doldurulur; gece elfi için Elune'lu birkaç satır var.
+  Kapatmak için `/iv companion off`. Denemek için `/iv test petHungry` gibi.
+- İlk sürüm (1.0), bu kurulum için yazıldı.
+
+## 11 Aralık 2026 incelemesi
+- **Şafak ve alacakaranlık gökyüzüyle aynı saatte (1.2):** Bu düşünceler hep sunucu saatine bakıyordu. ComfyAtmosphere
+  (comfyatmos.dll) gökyüzünü bilgisayarın saatine ya da sabit bir saate göre gösterebiliyor; 10 Aralık kayıtlarına göre senin ayarında bilgisayar
+  saati açık. O zaman "güneş doğuyor" düşüncesi gökyüzü gece iken gelebiliyordu. Artık Inner Voice, DLL'in yazdığı
+  `comfyTimeShown` değerini okur: bilgisayar saatinde o saat, sabit saatte o sabit saat (gökyüzü kıpırdamadığı için şafak
+  ve alacakaranlık düşüncesi gelmez), sunucu saatinde ya da DLL yoksa eskisi gibi sunucu saati kullanılır. Değer sadece
+  okunur, hiçbir şey değiştirilmez; DLL yoksa bir kez sorulur, sonra hiç sorulmaz.

@@ -2176,7 +2176,9 @@ function AlignXPBar()
 			end)
 		end
 
-		if(event == "UPDATE_EXHAUSTION")then
+		-- the rested part ends at XP + rested XP, so it moves with every XP change too (as the game's
+		-- own ExhaustionTick does); it was only redrawn on UPDATE_EXHAUSTION (epico-dw-792)
+		if(event == "UPDATE_EXHAUSTION" or event == "PLAYER_XP_UPDATE" or event == "PLAYER_LEVEL_UP")then
 			if( GetXPExhaustion() or 0 ~= 0)then
 				restedXpCalc = (xpProgBarMax * ( UnitXP("player")/UnitXPMax("player")) + xpProgBarMax * ( GetXPExhaustion()/UnitXPMax("player") ))
 			else
@@ -3934,6 +3936,11 @@ function AlignUI()
 					WIIIUI_leftpart.night_elf_tree:SetWidth(wc3UI_Options.uiScale*0.9846153)
 					WIIIUI_leftpart.night_elf_tree:SetHeight(wc3UI_Options.uiScale*1.03461538)
 				end
+				-- the "Center UI, no chat area" layouts are worked out once per session (AlignUltraWide
+				-- skips them now); the steps above have just undone them: say so (epico-dw-792)
+				if(rightPart_middle.centerSlimDone or rightPart_middle.centerSlimNoInvDone)then
+					ChatFrame1:AddMessage("|cffff0000WIIIUI WARNING - PLEASE RELOAD UI TO APPLY CHANGE")
+				end
 				AlignUltraWide()
 			end
 		
@@ -3986,7 +3993,6 @@ function LowHPWarning()
 			if(healthPercent <= (wc3UI_Options.hpWarning / 100))then
 
 				fullRedTime = 1
-				blackToRed = true
 				if(not evenStarted)then
 			
 					--if(not wc3UI_Options.EnableCustomize)then
@@ -3995,6 +4001,9 @@ function LowHPWarning()
 
 					evenStarted = true 
 					number = 0
+					-- the pulse starts towards red; every later UNIT_HEALTH set this again and turned the
+					-- pulse back up, so in a fight it only flickered near full red (epico-dw-792)
+					blackToRed = true
 
 
 					lowHPEvent:SetScript("OnUpdate", function()
@@ -5127,12 +5136,22 @@ function CheckResizeInput()
 
 	wc3UI_Options.uiScale = number
 
+	-- an empty box gave nil: ModifyPlayerPortrait then failed inside AlignUI, again every frame.
+	-- Keep the saved value instead (epico-dw-792)
 	editbox = _G['WIIIUI_menuEditboxPortraitHorizontal']
 	number = tonumber(editbox:GetText())
+	if(number == nil)then
+		number = tonumber(wc3UI_Options.PortraitAlignmentX) or 100
+		editbox:SetText(number)
+	end
 	wc3UI_Options.PortraitAlignmentX = number
 	
 	editbox = _G['WIIIUI_menuEditboxPortraitVertical']
 	number = tonumber(editbox:GetText())
+	if(number == nil)then
+		number = tonumber(wc3UI_Options.PortraitAlignmentY) or 100
+		editbox:SetText(number)
+	end
 	wc3UI_Options.PortraitAlignmentY = number
 
 	AlignUI()
@@ -5422,6 +5441,12 @@ function ChangeCastbarAlignment()
 	editbox = _G['WIIIUI_menuEditboxCastbarAlignment']
 	number = tonumber(editbox:GetText())
 
+	-- an empty box saved nil: AlignCastBar failed here, inside AlignUI and the login layout, again
+	-- every frame and on every later login. Keep the saved value instead (epico-dw-792)
+	if(number == nil)then
+		number = tonumber(wc3UI_Options.castbarAlignmentOption) or 190
+		editbox:SetText(number)
+	end
 	wc3UI_Options.castbarAlignmentOption = number
 	AlignCastBar()
 end
@@ -5435,6 +5460,11 @@ end
 function ChangeHPThreshold()
 	local editbox = _G['WIIIUI_menuEditboxHPThreshold']
 	local number = tonumber(editbox:GetText())
+	-- an empty box saved nil and every UNIT_HEALTH then failed (epico-dw-792)
+	if(number == nil)then
+		number = tonumber(wc3UI_Options.hpWarning) or 25
+		editbox:SetText(number)
+	end
 	wc3UI_Options.hpWarning= number
 	LowHPWarning()
 end
@@ -5713,6 +5743,11 @@ function ChangeRightBlackChatPart()
 	editbox = _G['WIIIUI_Config_RightPartWidth']
 	number = tonumber(editbox:GetText())
 
+	-- an empty box saved nil: SetWidth failed here and in the login layout (epico-dw-792)
+	if(number == nil)then
+		number = tonumber(wc3UI_Options.rightPartWidth) or wc3UI_Options.uiScale * 2.2
+		editbox:SetText(math.floor(number))
+	end
 	wc3UI_Options.rightPartWidth  = number
 	WIIIUI_rightpartBackground:SetWidth(number)
 

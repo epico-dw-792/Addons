@@ -132,7 +132,8 @@ class "CSpellBook"
 
 	OnShow = function(self)
 		PlaySound(SOUNDKIT.IG_SPELLBOOK_OPEN)
-		ActionBarHelper:ShowAllGrids()
+		-- the action bar grids are shown by SpellBookFrame_OnShow below (paired with Blizzard's
+		-- SpellBookFrame_OnHide, which hides them)
 
 		if (self.frame.isFirstLoad) then
 			self:AddAllRanksCheckBox()
@@ -696,7 +697,7 @@ class "CSpellBook"
 
 		for _, category in ipairs(allSpellCategories) do
 			if (AllSpells[category] ~= nil and table.getn(AllSpells[category]) > 0) then
-				spells = AllSpells[category]
+				local spells = AllSpells[category]   -- was an accidental global "spells"
 				if (currentPageRows +(table.getn(spells) < 3 and 3 or 4) > 7.5) then
 					currentPageRows = -2
 					drawingPageNumber = math.mod(drawingPageNumber, maxPagesPerView) +1
@@ -1078,7 +1079,13 @@ SpellBook = CSpellBook()
 
 MSB_OriginalSpellBookFrameOnShow = SpellBookFrame_OnShow
 
-SpellBookFrame_OnShow = function()
+-- Vanilla+ setup: Blizzard's SpellBookFrame_OnHide always calls MultiActionBar_HideAllGrids, so
+-- every show of SpellBookFrame must show the grids once (as Blizzard's own OnShow did). They were
+-- shown by our frame's OnShow and hidden twice (also by its OnHide), and not shown at all for the
+-- hidden open/close at login: the action buttons' showgrid count went below zero and empty
+-- slots of the extra action bars stayed on screen after the book was closed.
+MSB_ModernSpellBookFrameOnShow = function()
+	ActionBarHelper:ShowAllGrids()
 	if (ModernSpellBookFrame.isForceLoading) then return end
 	-- Hide ShaguTweaks parchment if it was added after our init
 	if (SpellBookFrame.Material) then
@@ -1087,6 +1094,7 @@ SpellBookFrame_OnShow = function()
 	ModernSpellBookFrame:Show()
 	SpellBookFrame:EnableMouse(false)
 end
+SpellBookFrame_OnShow = MSB_ModernSpellBookFrameOnShow
 
 -- Reset seen-available list on level up
 local levelTracker = CreateFrame("Frame")

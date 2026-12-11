@@ -11,7 +11,16 @@ print = print or message
 -- print lua errors into the chat frame. The handler is passed to
 -- seterrorhandler only: the global lua function "error" must keep its
 -- real behaviour (raise and abort), because every other addon relies on it.
+-- The same error repeated without a pause (a broken OnUpdate repeats it on
+-- every frame) is printed once, and again only after it stopped for a second.
+local lastError, lastErrorTime
 local ShaguTweaksErrorHandler = function(msg)
+  local now = GetTime()
+  if msg == lastError and lastErrorTime and now - lastErrorTime < 1 then
+    lastErrorTime = now
+    return
+  end
+  lastError, lastErrorTime = msg, now
   DEFAULT_CHAT_FRAME:AddMessage("|cffff0000".. (msg or "nil" ))
 end
 seterrorhandler(ShaguTweaksErrorHandler)
@@ -54,6 +63,7 @@ ShaguTweaks:SetScript("OnEvent", function()
   ShaguTweaks_config.overwrites = ShaguTweaks_config.overwrites or {}
 
   -- read all registered mods
+  local failed
   for title, mod in pairs(ShaguTweaks.mods) do
     -- write initial default config
     if not ShaguTweaks_config[title] then
@@ -75,11 +85,15 @@ ShaguTweaks:SetScript("OnEvent", function()
       end
     end
 
-    -- load enabled mods
+    -- load enabled mods (one module failing no longer keeps the modules after
+    -- it from loading: its error is raised once all of them are loaded)
     if mod.expansions[expansion] and ShaguTweaks_config[title] == 1 then
-      mod:enable()
+      local ok, err = pcall(mod.enable, mod)
+      if not ok and not failed then failed = err end
     end
   end
+
+  if failed then error(failed, 0) end
 end)
 
 ShaguTweaks.register = function(self, mod)

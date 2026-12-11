@@ -250,7 +250,9 @@ local function RewardText(choice)
 	local function item(kind, i)
 		local link = GetQuestItemLink and GetQuestItemLink(kind, i)
 		local name, _, count = GetQuestItemInfo(kind, i)
-		link = link or (name and ("[" .. name .. "]"))
+		-- 1.7.1: an item the game has not loaded yet has an empty name: no "[]" on the page
+		if link == "" then link = nil end
+		link = link or ((name and name ~= "") and ("[" .. name .. "]") or nil)
 		if link then
 			if count and count > 1 then link = count .. " " .. link end
 			tinsert(got, link)
@@ -349,6 +351,15 @@ local function Sentence(e)
 	elseif k == "learn" then return Fill(FromList(T.learn, v), f)
 	elseif k == "note" then return T.noteIntro .. " \"" .. (a.text or "") .. "\""
 	elseif k == "resume" then return Fill(FromList(T.resume, v), f)
+	elseif k == "pet" then
+		local list = (a.mode == "first" and T.petFirst) or (a.mode == "death" and T.petDeath) or T.petNew
+		local s = FromList(list, v)
+		-- 1.7.1: "an owl", not "a owl"
+		if type(f.family) == "string" and sfind(f.family, "^[AEIOUaeiou]") then
+			s = sgsub(s, "^([Aa]) {family}", "%1n {family}")
+			s = sgsub(s, "([^%a])([Aa]) {family}", "%1%2n {family}")
+		end
+		return Fill(s, f)
 	end
 	return ""
 end
@@ -715,53 +726,71 @@ end
 -- hooks on the game's own actions (all chained)
 -- ------------------------------------------------------------
 
+-- 1.7.1: what the journal writes runs inside pcall, so an error in it can never keep the game
+-- from accepting, turning in or abandoning a quest, or from taking the flight
+local function NoteAccept()
+	local title, npc = GetTitleText(), UnitName("npc")
+	AJ.pendingAccept = { title = title, npc = npc, t = GetTime() }
+	RecordAccept(title, npc)
+end
+
+local function NoteComplete(choice)
+	local title, npc = GetTitleText(), UnitName("npc")
+	if title and title ~= "" and not RecentlyRecorded("complete", title) then
+		MarkRecorded("complete", title)
+		local list = npc and T.complete or T.completeNoNpc
+		local args = { title = title, npc = npc }
+		local ok, got = pcall(RewardText, choice)
+		if ok and got then
+			args.got = got
+			args.gv = math.random(getn(T.completeGot))
+		end
+		Add("complete", args, npc and "complete" or "completeNoNpc", getn(list))
+	end
+end
+
+local function NoteAbandon()
+	local sel = GetQuestLogSelection and GetQuestLogSelection()
+	local title = sel and sel > 0 and GetQuestLogTitle(sel)
+	if title then Add("abandon", { title = title }, "abandon", getn(T.abandon)) end
+end
+
+local function NoteFlight(node)
+	local to = node and TaxiNodeName(node)
+	local _, from = KnownTaxiNodes()
+	if to and from and to ~= from then
+		Add("flight", { from = from, to = to }, "flight", getn(T.flight))
+	end
+end
+
 local function HookAll()
 	if AJ.hooked then return end
 	AJ.hooked = true
 	if type(AcceptQuest) == "function" then
 		local orig = AcceptQuest
 		AcceptQuest = function(a1, a2, a3)
-			local title, npc = GetTitleText(), UnitName("npc")
-			AJ.pendingAccept = { title = title, npc = npc, t = GetTime() }
-			RecordAccept(title, npc)
+			pcall(NoteAccept)
 			return orig(a1, a2, a3)
 		end
 	end
 	if type(GetQuestReward) == "function" then
 		local orig = GetQuestReward
 		GetQuestReward = function(a1, a2, a3)
-			local title, npc = GetTitleText(), UnitName("npc")
-			if title and title ~= "" and not RecentlyRecorded("complete", title) then
-				MarkRecorded("complete", title)
-				local list = npc and T.complete or T.completeNoNpc
-				local args = { title = title, npc = npc }
-				local ok, got = pcall(RewardText, a1)
-				if ok and got then
-					args.got = got
-					args.gv = math.random(getn(T.completeGot))
-				end
-				Add("complete", args, npc and "complete" or "completeNoNpc", getn(list))
-			end
+			pcall(NoteComplete, a1)
 			return orig(a1, a2, a3)
 		end
 	end
 	if type(AbandonQuest) == "function" then
 		local orig = AbandonQuest
 		AbandonQuest = function(a1, a2, a3)
-			local sel = GetQuestLogSelection and GetQuestLogSelection()
-			local title = sel and sel > 0 and GetQuestLogTitle(sel)
-			if title then Add("abandon", { title = title }, "abandon", getn(T.abandon)) end
+			pcall(NoteAbandon)
 			return orig(a1, a2, a3)
 		end
 	end
 	if type(TakeTaxiNode) == "function" then
 		local orig = TakeTaxiNode
 		TakeTaxiNode = function(a1, a2, a3)
-			local to = a1 and TaxiNodeName(a1)
-			local _, from = KnownTaxiNodes()
-			if to and from and to ~= from then
-				Add("flight", { from = from, to = to }, "flight", getn(T.flight))
-			end
+			pcall(NoteFlight, a1)
 			return orig(a1, a2, a3)
 		end
 	end
@@ -771,7 +800,62 @@ end
 -- events
 -- ------------------------------------------------------------
 
+-- the companion (a hunter's pet): a new one is written down once, its falls too
+local function PetName()
+	if not UnitExists("pet") then return nil end
+	if HasPetUI then
+		local _, isHunterPet = HasPetUI()
+		if not isHunterPet then return nil end
+	end
+	local name = UnitName("pet")
+	if not name or name == "" or name == UNKNOWNOBJECT or name == "Unknown" then return nil end
+	return name
+end
+
+local function CheckPet(first)
+	if not DB then return end
+	DB.pets = DB.pets or {}
+	local name = PetName()
+	if first and not DB.petsSeen then
+		-- the first look: a pet you already have gets its page now, once. The game may name the
+		-- pet a moment after login, so a pet that comes in the next 20 seconds counts as this look.
+		DB.petsSeen = true
+		AJ.firstLookUntil = GetTime() + 20
+		if name and not DB.pets[name] then
+			local family = string.lower(UnitCreatureFamily and UnitCreatureFamily("pet") or "beast")
+			DB.pets[name] = { f = family, t = time() }
+			AJ.firstLookUntil = nil
+			Add("pet", { mode = "first", pet = name, family = family }, "petFirst", getn(T.petFirst))
+		end
+		return
+	end
+	DB.petsSeen = true
+	if not name or DB.pets[name] then return end
+	local family = string.lower(UnitCreatureFamily and UnitCreatureFamily("pet") or "beast")
+	DB.pets[name] = { f = family, t = time() }
+	if AJ.firstLookUntil and GetTime() < AJ.firstLookUntil then
+		AJ.firstLookUntil = nil
+		Add("pet", { mode = "first", pet = name, family = family }, "petFirst", getn(T.petFirst))
+	else
+		Add("pet", { mode = "new", pet = name, family = family }, "petNew", getn(T.petNew))
+	end
+end
+
+local function CheckPetDeath()
+	local name = PetName()
+	if not name then AJ.petDead = nil return end
+	if UnitIsDead("pet") then
+		if not AJ.petDead then
+			AJ.petDead = true
+			Add("pet", { mode = "death", pet = name, place = Place() }, "petDeath", getn(T.petDeath))
+		end
+	elseif (UnitHealth("pet") or 0) > 0 then
+		AJ.petDead = nil
+	end
+end
+
 local EVENTS = {
+	"UNIT_PET", "UNIT_HEALTH",
 	"VARIABLES_LOADED", "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA", "PLAYER_LEVEL_UP",
 	"PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST", "PLAYER_MONEY", "TAXIMAP_OPENED",
 	"PLAYER_TARGET_CHANGED", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "PLAYER_LOGOUT",
@@ -876,6 +960,14 @@ AJ:SetScript("OnEvent", function()
 	end
 	if not DB then return end
 
+	if event == "UNIT_HEALTH" then
+		if arg1 == "pet" then CheckPetDeath() end
+		return
+	elseif event == "UNIT_PET" then
+		if arg1 == "player" then CheckPet(false) end
+		return
+	end
+
 	if event == "PLAYER_ENTERING_WORLD" then
 		if not AJ.session then
 			AJ.session = true
@@ -898,6 +990,7 @@ AJ:SetScript("OnEvent", function()
 				DB.seen.moneyInit = true
 				CheckMoney(true)
 			end
+			CheckPet(true)
 		end
 		AJ.dead = UnitIsDeadOrGhost("player")
 		CheckZone()

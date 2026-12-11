@@ -48,3 +48,10 @@ Her canavarın ipucuna bir şey eklenmez; bilgiler sadece istenince görünür:
   Yalnızca avcıda göstermek için: `/hh onlyhunter`; tamamen kapatmak için: `/hh off`.
 - Veri tabloları (canavarlar, bölgeler) orijinal 1.12 verisidir; Vanilla Plus'a özel canavarlar tablolarda yoksa
   ehlileştirildiklerinde eklenti bunları `FHH_NewInfo` içine kendisi kaydeder.
+
+## 11 Aralık 2026 incelemesi
+- **`/hh find` bilinmeyen bir bölgede (HuntersHelper.lua):** Bölge tablolarında olmayan bir yerdeyken (örneğin tablolarda olmayan bir zindan ya da Vanilla Plus'ın
+  yeni bir bölgesi) arama, ırkının başlangıç bölgesinden başlamalıydı. Gece elfi için ırk adı "Night Elf" diye
+  karşılaştırılıyordu; oyun ise "NightElf" veriyor. Bu yüzden gece elfi aramaları Teldrassil yerine Ironforge'un yanından
+  (Dun Morogh'tan) başlıyordu. Artık iki yazım da tanınıyor; arama Teldrassil'in yanından (Darkshore'dan) başlıyor.
+- Başka bir davranış değişmedi; sürüm numarası (üçüncü taraf) aynı.

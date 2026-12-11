@@ -5,4 +5,7 @@
 	<Binding name="RPGCAMERA_TOGGLE">
 		RPGCamera_Toggle();
 	</Binding>
+	<Binding name="RPGCAMERA_PANIC">
+		RPGCamera_Panic();
+	</Binding>
 </Bindings>

@@ -8,7 +8,7 @@
     Written for World of Warcraft 1.12.1 (Lua 5.0).
 --]]
 
-local IR_VERSION = "2.9.0"
+local IR_VERSION = "3.0.5"
 
 -- ============================================================
 -- LOCALS (Lua 5.0 names only)
@@ -1009,10 +1009,11 @@ local function RememberTurnIn(choice)
     memo.got = tgetn(got) > 0 and got or nil
     memo.money = GetRewardMoney and GetRewardMoney() or nil
     if memo.money == 0 then memo.money = nil end
+    -- 3.0.5: kept until the quest has really left the log (ProcessPending): a turn-in the game
+    -- refuses (full bags) no longer loses who told you of it
     local origin = GetDB().origin
     if type(origin) == "table" and origin[title] then
         memo.heardFrom = origin[title].who
-        origin[title] = nil
     end
     IR.pending[title] = { t = GetTime(), qid = e and e.qid, lvl = e and e.lvl, memo = memo }
 end
@@ -1032,6 +1033,7 @@ local function ProcessPending(log)
         if not log.byTitle[title] then
             if p.qid then db.done[p.qid] = time() end
             JournalRecord(p.qid, title, p.lvl, p.memo)
+            if type(db.origin) == "table" then db.origin[title] = nil end
             IR.pending[title] = nil
             changed = true
         elseif now - p.t > 30 then
@@ -2113,10 +2115,32 @@ local function UseQuestLog()
     return IR.ui and IR.ui.Ready and IR.ui.Ready() and not GetDB().classicBoard
 end
 
+-- 3.0.5: CinematicTravel's campfire mode speaks the 2.2 contract: it opens the book with
+-- ShowBoard (Board.tab = 2 and a silent call: the quests you carry), keeps the mode while
+-- InnkeeperRumorBoard:IsShown() and closes the book it opened with InnkeeperRumorBoard:Hide().
+-- Since the window took the board's place the board stayed hidden, so the mode ended at once.
+-- Now the board answers for the window while the window is used; this file asks the board itself.
+local boardIsShown, boardHide = Board.IsShown, Board.Hide
+local function BoardShown() return boardIsShown(Board) end
+Board.IsShown = function(self)
+    if boardIsShown(self) then return 1 end
+    if self == Board and UseQuestLog() and IR.ui.IsShown and IR.ui.IsShown() then return 1 end
+    return nil
+end
+Board.Hide = function(self)
+    boardHide(self)
+    if self == Board and UseQuestLog() and IR.ui.Close then IR.ui.Close() end
+end
+
 function IR:ShowBoard(zoneName, silent, fromNpc)
     if UseQuestLog() then
         self:LoadZone(zoneName, fromNpc)
-        self.ui.Open("rumors")
+        local which = "rumors"
+        if silent and Board.tab == TAB_TAKEN then
+            which = "quests"
+            Board.tab = TAB_RUMORS
+        end
+        self.ui.Open(which)
         return
     end
     local m = BuildIndex()
@@ -2407,17 +2431,17 @@ SlashCmdList["INNKEEPERRUMORS"] = function(msg)
     elseif cmd == "unhide" or cmd == "reset" then
         db.hidden = {}
         Print("every hidden rumor is back on the board.")
-        if Board:IsShown() then IR:Redraw() end
+        if BoardShown() then IR:Redraw() end
     elseif cmd == "clearjournal" then
         db.journal = {}
         IR.journalGen = (IR.journalGen or 0) + 1
         Print("your quest journal is empty.")
-        if Board:IsShown() then IR:Redraw() end
+        if BoardShown() then IR:Redraw() end
     elseif cmd == "forget" then
         db.heard = {}
         IR:Invalidate()
         Print("you have forgotten every rumor you were told.")
-        if Board:IsShown() then IR:Refresh() end
+        if BoardShown() then IR:Refresh() end
     elseif cmd == "scale" then
         local s = tonumber(arg)
         if s then
@@ -2434,14 +2458,14 @@ SlashCmdList["INNKEEPERRUMORS"] = function(msg)
             db.radius = r
             IR:Invalidate()
             Print("rumors now reach " .. r .. " map units.")
-            if Board:IsShown() then IR:Refresh() end
+            if BoardShown() then IR:Refresh() end
         else
             Print("usage: /rumors radius 35 (10-100, now " .. (db.radius or DEFAULT_RADIUS) .. ")")
         end
     elseif cmd == "sort" then
         if SORT_LABELS[arg] then
             db.sort = arg
-            if Board:IsShown() then IR:Redraw() end
+            if BoardShown() then IR:Redraw() end
             Print("sorting by " .. slower(SORT_LABELS[arg]) .. ".")
         else
             Print("usage: /rumors sort level|distance|name")
@@ -2573,7 +2597,7 @@ IR:SetScript("OnUpdate", function()
         IR:Invalidate()
     end
     ProcessPending(IR.log)
-    if Board:IsShown() then IR:Refresh(IR.log) end
+    if BoardShown() then IR:Refresh(IR.log) end
     if IR.onLogUpdated then IR.onLogUpdated(IR.log) end
 end)
 

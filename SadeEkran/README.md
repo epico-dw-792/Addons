@@ -42,6 +42,15 @@ Bir parça kalsın ya da gitsin istersen fareyle üstüne gel ve yaz:
 
 Bunların hepsi bittikten 3 saniye sonra (`/sade delay` ile değişir) arayüz 1,5 saniyede kaybolur.
 
+### Akıllı gösterme (1.0.8)
+Arayüzün geri kalanı gizliyken şu parçalar kendiliğinden görünür:
+- **Pet çerçevesi**: petin ölüyken, canı %50'nin altındayken (`/sade pethealth`) ya da mutlu değilken.
+  Mutluluk sınırı Pet Mood'un ayarıyla aynı (`/petmood red` ise yalnızca kırmızıyken).
+- **Buff simgeleri**: üstüne yeni bir buff ya da debuff gelince 6 saniye.
+- **Görev takipçisi** (InnkeeperRumors): bir görev ilerleyince ("Wolf Pelt: 3/10", "... (Complete)") 6 saniye.
+
+`/sade why` arayüzün (ya da bu parçaların) şu an neden göründüğünü söyler. `/sade reveal off` bunları kapatır.
+
 ## Komutlar
 | Komut | Ne yapar |
 |---|---|
@@ -60,6 +69,9 @@ Bunların hepsi bittikten 3 saniye sonra (`/sade delay` ile değişir) arayüz 1
 | `/sade add` / `/sade add <Ad>` | Farenin altındaki (ya da adı verilen) parça da kaybolur |
 | `/sade remove <Ad>` | Parçayı listeden çıkarır (/reload ile etkili olur) |
 | `/sade list` | Kaybolan parçaların listesi (bir sorun olursa bana bunu gönder) |
+| `/sade why` | Arayüz ve akıllı gösterilen parçalar şu an neden görünüyor |
+| `/sade reveal on\|off` | Akıllı gösterme (pet çerçevesi, yeni buff, görev ilerlemesi) |
+| `/sade pethealth <0-100>` | Pet canı bu yüzdenin altındayken pet çerçevesini göster (0 = hiç) |
 
 Tuş atamaları (*Key Bindings → Sade Ekran*): "arayüzü şimdi göster/gizle" ve "Sade Ekran'ı aç/kapat".
 
@@ -91,6 +103,9 @@ Tuş atamaları (*Key Bindings → Sade Ekran*): "arayüzü şimdi göster/gizle
   'GetEffectiveScale'` hatası düzeltildi. Dinlenme, saldırı ve PvP simgeleri 1.12'de çerçeve değil
   doku (texture) olduğu için fareyle üstüne gelme kontrolü onlarda çöküyordu. Artık fare kontrolü yalnızca
   gerçek çerçevelerde yapılıyor; simgeler eskisi gibi solup geri geliyor.
+- 1.0.8: Akıllı gösterme ve `/sade why` (yukarıda). Pet çerçevesi, buff simgeleri ve görev takipçisi
+  gerektiğinde kendi başına görünür; arayüzün geri kalanı gizli kalır. Feed-O-Matic'in/Pet Mood'un pet
+  simgesi artık pet sana ihtiyaç duyduğunda görülebiliyor.
 - 1.0.7: Evcil hayvanın düğmeleri artık diğerleri gibi gizleniyor. Hayvan oyuna girdikten biraz sonra
   gelince (ya da yeni bir hayvan evcilleştirince) WIIIUI on düğmeyi oyunun evcil hayvan çubuğundan çıkarıp
   ekranın kendisine taşıyor. Sade Ekran onlara daha önce, çubuğun içindeyken bakmıştı; çubuk gizlendiği için
@@ -103,3 +118,10 @@ Tuş atamaları (*Key Bindings → Sade Ekran*): "arayüzü şimdi göster/gizle
   (büyü kitabı zaten tanınıyordu).
 - 1.0.4: Diğer addon'lar için `SadeEkran_GetFactor()`: arayüzün o anki görünürlüğü (0-1).
   InnkeeperRumors'un görev takipçisi bununla arayüzle birlikte solar.
+
+## 11 Aralık 2026 incelemesi
+- 1.0.9: Portre kamerası kontrolü her karede kaybolan bütün parçalara (80 kadar) tek tek bakıyordu.
+  Artık yalnızca 3B portre yeniden gösterilip yüz kamerasını beklerken bakıyor (`frame` ve `map` seçimleri).
+- 1.0.9: Yeni parçaları arayan zamanlayıcı her karede çalışıyordu. Artık yalnızca bir arama beklerken
+  (girişte, WIIIUI yerleşimi yenilenince, evcil hayvan gelince) çalışıyor.
+- Görünüş ve davranış aynı; ikisi de küçük performans düzeltmesi.

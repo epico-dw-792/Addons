@@ -4,6 +4,12 @@ Bu klasördeki kod, yukarıdaki README'de anlatılan ImmersiveDialogUI'nin (moii
 1.12'ye uyarlanmış hâlidir. Bu turda aşağıdaki düzeltmeler yapıldı. Ayarların (`ImmersiveUIDB`) yapısı
 değişmedi; yalnızca yeni bir anahtar (`KEY_VOICE`) eklendi ve ilk açılışta varsayılanla doldurulur.
 
+## Yeni: kayan sinema bantları (11 Aralık 2026)
+- Diyalog bantları artık 0,25 saniyede kayarak gelip gidiyor. Yükseklik aynı kaldı (ekranın %18'i);
+  Cinematic Travel'ın uçuş bantları ve ZoneIntro da artık aynı yükseklikte.
+- `ShowBlackBars`/`HideBlackBars` iki dosyada (gossip ve quest) aynı gövdeyle tanımlı; durum
+  `IDUI_BlackBarSlide` tablosunda (yeni global). Bantlar HIGH katmanında (önceden de etkin olan buydu).
+
 ## Yeni: diyalogda seslendirmeyi atlama tuşu (AI_VoiceOver ile)
 - Gossip ya da görev diyaloğu açıkken **V** tuşu, AI_VoiceOver'ın o an okuduğu satırı atlar
   (sıradaki satır varsa o çalmaya başlar). Diyalog açıkken klavye diyaloğa ait olduğu ve VoiceOver
@@ -79,3 +85,18 @@ değişmedi; yalnızca yeni bir anahtar (`KEY_VOICE`) eklendi ve ilk açılışt
 - **CinematicTravel**: uçuşta aynı yöntemle arayüzü gizler; `DGossipKeyFrame` adını kullanır.
 - **WIIIUI**: alt çubuklar WIIIUI'ye aittir. GW2 tarzı XP çubuğu ekranın en altına ek bir çubuk koyar;
   WIIIUI ile çakışıyorsa `/idui` → "XP bar looks like GuildWars 2" kutusundan kapatılabilir.
+
+## 11 Aralık 2026 incelemesi
+- VoiceOver penceresi yalnızca diyalog açılırken saydamlaştırılıyordu. Diyalog sürerken ilk kez görünürse
+  (ör. "Continue"dan sonra teslim sesi başlayınca: ilerleme sayfasının sesi yok, pencere o ana kadar gizliydi;
+  ya da sesi olmayan bir gossip sayfasından sonra) kara bantların üstünde tam görünür kalıyordu. Artık her
+  diyalog sayfasından bir kare sonra (VoiceOver da aynı olayı işlemiş olur) görünüyorsa saydamlaştırılıyor;
+  diyalog bitince eski saydamlığına dönüyor (`IDUI_DimVoiceOverLater`, gossip.frame.lua; quest.frame.lua da
+  çağırıyor).
+- Arayüz gizliyken (Alt+Z) bir NPC ile konuşulunca gossip'te kara bantlar açık kalıyor, arayüz geri gelince
+  ekranda takılı kalıyordu; görev diyaloğunda pencere "açık ama görünmez" kalıyor, arayüz geri gelince eski
+  sayfa bantlarla bir an açılıp kapanıyor, kamera 2. ve 5. görünüme atlıyordu. Artık bu durumda bantlar
+  kapatılıyor, görev penceresi hemen gizleniyor (kamera görünümlerine dokunulmuyor).
+- `/idui` tuş atama: tuş beklenirken yakalayıcının faresi kapalıydı, "tıklayınca vazgeç" hiç çalışmıyordu.
+  Panel "Close" ile kapatılsa bile yakalayıcı açık kalıyor, sonra basılan ilk tuş (ör. yürümek için W) fark
+  edilmeden Accept / Decline / Skip Voice tuşu oluyordu. Artık bir tıklama atamayı iptal ediyor.

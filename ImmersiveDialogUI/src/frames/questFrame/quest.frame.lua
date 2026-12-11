@@ -352,10 +352,43 @@ local function utf8_sub(s, n)
     return string.sub(s, 1, last)
 end
 
+-- Letterbox bands. They slide in and out (0.25 s) and are 18% of the screen, the same as
+-- Cinematic Travel's flight bands and ZoneIntro's. gossip.frame.lua and quest.frame.lua both
+-- define these two functions with the same body; the state lives in IDUI_BlackBarSlide.
+local function IDUIBarSlider()
+    local S = IDUI_BlackBarSlide
+    if type(S) ~= "table" then
+        S = { cur = 0, goal = 0 }
+        IDUI_BlackBarSlide = S
+    end
+    if not S.frame then
+        S.frame = CreateFrame("Frame")
+        S.frame:Hide()
+        S.frame:SetScript("OnUpdate", function()
+            local full = (GetScreenHeight() or 768) * 0.18
+            local target = S.goal * full
+            local step = full / 0.25 * (arg1 or 0)
+            if S.cur < target then
+                S.cur = math.min(target, S.cur + step)
+            else
+                S.cur = math.max(target, S.cur - step)
+            end
+            if DQuestTopBlackBar then DQuestTopBlackBar:SetHeight(S.cur + 10) end
+            if DQuestBottomBlackBar then DQuestBottomBlackBar:SetHeight(S.cur + 10) end
+            if S.cur == target then
+                this:Hide()
+                if S.cur <= 0 then
+                    if DQuestTopBlackBar then DQuestTopBlackBar:Hide() end
+                    if DQuestBottomBlackBar then DQuestBottomBlackBar:Hide() end
+                end
+            end
+        end)
+    end
+    return S
+end
+
 function ShowBlackBars()
     local screenWidth = GetScreenWidth() or 1024;
-    local screenHeight = GetScreenHeight() or 768;
-    local barHeight = screenHeight * 0.18;
 
     if not DQuestTopBlackBar then
         DQuestTopBlackBar = CreateFrame("Frame", nil, UIParent);
@@ -364,10 +397,6 @@ function ShowBlackBars()
         DQuestTopBlackBar:SetBackdropColor(0, 0, 0, 1);
         DQuestTopBlackBar:SetPoint("TOPLEFT", UIParent, "TOPLEFT", -5, 5);
     end
-    DQuestTopBlackBar:SetWidth(screenWidth+10);
-    DQuestTopBlackBar:SetHeight(barHeight+10);
-    DQuestTopBlackBar:Show();
-
     if not DQuestBottomBlackBar then
         DQuestBottomBlackBar = CreateFrame("Frame", nil, UIParent);
         DQuestBottomBlackBar:SetFrameStrata("HIGH");
@@ -375,14 +404,27 @@ function ShowBlackBars()
         DQuestBottomBlackBar:SetBackdropColor(0, 0, 0, 1);
         DQuestBottomBlackBar:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", -5, -5);
     end
+    DQuestTopBlackBar:SetWidth(screenWidth+10);
     DQuestBottomBlackBar:SetWidth(screenWidth+10);
-    DQuestBottomBlackBar:SetHeight(barHeight+10);
+    local S = IDUIBarSlider()
+    if S.cur <= 0 then
+        DQuestTopBlackBar:SetHeight(10);
+        DQuestBottomBlackBar:SetHeight(10);
+    end
+    DQuestTopBlackBar:Show();
     DQuestBottomBlackBar:Show();
+    if S.goal ~= 1 then
+        S.goal = 1
+        S.frame:Show()
+    end
 end
 
 function HideBlackBars()
-    if DQuestTopBlackBar then DQuestTopBlackBar:Hide() end
-    if DQuestBottomBlackBar then DQuestBottomBlackBar:Hide() end
+    local S = IDUIBarSlider()
+    if S.goal ~= 0 then
+        S.goal = 0
+        S.frame:Show()
+    end
 end
 
 local function KillPortrait()
@@ -506,6 +548,11 @@ function DQuestFrame_OnEvent(event)
     HideDefaultFrames();
     ShowUIPanel(DQuestFrame);
     if (not DQuestFrame:IsVisible()) then
+        -- FIX: arayüz gizliyken (Alt+Z) pencere "açık ama görünmez" kalıyor, gecikmeli kapanma da işlemiyordu
+        -- (OnUpdate çalışmaz). Arayüz geri gelince eski sayfa bantlarla bir an açılıp kapanıyor, kamera 2. ve
+        -- 5. görünüme atlıyordu. Pencere hemen kapatılır.
+        DQuest_CancelHide()
+        DQuestFrame:Hide()
         CloseQuest();
         return;
     end
@@ -526,6 +573,8 @@ function DQuestFrame_OnEvent(event)
             DQuestFrameItems_Update("DQuestReward", DQuestRewardRewardTitleText);
         end
     end
+    -- FIX: VoiceOver bu sayfanın sesini başlatıp çerçevesini şimdi gösterdiyse saydamlaştır (gossip.frame.lua)
+    if IDUI_DimVoiceOverLater then IDUI_DimVoiceOverLater() end
 end
 
 function DQuestFrameRewardPanel_OnShow()

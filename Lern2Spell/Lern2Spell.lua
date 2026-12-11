@@ -43,13 +43,26 @@ function Lern2Spell:SpecialEvents_LearnedSpell(spell, rank)
 
 	local i = self:GetSpellIndex(spell, rank)
 	if not i then return end
-	-- all ranks of a spell share its icon: only buttons showing that icon need the
-	-- (comparatively expensive) tooltip scan, instead of all 120 action slots
-	local texture = GetSpellTexture(i, BOOKTYPE_SPELL)
+	-- only buttons showing one of this spell's icons need the (comparatively expensive) tooltip
+	-- scan, instead of all 120 action slots. Every rank's icon counts: most ranks share one, but
+	-- some spells change it by rank (Conjure Water/Food, Spell.dbc), and their old-rank buttons
+	-- were skipped when only the new rank's icon was compared. Old ranks stay in the 1.12 spellbook.
+	local textures = {}
+	local j = 1
+	local n = GetSpellName(j, BOOKTYPE_SPELL)
+	while n do
+		if n == spell then
+			local t = GetSpellTexture(j, BOOKTYPE_SPELL)
+			if t then textures[t] = true end
+		end
+		j = j + 1
+		n = GetSpellName(j, BOOKTYPE_SPELL)
+	end
+	local anyTexture = next(textures) == nil
 
 	for btn=1,120 do
 		local actionTexture = HasAction(btn) and GetActionTexture(btn)
-		if actionTexture and (not texture or actionTexture == texture) then
+		if actionTexture and (anyTexture or textures[actionTexture]) then
 			local n, r = self:ActionIsSpell(btn)
 			if n and n == spell and ((r or "") ~= rank) then
 				local n, r = GetSpellName(i,BOOKTYPE_SPELL)

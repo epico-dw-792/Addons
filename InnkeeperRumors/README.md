@@ -4,7 +4,7 @@ Hanların ve uçuş ustalarının sana bölgedeki işleri "söylenti" olarak anl
 Görev verisini **pfQuest**'ten alır ama haritaya canavar/NPC işareti basmaz. Amaç, görevleri bir
 RPG oyunundaki gibi "kulaktan dolma" öğrenmek.
 
-Sürüm: 3.0.0 · Gereken: pfQuest, Folio · İsteğe bağlı: pfQuest-vanillaplus, ImmersiveDialogUI, WIIIUI, SadeEkran, AI_VoiceOver, AdventurersJournal
+Sürüm: 3.0.5 · Gereken: pfQuest, Folio · İsteğe bağlı: pfQuest-vanillaplus, ImmersiveDialogUI, WIIIUI, SadeEkran, AI_VoiceOver, AdventurersJournal
 
 ## Söylentiler nasıl duyulur
 - Bir **hancıyla** ya da **uçuş ustasıyla** konuş. Konuşma penceresinde
@@ -146,7 +146,8 @@ takipçide yok, görev kaydında. Eski uzun düzen: `/rumors tracker full` (geri
 - **pfQuest / pfQuest-vanillaplus:** görev, NPC ve bölge verisi buradan gelir. Vanilla Plus'ın özel
   görevleri de dahil.
 - **ImmersiveDialogUI:** "söylenti" seçeneği onun diyalog listesine eklenir.
-- **CinematicTravel:** kamp ateşi dinlenmesinde bu panoyu açar.
+- **CinematicTravel:** kamp ateşi dinlenmesinde kitabı açar (eski pano adıyla, `InnkeeperRumorBoard`;
+  3.0.5'ten beri pano, yeni pencere açıkken onun yerine cevap verir).
 - **WIIIUI:** sohbet pencerelerini DIALOG katmanına taşır. Eski pano da DIALOG katmanında açılır.
   Takipçi ve görev kaydı oyuncunun yerini dünya haritasını oynatmadan okur; haritanın her
   değişiminde WIIIUI aksiyon çubuklarını yeniden dizdiği için bu önemli.
@@ -240,3 +241,18 @@ açılışta otomatik taşınır.
   başlıkları ince bir şeridin üstünde.
 - 3.0.1: Ortadaki kurdele düzgün (Folio 1.1). Sol sayfanın başlığındaki resim her sekmede halkadaki
   resimle aynı: Quests mavi görev kitabı, Rumors kupa, Journal kitap, Adventurer's Journal deri günlük.
+
+## 11 Aralık 2026 incelemesi
+- **Kamp ateşi (CinematicTravel):** CinematicTravel kitabı hâlâ eski panonun adıyla açıp kapatıyor ve
+  "pano açık mı" diye bakıyor. 2.5'ten beri söylentiler yeni pencerede açıldığı için pano hep kapalı
+  görünüyordu: ateşin başına oturunca arayüz bir an gizlenip hemen geri geliyor, huzur modu hiç
+  başlamıyordu. Artık yeni pencere açıkken pano "açık" diyor, CinematicTravel'ın kapatma isteği
+  pencereyi kapatıyor; söylenti duyulmamış bir bölgede kitap Quests sekmesinde açılıyor. Eski pano
+  (`/rumors board`) kullanılıyorsa davranış aynı.
+- **Görev alma:** bir görevi aldığında "bunu hangi hancı anlatmıştı" araması korumasızdı; orada bir
+  hata çıksaydı görev hiç alınamazdı. Artık arama `pcall` içinde, oyunun `AcceptQuest`'i her zaman çağrılıyor.
+- **Reddedilen teslim:** görevi kimden duyduğun bilgisi teslim düğmesine basıldığı anda siliniyordu.
+  Oyun teslimi kabul etmezse (çanta dolu) bu bilgi kayboluyordu: görev kaydındaki "You first heard of it
+  from ..." satırı ve günlükteki "... had told me" cümlesi gidiyordu. Artık görev gerçekten görev
+  kaydından çıkınca siliniyor.
+- **Sürüm:** `/rumors` yardımı sürümü "v2.9.0" yazıyordu; artık .toc ile aynı (3.0.5).

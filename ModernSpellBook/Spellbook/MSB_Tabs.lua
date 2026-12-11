@@ -116,9 +116,15 @@ class "CTab"
 		else
 			self.frame:Hide()
 			if (ModernSpellBookFrame.selectedTab == self.tab_number) then
+				-- the pet is gone while its tab was open: back to the class tab. (The old Click()
+				-- did nothing: selectedTab was already 1, so the tab handler returned at once and
+				-- the class tab kept the "not selected" look, the saved tab stayed the pet's.)
 				ModernSpellBookFrame.selectedTab = 1
-				ModernSpellBookFrame.Tabgroups[1].frame:Click()
-				ModernSpellBookFrame.Tabgroups[1].frame:GetFontString():SetTextColor(unpack(normalFontColor))
+				ModernSpellBookFrame.currentPage = 1
+				ModernSpellBook_DB.lastTab = 1
+				ModernSpellBook_DB.lastPage = 1
+				self:SetDeselected()
+				ModernSpellBookFrame.Tabgroups[1]:SetSelected()
 			end
 		end
 

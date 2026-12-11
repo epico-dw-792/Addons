@@ -59,7 +59,9 @@ end
 if not SOUNDKIT then
     SOUNDKIT = {
         IG_MAINMENU_OPTION_CHECKBOX_ON = "igMainMenuOptionCheckBoxOn",
-        IG_ABILITY_PAGE_TURN = "igAbilityPageTurn",
+        -- 1.12's sound is spelled "igAbiliityPageTurn" (SoundEntries.dbc, FrameXML SpellBookFrame.lua);
+        -- "igAbilityPageTurn" does not exist, so the page turn was silent
+        IG_ABILITY_PAGE_TURN = "igAbiliityPageTurn",
         IG_SPELLBOOK_OPEN = "igSpellBookOpen",
         IG_SPELLBOOK_CLOSE = "igSpellBookClose",
     }
@@ -86,6 +88,11 @@ function MSB_IsPassiveSpell(index, bookType)
         return IsPassiveSpell(index, bookType)
     end
     bookType = bookType or BOOKTYPE_SPELL
+    -- 1.12 name of the same API (FrameXML SpellBookFrame.lua). Without it only spells whose rank
+    -- reads exactly "Passive" were found; "Racial Passive" ones were drawn as castable spells.
+    if (IsSpellPassive) then
+        return IsSpellPassive(index, bookType) and true or false
+    end
     local _, rank = GetSpellName(index, bookType)
     if rank and (rank == PASSIVE or rank == "Passive") then
         return true

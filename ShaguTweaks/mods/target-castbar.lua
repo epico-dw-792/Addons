@@ -83,7 +83,8 @@ module.enable = function(self)
     end
 
     if cast then
-      local channel = UnitChannelInfo(this.unit)
+      -- same query as above (with SuperWoW the GUID: its casts are not stored by name)
+      local channel = UnitChannelInfo(query)
       local duration = endTime - startTime
       local max = duration / 1000
       local cur = GetTime() - startTime / 1000

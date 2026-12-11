@@ -263,9 +263,25 @@ class "CTalentTree"
 			if (not self.built) then
 				self:BuildSpecs()
 				self.built = true
+				self:RestoreLayout()
 			end
 			self:Refresh()
 			self.frame:Show()
+		end
+	end;
+
+	-- Vanilla+ setup: the window is made while the addon's files load, before the game has read
+	-- ModernSpellBook_DB, so the saved place and size were never put back after a login or
+	-- /reload. Put them back the first time the window opens.
+	RestoreLayout = function(self)
+		if (not ModernSpellBook_DB) then return end
+		if (ModernSpellBook_DB.talentScale) then
+			self.frame:SetScale(ModernSpellBook_DB.talentScale)
+		end
+		local pos = ModernSpellBook_DB.talentPosition
+		if (pos and pos.point and pos.relPoint and pos.x and pos.y) then
+			self.frame:ClearAllPoints()
+			self.frame:SetPoint(pos.point, UIParent, pos.relPoint, pos.x, pos.y)
 		end
 	end;
 
