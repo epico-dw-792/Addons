@@ -13,6 +13,9 @@
 --   InnkeeperRumors' quest tracker for a few seconds when a quest moves on ("Wolf Pelt: 3/10")
 -- "/sade why" tells why the interface (or one of these pieces) is visible right now.
 --
+-- 1.0.10: the portrait panel's top right corner stays whole when the beam over the action grid
+-- fades: the leaf (night elf theme) and the skull (undead theme); see UpdateCorner.
+--
 -- How it fades: every faded object gets an instance SetAlpha/GetAlpha wrapper.
 -- The alpha other code asks for is kept, and the screen multiplies it by one shared
 -- factor. So WIIIUI, ShaguTweaks and others can keep setting their own alpha.
@@ -109,7 +112,8 @@ local TARGET_FRAMES = { "TargetFrame", "TargetofTargetFrame" }
 local MINIMAP_SIDE = { "ActionButton_Custom1", "ActionButton_Custom2", "ActionButton_Custom3", "MinimapButtonFrame" }
 
 -- never faded: the square map itself and what is drawn inside it
-local KEEP = { "Minimap", "MinimapCluster", "MinimapZoneTextButton", "MiniMapPing" }
+-- (SadeEkranCorner: our own copy of the panel's corner piece, see UpdateCorner)
+local KEEP = { "Minimap", "MinimapCluster", "MinimapZoneTextButton", "MiniMapPing", "SadeEkranCorner" }
 -- kept only with "/sade mapframe on": the frame art and everything around the map
 local KEEP_FRAME = {
 	"Wc3_UI_minimap", "Wc3_UI_minimapNoMail", "MiniMapTrackingFrame", "MiniMapMailFrame",
@@ -488,11 +492,49 @@ end
 -- fading
 -- ------------------------------------------------------------
 
+-- 1.0.10: the corner piece on the portrait panel's top right. WIIIUI draws it as the left end of
+-- the beam over the action grid (Wc3_UI_extension1): the first leaf (night elf), the skull (undead).
+-- The portrait art under it ends in a straight cut. When the beam fades and the portrait stays,
+-- the same piece is drawn on its own (art: the beam image with only that piece left), at the
+-- beam's exact place. It shows only while the interface is fading or faded.
+local CORNER_ART = {
+	nightelf = "Interface\\AddOns\\SadeEkran\\art\\leaf_nightelf",
+	undead = "Interface\\AddOns\\SadeEkran\\art\\skull_undead",
+}
+local corner, cornerArt
+
+local function Faded(obj)
+	return wrapped[obj] or AncestorWrapped(obj)
+end
+
+local function UpdateCorner()
+	local ext, portrait, left = Wc3_UI_extension1, Wc3_UI_portrait, WIIIUI_leftpart
+	local art = type(wc3UI_Options) == "table" and CORNER_ART[wc3UI_Options.theme]
+	local want = factor < 1 and art and ext and portrait and left
+		and Faded(ext) and not Faded(portrait)
+	if not want then
+		if corner and corner:IsShown() then corner:Hide() end
+		return
+	end
+	if not corner then
+		corner = left:CreateTexture("SadeEkranCorner", "OVERLAY")
+		-- same rectangle as the beam: it follows when WIIIUI moves or resizes it
+		corner:SetPoint("TOPLEFT", ext, "TOPLEFT", 0, 0)
+		corner:SetPoint("BOTTOMRIGHT", ext, "BOTTOMRIGHT", 0, 0)
+	end
+	if cornerArt ~= art then
+		cornerArt = art
+		corner:SetTexture(art)
+	end
+	if not corner:IsShown() then corner:Show() end
+end
+
 local function SetFactor(f)
 	if f == factor then return end
 	factor = f
 	local i
 	for i = 1, getn(objects) do ApplyAlpha(objects[i]) end
+	UpdateCorner()
 end
 
 local checkTimer = 0
@@ -602,6 +644,7 @@ scanFrame:SetScript("OnUpdate", function()
 		SE.scanAt = nil
 		this:Hide()
 		Scan()
+		UpdateCorner()   -- what fades may have changed (WIIIUI rebuilt its layout)
 	end
 end)
 

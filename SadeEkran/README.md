@@ -15,6 +15,7 @@ Değiştirince `/reload` gerekir. Sohbet, grup çerçeveleri ve büyü çubuğu 
 
 ## Neler kaybolur
 - Aksiyon ızgarası ve üstündeki sarmaşık şeridi ile siyah arka planı, envanter yuvaları ve sağ bölüm
+  (portre paneli kalıyorsa köşesindeki yaprak ya da kafatası bütün kalır, aşağıya bak)
 - Aksiyon çubukları (ana çubuk ve MultiBar'lar), duruş ve form çubuğu, evcil hayvan çubuğu ve çerçevesi
 - Çanta düğmeleri ve mikro menü düğmeleri, WIIIUI'nin ayar çarkı
 - Buff simgeleri ve hedef çerçevesi (ikisi de ayarlanabilir)
@@ -125,3 +126,14 @@ Tuş atamaları (*Key Bindings → Sade Ekran*): "arayüzü şimdi göster/gizle
 - 1.0.9: Yeni parçaları arayan zamanlayıcı her karede çalışıyordu. Artık yalnızca bir arama beklerken
   (girişte, WIIIUI yerleşimi yenilenince, evcil hayvan gelince) çalışıyor.
 - Görünüş ve davranış aynı; ikisi de küçük performans düzeltmesi.
+
+## 12 Aralık 2026
+- 1.0.10: Portre panelinin sağ üst köşesi artık kesik kalmıyor: Night Elf temasında yaprak,
+  Undead temasında kafatası. Bu parça aslında aksiyon ızgarasının üstündeki şeridin sol ucu; şerit
+  kaybolunca altındaki portre resminin düz kesilmiş kenarı görünüyordu. Şerit solarken Sade Ekran aynı
+  parçayı tek başına, tam aynı yere çiziyor (`art\leaf_nightelf.tga`, `art\skull_undead.tga`: şeridin
+  resmi, yalnızca o parça kalmış). Parça yalnızca arayüz solarken ya da gizliyken görünür; arayüz gelince
+  şeridin kendisi kalır. Şeridin yerine ve boyuna bağlı olduğu için WIIIUI ölçeği (240-270) ne olursa
+  olsun yerinde durur. Orc ve Human temalarında köşe zaten bütün, bir şey eklenmez. Portre de
+  kayboluyorsa (`/sade keep frame` ya da `map`) hiçbir şey eklenmez.
+  Yeni resim dosyaları olduğu için oyunu bir kez tamamen kapatıp açmak gerekir (`/reload` yetmez).

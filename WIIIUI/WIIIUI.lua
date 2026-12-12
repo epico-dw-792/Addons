@@ -4718,6 +4718,10 @@ function InitiateSavedVariables()
 		wc3UI_Options.centerSlimNoInv = false
 	end
 
+	-- epico-dw-792: the "Center UI, no chat area" layouts stand at the bottom left (see AlignUltraWide)
+	if wc3UI_Options.slimLeft == nil then
+		wc3UI_Options.slimLeft = true
+	end
 
 end
 
@@ -4976,8 +4980,39 @@ function AlignUltraWide()
 		rightPart_middle.centerSlimDone = true
 	end
 
+	-- epico-dw-792: the two "Center UI, no chat area" layouts can stand at the bottom left of the
+	-- screen instead of the middle (wc3UI_Options.slimLeft, /wc3ui left | center): the minimap at the
+	-- far left as in a MOBA, the middle of the screen free. That is WIIIUI's own place for the whole
+	-- UI (it is laid out from the left edge, at any UI scale, and only then moved to the middle), so
+	-- the move is simply not made. The ultrawide layout is always centred.
+	if(wc3UI_Options.slimLeft and (wc3UI_Options.centerSlim or wc3UI_Options.centerSlimNoInv))then
+		return
+	end
 	minimapFrame:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", (UIParent_right - right_point)/2, 0)
 
+end
+
+-- /wc3ui left | center: where the "Center UI, no chat area" layouts stand (after a /reload)
+SLASH_WIIIUILAYOUT1 = "/wc3ui"
+SlashCmdList["WIIIUILAYOUT"] = function(msg)
+	local cmd = string.lower(msg or "")
+	if(not wc3UI_Options)then return end
+	if(cmd == "left")then
+		wc3UI_Options.slimLeft = true
+	elseif(cmd == "center" or cmd == "centre")then
+		wc3UI_Options.slimLeft = false
+	else
+		ChatFrame1:AddMessage("|cffd8c08aWIIIUI:|r /wc3ui left | center - where the \"Center UI, no chat area\" layouts stand (now: "
+			..(wc3UI_Options.slimLeft and "bottom left" or "middle")..").")
+		return
+	end
+	if(wc3UI_Options.centerSlim or wc3UI_Options.centerSlimNoInv)then
+		ChatFrame1:AddMessage("|cffd8c08aWIIIUI:|r "..(wc3UI_Options.slimLeft and "bottom left" or "middle")
+			..": type /reload to move the UI there.")
+	else
+		ChatFrame1:AddMessage("|cffd8c08aWIIIUI:|r "..(wc3UI_Options.slimLeft and "bottom left" or "middle")
+			.." is used with \"Center UI, no chat area\" (WIIIUI settings).")
+	end
 end
 
 -- WIIIUI_rightpartBackground

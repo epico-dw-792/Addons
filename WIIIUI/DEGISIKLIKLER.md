@@ -141,3 +141,13 @@ Bu dosya onun ardından çalışıyor:
   bitince bir kez yapılıyor. ImmersiveDialogUI konuşma bitince zaten `WIIIUI_FlushPendingShows`'u çağırıyordu,
   ama WIIIUI'de böyle bir fonksiyon yoktu; artık var. Uçuş ve Alt+Z için küçük bir bekçi çerçeve sahnenin
   bitişini fark ediyor. Sınıf barı (aspect'ler) da sahne sırasında kendini açmıyor.
+
+## 12 Aralık 2026: "Center UI, no chat area" sol altta
+- Sohbet alanı olmayan iki yerleşim ("Center UI, no chat area" ve "... and no extra inventory") artık ekranın
+  **sol altında** duruyor: minimap en solda (MOBA oyunlarındaki gibi), ekranın ortası boş. Bu, WIIIUI'nin bütün
+  arayüzü zaten kurduğu yer: arayüz her UI ölçeğinde sol kenardan kuruluyor, bu yerleşimlerde sonradan ortaya
+  kaydırılıyordu. Artık o kaydırma yapılmıyor; hiçbir parçanın yeri yeniden hesaplanmadı.
+- Evcil hayvan çerçevesi, aspect barı, mikro düğmeler, envanter ve XP çubuğu arayüze bağlı olduğu için onunla
+  birlikte gidiyor. Büyü çubuğu (cast bar) ekranın ortasında kalıyor.
+- `/wc3ui center` eski ortalı yerleşime, `/wc3ui left` sol alta alır (ardından `/reload`). Ultra geniş ekran
+  yerleşimi her zaman ortalı.
