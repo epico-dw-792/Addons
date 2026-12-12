@@ -1,0 +1,8 @@
+## Interface: 11200
+## Title: Ortala |cff999999(pop-up windows in the middle)|r
+## Notes: The pop-up windows of this setup open in the middle of the screen, at any scale.
+## Author: made for epico-dw-792
+## Version: 1.0
+## SavedVariables: Ortala_DB
+
+Ortala.lua

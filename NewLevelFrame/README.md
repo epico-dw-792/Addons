@@ -18,6 +18,9 @@ Korece, Çince). 2 saniyede belirir, 5 saniye kalır, 2 saniyede kaybolur.
   başka eklentiler de `print` kullandığı için olduğu gibi bırakıldı.
 
 ## Bu kurulumda yapılan değişiklikler
+- 1.3 (11 Aralık 2026): Cinematic Travel'ın ya da ImmersiveDialogUI'nin siyah bantları ekrandayken
+  (en sık: diyalogda görev teslim edip seviye atlamak) pencere bantların üstünde (DIALOG) çizilir;
+  önceden "You've Reached" başlığı bandın arkasında kalıyordu. Bant yokken eskisi gibi BACKGROUND.
 
 - `NewLevelFrame.toc` ve `main.lua` dosyalarının başındaki UTF-8 BOM kaldırıldı. BOM yüzünden
   istemci ilk satırı (`## Interface: 11200`) okuyamıyor, onu yüklenecek bir dosya adı sanıyordu

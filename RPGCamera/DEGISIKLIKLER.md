@@ -2,6 +2,24 @@
 
 Sürüm geçmişinin tamamı `README.md` içinde, "Sürümler" başlığında.
 
+## 12 Aralık 2026 – 1.20: kamera kendi kendine önüne dönmesin
+- **Sorun:** Kamera bazen, WASD ile yürürken bile, kendi kendine dönüp karakterin önüne geçiyordu.
+- **Neden:** RPG Camera kameranı saklarken (hedef seçince, savaş başlayınca, hana girerken, uçuşa binerken
+  ve sessiz bir anda kendi görüşüne alırken) o anki açıyı da saklıyordu. O an kamera yüzüne bakıyor ya da
+  dönmekteyse, o açı geri geliyordu ve oyunun "smart" takip kamerası yürüdükçe kamerayı o açıya çeviriyordu.
+  1.16'nın düzeltmesi (geçmeden önce `cameraYawB/C` ayarını 0 yapmak) işe yaramıyordu: oyun saklanan
+  görüşü kendi içinde tutuyor, o ayar yalnızca bir sonraki oturum için yazılan kopya.
+- **Düzeltme:** `SaveView`'dan hemen sonra oyunun yazdığı açı (`cameraYawB/C`) okunuyor. Kamera arkandan
+  15 dereceden fazla dönükse o görüş kullanılmıyor: kendi görüşüne alma ve han/uçuş kaydı bir sonraki
+  bakışa (kamera arkana gelince) kalıyor; hedefin geri çekilmesi görüşle değil adımlarla geri alınıyor.
+  Açı okunamazsa davranış eskisi gibi.
+- 1.10'un eski kayıt geçişi artık yalnızca bir kez çalışıyor (yeni "adımlarla geri al" durumunu bozmasın diye).
+- Uzaklıklara, sürelere, sallanmaya, han ve uçuş kamerasına dokunulmadı. ImmersiveDialogUI'nin görüşleri
+  (2 ve 5) yine hiç değişmiyor.
+- Test: oyunun gerçek davranışıyla (ayar görüşü değiştirmiyor) yazılan yeni test 1.19'da hatayı aynen
+  gösteriyor (hedeften sonra yürürken kamera 150°'ye, yani önüne dönüyor), 1.20'de geçiyor.
+- Sürüm 1.20.
+
 ## 11 Aralık 2026 incelemesi
 - **Handa hedef seçiliyken `/reload`:** Handa ya da şehirde biri (örneğin hancı) seçiliyken `/reload` yapınca ya da bir
   yükleme ekranından geçince, girişteki eski bir 1.10 geçiş satırı hedef kamerası için "görüş 4" yazıyordu. Handa hedef

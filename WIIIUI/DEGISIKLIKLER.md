@@ -115,3 +115,17 @@ Bu dosya onun ardından çalışıyor:
   tema değişimi) sağ bölümü yeniden kurunca orta yerleşim bozuluyor ve /reload'a kadar öyle kalıyordu.
   Bu değişmedi (düzeltmek yerleşimi baştan kurmayı gerektiriyor), ama artık sohbette
   "PLEASE RELOAD UI TO APPLY CHANGE" uyarısı çıkıyor.
+
+## 12 Aralık 2026: aspect/duruş barı sola kaymasın
+- **Sorun:** Nadiren, örneğin bir NPC ile konuşurken görev teslim edip seviye atlayınca, aspect barı
+  (duruş barı) ekranın en soluna kayıyordu; bir süre sonra kendi kendine yerine dönüyordu.
+- **Neden:** ImmersiveDialogUI konuşma sırasında arayüzün tamamını gizliyor (minimap ve portre dahil).
+  Cinematic Travel uçuşta ve Alt+Z de aynısını yapıyor. Bu sırada büyüler, harita ya da aksiyon barı
+  değişirse (seviye atlamak, görev teslim etmek) WIIIUI barı yeniden yerleştiriyor. Minimap o an
+  görünmediği için WIIIUI barı "minimap yok" yerine koyuyordu: ekranın en solu. Bir sonraki
+  yerleştirmede (örneğin bir harita güncellemesi) doğru yerine dönüyordu.
+- **Düzeltme:** 1. konumda (minimap'in üstü) bar her zaman minimap'e, 2. konumda (portrenin üstü) her
+  zaman portreye bağlanıyor; o an geçici olarak gizli olsalar da. WIIIUI ikisini de kendisi hiç gizlemiyor,
+  arayüz geri geldiği anda bar doğru yerde. 3, 4 ve 5. konumlar değişmedi.
+- Test: arayüz gizliyken yerleştirme eski kodda barı ekranın soluna koyuyor, yenisinde minimap'in üstünde
+  tutuyor.

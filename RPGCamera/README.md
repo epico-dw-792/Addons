@@ -9,6 +9,8 @@ Tek oyunculu RPG'lerdeki (Skyrim gibi) kamera, WoW 1.12'de:
   tekerleğinin iki tıkı kadar geri çekilir. Bitince **tıklamadan önceki
   kamerana** döner: açısı ve uzaklığı tam olarak (görüş 4'te saklanır). Tavşan, sincap gibi küçük
   hayvanları seçmek kamerayı oynatmaz.
+- **Kamera yalnızca arkandayken saklanır** (1.20): yüzüne bakarken ya da kamera dönerken bir şey seçersen,
+  hana girersen ya da uçuşa binersen o açı saklanmaz; böylece kamera sonradan kendi kendine önüne dönmez.
 - **Savaştan sonra** kamera 5 saniye daha savaş görünümünde kalır (yağmalarken ya da hemen ardından
   ikinci düşmanı çekerken gidip gelmesin diye). Bir NPC'den ayrılınca yine 1 saniye bekler.
 - **Handa ya da şehirde** (dinlenme alanında) kamera iki buçuk tık yaklaşır ve biraz alçalır; 4 yardadan
@@ -101,6 +103,14 @@ oyunda kendine göre ayarla.
   kamera.
 
 ## Sürümler
+- 1.20: Kamera artık kendi kendine karakterin önüne dönmüyor (WASD ile yürürken de). Neden: RPG Camera
+  kameranı saklarken (hedef seçince, savaş başlayınca, hana girerken, uçuşa binerken) o anki açıyı da
+  saklıyordu. Kamera o an yüzüne bakıyorsa ya da dönmekteyse, bu açı sonra geri geliyordu ve oyunun takip
+  kamerası ("smart") yürüdükçe kamerayı o açıya, yani önüne çeviriyordu. 1.16 bunu, geçmeden önce
+  açının ayarını (CVar) sıfırlayarak çözmeye çalıştı; ama oyun saklanan görüşleri kendi içinde tutuyor,
+  o ayar yalnızca bir sonraki oturum için yazılan kopya. Artık RPG Camera, kaydettiği açıyı hemen geri
+  okuyor ve kamera arkandan 15 dereceden fazla dönükse saklamıyor: hedefte geri çekilme adımlarla geri
+  alınır, handa ve uçuşta kamera arkana gelince saklanır. Uzaklıklar, süreler ve hareketler aynı.
 - 1.19: Handa ya da şehirde biri seçiliyken `/reload` yapınca (ya da bir yükleme ekranından sonra), seçim kalkınca kamera
   artık kapıda saklanan dış kameraya atlamıyor; handaki yakın kamera kalıyor. `/rpgcam reset`ten sonraki ilk girişte kamera
   artık bir kereliğine varsayılan görünüme (görüş 5) geçmiyor. Uzaklıklar, süreler ve hareketler aynı.

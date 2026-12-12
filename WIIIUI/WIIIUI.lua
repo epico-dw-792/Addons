@@ -3364,10 +3364,16 @@ function AlignShapeshiftButtons()
 	end
 
 	shapeshiftPosOption = wc3UI_Options.shapeshiftAuraPos
+	-- epico-dw-792: a conversation (ImmersiveDialogUI), a flight (Cinematic Travel) or Alt+Z hides
+	-- the minimap and the portrait for a moment with the rest of the interface. The bar placed in
+	-- that moment (a level gained or a quest handed in while talking: the spells, the map or the
+	-- action bar change) went to the far left of the screen, WIIIUI's place for a missing minimap,
+	-- until the next of those. WIIIUI never hides either of them itself: the bar keeps its place by
+	-- them, which is right as soon as they are back.
 	if(shapeshiftPosOption == 1) then
 		
 		ShapeshiftBarFrame:ClearAllPoints()
-		if(Minimap:IsVisible())then
+		if(Minimap)then
 			ShapeshiftBarFrame:SetPoint("BOTTOMLEFT", Minimap, "TOPLEFT", wc3UI_Options.uiScale*-0.057692, wc3UI_Options.uiScale*0.080769)
 		else
 			ShapeshiftBarFrame:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", wc3UI_Options.uiScale*-0.02592, wc3UI_Options.uiScale*0.65555)
@@ -3387,7 +3393,7 @@ function AlignShapeshiftButtons()
 			themeAlignerX = -wc3UI_Options.uiScale*0.0192307
 		end
 		ShapeshiftBarFrame:ClearAllPoints()
-		if(CustomPlayerModelPortrait:IsVisible())then
+		if(CustomPlayerModelPortrait)then
 			ShapeshiftBarFrame:SetPoint("BOTTOMLEFT", CustomPlayerModelPortrait, "TOPLEFT", -wc3UI_Options.uiScale*0.05 - themeAlignerX, wc3UI_Options.uiScale*0.16730769 - themeAlignerY)
 		else
 			ShapeshiftBarFrame:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", wc3UI_Options.uiScale*0.8037 - themeAlignerX, wc3UI_Options.uiScale*0.5377 - themeAlignerY)
