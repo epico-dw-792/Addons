@@ -37,3 +37,10 @@ karakter, çanta, satıcı, posta pencereleri listede yok.
 ## Bilmen gerekenler
 - İki pencereyi aynı anda açarsan ikisi de ortada, üst üste açılır. Birini kenara sürükleyebilirsin.
 - Genel adlar: `Ortala_DB`, `OrtalaFrame`, `/ortala`, `/center`.
+
+## Sürümler
+- 1.1 (12 Aralık 2026): Konuşma (ImmersiveDialogUI), uçuş (Cinematic Travel) ve Alt+Z arayüzü gizleyip geri
+  getirince açık pencere yeni açılmış sanılıp ortaya çekiliyordu; kenara sürüklediğin pencere her konuşmadan
+  sonra ortaya zıplıyordu. Artık Alt+Z hiçbir şeyi değiştirmiyor, sahnenin gizleyip geri verdiği pencere olduğu
+  yerde kalıyor. Konuşma sırasında açtığın bir pencere yine ortada açılıyor.
+- 1.0: İlk sürüm.

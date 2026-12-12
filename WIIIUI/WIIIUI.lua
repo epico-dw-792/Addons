@@ -3122,7 +3122,59 @@ function AlignBags()
 	end)
 end
 
+-- epico-dw-792: a "scene" hides the whole interface for a while: ImmersiveDialogUI's
+-- conversations, Cinematic Travel's flights (and its campfire rest) and Alt+Z. WIIIUI places some
+-- of its pieces again on everyday events (spells, the map, the action bar, the pet), and every one
+-- of those showed its piece in the middle of the scene: the micro buttons, the stance/aspect bar
+-- or the pet frame over a conversation or a flight, and "PLEASE RELOAD UI" in the chat (the micro
+-- buttons were hidden by the scene, not lost). While a scene is on, they are done once it is over.
+function WIIIUI_SceneUp()
+	if(UIParent and not UIParent:IsVisible())then return true end
+	if(DGossipFrame and DGossipFrame:IsVisible())then return true end
+	if(DQuestFrame and DQuestFrame:IsVisible())then return true end
+	if(TravelEscCatcher and TravelEscCatcher:IsShown())then return true end
+	return false
+end
+
+local WIIIUI_later = {}
+local WIIIUI_laterOrder = { "AlignMicroButtons", "AlignPetFrames", "AlignShapeshiftButtons" }
+local WIIIUI_laterFrame = CreateFrame("Frame")	-- no parent: a scene never hides it
+WIIIUI_laterFrame:Hide()
+
+-- ImmersiveDialogUI calls this when its conversation ends; the watcher below when any scene ends
+function WIIIUI_FlushPendingShows()
+	if(WIIIUI_SceneUp())then return end
+	WIIIUI_laterFrame:Hide()
+	local i
+	for i = 1, table.getn(WIIIUI_laterOrder) do
+		local name = WIIIUI_laterOrder[i]
+		if(WIIIUI_later[name])then
+			WIIIUI_later[name] = nil
+			local fn = _G[name]
+			if(type(fn) == "function")then fn() end
+		end
+	end
+end
+
+function WIIIUI_Later(name)
+	WIIIUI_later[name] = true
+	WIIIUI_laterFrame:Show()
+end
+
+local WIIIUI_laterWait = 0
+WIIIUI_laterFrame:SetScript("OnUpdate", function()
+	WIIIUI_laterWait = WIIIUI_laterWait + (arg1 or 0)
+	if(WIIIUI_laterWait < 0.2)then return end
+	WIIIUI_laterWait = 0
+	WIIIUI_FlushPendingShows()
+end)
+
 function AlignMicroButtons()
+
+	if(WIIIUI_SceneUp())then
+		WIIIUI_Later("AlignMicroButtons")
+		return
+	end
 
 	local moveY, moveX
 	local skip
@@ -3203,6 +3255,11 @@ function AlignMicroButtons()
 end
 
 function AlignPetFrames()
+
+	if(WIIIUI_SceneUp())then
+		WIIIUI_Later("AlignPetFrames")
+		return
+	end
 
 	local hasActionBar
 	local petActionSlot, petDebuffFrame	
@@ -3317,6 +3374,11 @@ local function WIIIUI_ShapeshiftWidth(count)
 end
 
 function AlignShapeshiftButtons()
+
+	if(WIIIUI_SceneUp())then
+		WIIIUI_Later("AlignShapeshiftButtons")
+		return
+	end
 
 	local alignX
 	local count

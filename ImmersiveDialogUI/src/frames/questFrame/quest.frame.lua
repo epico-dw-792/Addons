@@ -181,7 +181,9 @@ local function ShouldKeepFrame(name)
         string.find(name, "^DMoneyFrame") or
         string.find(name, "^DUI") or
         string.find(name, "pfChat") or
-        name == "QuestFrame"
+        name == "QuestFrame" or
+        -- FIX: onay pencereleri (grup daveti, diriltme ...) cevap bekler; gizlenmez (gossip.frame.lua ile aynı)
+        string.find(name, "^StaticPopup%d")
     )
 end
 
@@ -191,6 +193,8 @@ local function CanRestoreFrame(frame)
     if not frame or not frame.Show then return false end
     if frame == GameTooltip then return false end
     if frame == TargetFrame and not UnitExists("target") then return false end
+    -- FIX: evcil hayvan konuşma sırasında gittiyse (kafese kondu, öldü, gönderildi) boş çerçeve geri gelmesin
+    if frame == PetFrame and not UnitExists("pet") then return false end
     local name = frame.GetName and frame:GetName()
     if name and string.find(name, "^DropDownList") then return false end
     return true

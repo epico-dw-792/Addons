@@ -188,8 +188,15 @@ function WIIIUI_ClassBarWidth()
 	return r - l
 end
 
+-- a conversation, a flight or Alt+Z hides the interface (WIIIUI_SceneUp): the bar is not shown in
+-- the middle of it; WIIIUI places and shows it once the scene is over
 local function ShowBar()
-	if Active() and not HiddenByOption() then ShapeshiftBarFrame:Show() end
+	if not Active() or HiddenByOption() then return end
+	if type(WIIIUI_SceneUp) == "function" and WIIIUI_SceneUp() then
+		if type(WIIIUI_Later) == "function" then WIIIUI_Later("AlignShapeshiftButtons") end
+		return
+	end
+	ShapeshiftBarFrame:Show()
 end
 
 local function Build()

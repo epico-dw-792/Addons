@@ -1,4 +1,4 @@
---[[ Ortala 1.0 (made for epico-dw-792)
+--[[ Ortala 1.1 (made for epico-dw-792)
 
   The pop-up windows of this setup open in the middle of the screen, whatever their scale.
   A window is anchored by its own centre to the centre of the screen, so a bigger or smaller
@@ -97,18 +97,50 @@ local function Lookup()
 	end
 end
 
+-- 1.1: a "scene" hides the windows with the rest of the interface and gives them back after it:
+-- ImmersiveDialogUI's conversations and Cinematic Travel's flights hide them one by one, Alt+Z
+-- hides UIParent. 1.0 took a window given back for a window opened and pulled it to the middle
+-- again, even one you had dragged aside. Now Alt+Z changes nothing, and a window that a scene
+-- hid comes back where it was; a window opened during a scene is still centred.
+local function SceneUp()
+	if DGossipFrame and DGossipFrame:IsVisible() then return true end
+	if DQuestFrame and DQuestFrame:IsVisible() then return true end
+	if TravelEscCatcher and TravelEscCatcher:IsShown() then return true end
+	return false
+end
+local GRACE = 1          -- seconds after a scene that a window it hid may take to come back
+
 f:SetScript("OnUpdate", function()
 	if not DB or not DB.on then return end
+	if not UIParent:IsVisible() then return end   -- Alt+Z: nothing opens or closes
 	if missing > 0 then Lookup() end
+	local scene = SceneUp()
+	local now = GetTime()
 	local name, w
 	for name, w in pairs(watch) do
 		local open = w.frame:IsVisible() and true or false
-		if open and not w.open and Wanted(name) then
-			Center(w.frame)
-			w.again = AGAIN
+		if w.open and not open and scene then
+			w.scene = now      -- hidden by the scene, not closed
+		end
+		if open and not w.open then
+			if w.scene then
+				w.scene = nil  -- given back after the scene: left where it was
+			elseif Wanted(name) then
+				Center(w.frame)
+				w.again = AGAIN
+			end
 		elseif open and w.again > 0 then
 			w.again = w.again - 1
 			Center(w.frame)
+		end
+		if open then
+			w.scene = nil
+		elseif w.scene then
+			if scene then
+				w.scene = now
+			elseif now - w.scene > GRACE then
+				w.scene = nil  -- not given back: the next time it opens, it is centred
+			end
 		end
 		w.open = open
 	end

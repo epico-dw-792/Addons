@@ -185,10 +185,14 @@ local function InCombat()
 end
 
 -- ambient thoughts wait while you fight (dropped after a minute) or fly (CinematicTravel hides the chat)
+-- 1.3: and while you talk (ImmersiveDialogUI hides the chat too; a thought written then was not seen)
+local function Talking()
+	return (DGossipFrame and DGossipFrame:IsVisible()) or (DQuestFrame and DQuestFrame:IsVisible()) or false
+end
 local function RunQueue(now)
 	if getn(queue) == 0 or (IV.lastOut and now - IV.lastOut < SPACING) then return end
 	local flying = UnitOnTaxi("player")
-	local fighting = InCombat()
+	local fighting = InCombat() or Talking()
 	local i = 1
 	while i <= getn(queue) do
 		local q = queue[i]

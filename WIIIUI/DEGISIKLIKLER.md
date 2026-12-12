@@ -129,3 +129,15 @@ Bu dosya onun ardından çalışıyor:
   arayüz geri geldiği anda bar doğru yerde. 3, 4 ve 5. konumlar değişmedi.
 - Test: arayüz gizliyken yerleştirme eski kodda barı ekranın soluna koyuyor, yenisinde minimap'in üstünde
   tutuyor.
+
+## 12 Aralık 2026: konuşma, uçuş ve Alt+Z sırasında hiçbir şey açılmıyor
+- **Sorun:** WIIIUI bazı parçalarını sıradan olaylarda yeniden yerleştiriyor: büyüler değişince, harita
+  güncellenince, aksiyon barı ya da evcil hayvan değişince. Bunu yaparken parçayı `Show()` ile açıyor. Konuşma
+  (ImmersiveDialogUI), uçuş (Cinematic Travel) ya da Alt+Z sırasında bu olaylar gelince mikro düğmeler, aspect
+  barı ve evcil hayvan çerçevesi sahnenin ortasında beliriyordu. Mikro düğmeler o an gizli olduğu için sohbete
+  yanlışlıkla "PLEASE RELOAD UI TO DISPLAY MICROBUTTONS AGAIN" yazılıyordu.
+- **Düzeltme:** `WIIIUI_SceneUp()` sahnenin sürüp sürmediğini söylüyor (konuşma penceresi, uçuş, Alt+Z). Sahne
+  sürerken bu üç yerleştirme (mikro düğmeler, evcil hayvan çerçevesi, aspect/duruş barı) bekletiliyor ve sahne
+  bitince bir kez yapılıyor. ImmersiveDialogUI konuşma bitince zaten `WIIIUI_FlushPendingShows`'u çağırıyordu,
+  ama WIIIUI'de böyle bir fonksiyon yoktu; artık var. Uçuş ve Alt+Z için küçük bir bekçi çerçeve sahnenin
+  bitişini fark ediyor. Sınıf barı (aspect'ler) da sahne sırasında kendini açmıyor.

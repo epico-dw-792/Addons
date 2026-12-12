@@ -82,3 +82,8 @@ Ayarlar ve cümle sırası karakter başına tutulur (`InnerVoiceDB`).
   `comfyTimeShown` değerini okur: bilgisayar saatinde o saat, sabit saatte o sabit saat (gökyüzü kıpırdamadığı için şafak
   ve alacakaranlık düşüncesi gelmez), sunucu saatinde ya da DLL yoksa eskisi gibi sunucu saati kullanılır. Değer sadece
   okunur, hiçbir şey değiştirilmez; DLL yoksa bir kez sorulur, sonra hiç sorulmaz.
+
+## 12 Aralık 2026 (1.3)
+- Ortam düşünceleri (iniş, şafak, alacakaranlık ...) artık bir NPC ile konuşurken de bekliyor. ImmersiveDialogUI
+  konuşma boyunca sohbet penceresini gizliyor; o sırada yazılan düşünce görülmüyordu. Savaşta ve uçuşta zaten
+  bekliyordu; konuşma bitince düşünce gelir.

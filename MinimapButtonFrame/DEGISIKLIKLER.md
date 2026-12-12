@@ -79,3 +79,12 @@ Sadece minimap'in çocuğu olan eklenti düğmelerini kendi çerçevesine alır.
 - Bu kuruluma benzeyen bir test ortamında (WIIIUI düzeni, ShaguTweaks kutuları, 40 pfQuest iğnesi,
   tüm eklenti düğmeleri) toplama, `/mbf remove`, ölçek, autohide kaydı ve hata durumları denendi.
   Oyun içinde test edilmedi.
+
+## 12 Aralık 2026: konuşma, uçuş ve Alt+Z
+- **Sorun:** "Active scanning" açık (bu kurulumda açık) olunca MBF saniyede bir topladığı düğmelere bakıyor ve
+  görünmeyeni minimap'e geri veriyor. ImmersiveDialogUI konuşmada, Cinematic Travel uçuşta ve Alt+Z arayüzü
+  gizleyince MBF'nin paneli de gizleniyor; bütün düğmeler "görünmüyor" sayılıp minimap'e geri veriliyordu. Geri
+  verirken MBF düğmenin eski sahibini (minimap'i) `Show()` ile açtığı için minimap konuşmanın ya da uçuşun
+  ortasında beliriyordu. Sahne bitince düğmeler bir an minimap'in çevresine dağılıyor, sonra yeniden toplanıyordu.
+- **Düzeltme:** Düğmenin "hâlâ orada" olup olmadığına kendi gösterim durumuyla (`IsShown`) bakılıyor, panelin
+  gizli olup olmamasıyla değil. Kendi eklentisinin gizlediği bir düğme yine eskisi gibi bırakılıyor.

@@ -242,6 +242,10 @@ GossipVOFrames = {}
 local function GossipShouldKeepFrame(name)
     return name and (
         string.find(name, "^DQuest") or string.find(name, "^DGossip") or string.find(name, "^Gossip") or string.find(name, "^DMoneyFrame") or string.find(name, "^DUI") or string.find(name, "pfChat") or name == "QuestFrame"
+        -- FIX: onay pencereleri (grup daveti, diriltme, "bu hanı evin yap" ...) cevap bekler. Gizlenince
+        -- zaman aşımları da duruyordu; konuşmadan sonra eskimiş bir davet geri geliyordu (Cinematic
+        -- Travel de bunları açık bırakır).
+        or string.find(name, "^StaticPopup%d")
     )
 end
 
@@ -282,6 +286,8 @@ local function GossipCanRestoreFrame(frame)
     if not frame or not frame.Show then return false end
     if frame == GameTooltip then return false end
     if frame == TargetFrame and not UnitExists("target") then return false end
+    -- FIX: evcil hayvan konuşma sırasında gittiyse (kafese kondu, öldü, gönderildi) boş çerçeve geri gelmesin
+    if frame == PetFrame and not UnitExists("pet") then return false end
     local name = frame.GetName and frame:GetName()
     if name and string.find(name, "^DropDownList") then return false end
     return true

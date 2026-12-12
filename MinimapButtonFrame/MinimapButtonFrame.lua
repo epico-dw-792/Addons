@@ -1053,7 +1053,12 @@ local sortChildren = function()
 
 	for i, button in ipairs({MinimapButtonFrame:GetChildren()}) do
 		buttonName = button:GetName();
-		if ((button:IsVisible()) or (mbfHidden)) then
+		-- epico-dw-792: IsShown, not IsVisible. A conversation (ImmersiveDialogUI), a flight
+		-- (Cinematic Travel) or Alt+Z hides this frame with the rest of the interface; with
+		-- IsVisible every collected button then looked gone and was handed back to the minimap
+		-- once a second (and the minimap was shown in the middle of the scene), then gathered
+		-- again afterwards. A button its own addon hides is still let go, as before.
+		if ((button:IsShown()) or (mbfHidden)) then
 			if (((sortOrder == "BlizzFirst") or (sortOrder == "BlizzLast")) and (isBlizzButton(buttonName))) then
 				tinsert(Blizz, buttonName);
 			else 

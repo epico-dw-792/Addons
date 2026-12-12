@@ -100,3 +100,12 @@ değişmedi; yalnızca yeni bir anahtar (`KEY_VOICE`) eklendi ve ilk açılışt
 - `/idui` tuş atama: tuş beklenirken yakalayıcının faresi kapalıydı, "tıklayınca vazgeç" hiç çalışmıyordu.
   Panel "Close" ile kapatılsa bile yakalayıcı açık kalıyor, sonra basılan ilk tuş (ör. yürümek için W) fark
   edilmeden Accept / Decline / Skip Voice tuşu oluyordu. Artık bir tıklama atamayı iptal ediyor.
+
+## 12 Aralık 2026: konuşma bitince geri gelenler
+- **Onay pencereleri konuşmada gizlenmiyor.** Grup daveti, diriltme, "bu hanı evin yap" gibi pencereler
+  (`StaticPopup1-4`) cevap bekler. Konuşma başlarken açıksalar gizleniyorlardı; gizliyken zaman aşımları da
+  durduğu için konuşmadan sonra eskimiş bir davet geri geliyordu. Artık açık kalıyorlar (Cinematic Travel de
+  uçuşta onları açık bırakır).
+- **Boş evcil hayvan çerçevesi geri gelmiyor.** Konuşma sırasında evcil hayvan gittiyse (ahıra kondu, öldü,
+  gönderildi) konuşma bitince evcil hayvan çerçevesi boş haliyle geri açılıyordu. Artık açılmıyor; hedef
+  çerçevesi için zaten aynısı yapılıyordu.
