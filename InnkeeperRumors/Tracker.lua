@@ -23,7 +23,11 @@ local sfind, sformat, slower = string.find, string.format, string.lower
 local mmin, mmax, mfloor, mmod, mdeg, mabs = math.min, math.max, math.floor, math.mod, math.deg, math.abs
 
 local FONT = "Fonts\\FRIZQT__.TTF"
-local WIDTH = 300
+local WIDTH = 300          -- 3.1: the widest the tracker grows by default (longer lines wrap there)
+local MIN_WIDTH = 150      -- 3.1: the narrowest it gets
+local WIDTH_MIN, WIDTH_MAX = 200, 420   -- 3.1: /rumors tracker width <n>
+local EDGE = 6             -- 3.1: room left of the longest line
+local HEAD_INSET = 20      -- 3.1: the title ends left of the fold button
 -- 3.0: Folio's tracker art: a gold bar under "Quests", darker bars under the groups, and a
 -- round mark before each quest (dots while you work on it, a "?" when it is ready)
 local F = Folio
@@ -49,6 +53,8 @@ local function Settings()
 end
 
 local function Size() return Settings().size or SIZE_DEFAULT end
+-- 3.1: the widest the tracker may grow
+local function MaxW() return Settings().width or WIDTH end
 -- 2.6: two lines a quest (title with where; what is left to do) unless the full list is asked for
 local function Compact() return Settings().layout ~= "full" end
 local function LineH() return Size() + 5 end
@@ -132,25 +138,27 @@ local function Shadow(fs)
     fs:SetShadowOffset(1, -1)
 end
 
+-- 3.1: everything is right-aligned against the screen edge; the marks and the fold button make
+-- one column on the right, and the tracker is as wide as its longest line (MIN_WIDTH to MaxW())
 local header = CreateFrame("Button", "InnkeeperRumorTrackerHeader", T)
 header:SetWidth(WIDTH)
-header:SetPoint("TOPLEFT", T, "TOPLEFT", 0, 0)
+header:SetPoint("TOPRIGHT", T, "TOPRIGHT", 0, 0)
 header:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 header:RegisterForDrag("LeftButton")
 header:EnableMouseWheel(true)
 header.text = header:CreateFontString(nil, "OVERLAY")
-header.text:SetPoint("TOPLEFT", header, "TOPLEFT", 0, 0)
-header.text:SetWidth(WIDTH)
-header.text:SetJustifyH("LEFT")
+header.text:SetPoint("TOPRIGHT", header, "TOPRIGHT", -HEAD_INSET, 0)
+header.text:SetWidth(WIDTH - HEAD_INSET)
+header.text:SetJustifyH("RIGHT")
 header.text:SetTextColor(C_HEADER[1], C_HEADER[2], C_HEADER[3])
 Shadow(header.text)
 
 -- the gold bar under the header, and the fold button at its end
 header.bar = header:CreateTexture(nil, "BACKGROUND")
 header.bar:SetTexture(F.TEX .. "tracker")
-header.bar:SetTexCoord(0.000977, 0.552914, 0.470703, 0.626953)
-header.bar:SetPoint("TOPLEFT", header, "TOPLEFT", -10, 5)
-header.bar:SetPoint("BOTTOMRIGHT", header, "BOTTOMRIGHT", 6, -6)
+header.bar:SetTexCoord(0.552914, 0.000977, 0.470703, 0.626953)   -- 3.1: mirrored
+header.bar:SetPoint("TOPLEFT", header, "TOPLEFT", -6, 5)
+header.bar:SetPoint("BOTTOMRIGHT", header, "BOTTOMRIGHT", 10, -6)
 header.fold = header:CreateTexture(nil, "OVERLAY")
 header.fold:SetTexture(F.TEX .. "tracker")
 header.fold:SetWidth(14)
@@ -170,7 +178,7 @@ local function SizeHeader()
     header.text:SetHeight(h)
     header.text:SetFont(FONT, Size() + 2)
     header.text:ClearAllPoints()
-    header.text:SetPoint("TOPLEFT", header, "TOPLEFT", 4, 0)
+    header.text:SetPoint("TOPRIGHT", header, "TOPRIGHT", -HEAD_INSET, 0)
 end
 SizeHeader()
 
@@ -331,19 +339,19 @@ local function GetLine(i)
     b.bar = b:CreateTexture(nil, "BACKGROUND")
     b.bar:SetTexture(F.TEX .. "tracker")
     b.bar:SetTexCoord(0.000977, 0.552914, 0.630859, 0.748047)
-    b.bar:SetPoint("TOPLEFT", b, "TOPLEFT", -8, 3)
-    b.bar:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", 4, -4)
+    b.bar:SetPoint("TOPLEFT", b, "TOPLEFT", -4, 3)
+    b.bar:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", 8, -4)
     b.bar:Hide()
     b.disc = b:CreateTexture(nil, "ARTWORK")
     b.disc:SetTexture(F.TEX .. "poi")
-    b.disc:SetPoint("LEFT", b, "LEFT", -1, 0)
+    b.disc:SetPoint("RIGHT", b, "RIGHT", 1, 0)
     b.disc:Hide()
     b.mark = b:CreateTexture(nil, "OVERLAY")
     b.mark:SetPoint("CENTER", b.disc, "CENTER", 0, 0)
     b.mark:Hide()
     b.text = b:CreateFontString(nil, "OVERLAY")
-    b.text:SetPoint("TOPLEFT", b, "TOPLEFT", 0, 0)
-    b.text:SetJustifyH("LEFT")
+    b.text:SetPoint("TOPRIGHT", b, "TOPRIGHT", 0, 0)
+    b.text:SetJustifyH("RIGHT")
     Shadow(b.text)
     b:SetScript("OnClick", LineClick)
     b:SetScript("OnEnter", LineEnter)
@@ -358,15 +366,16 @@ local function SetLine(i, y, text, color, indent, bigger, e, kind)
     local b = GetLine(i)
     local lh = LineH()
     b:ClearAllPoints()
-    b:SetPoint("TOPLEFT", T, "TOPLEFT", 0, y)
+    b:SetPoint("TOPRIGHT", T, "TOPRIGHT", 0, y)
     b:SetHeight(lh)
     b.text:SetFont(FONT, Size() + (bigger or 0))
     b.text:ClearAllPoints()
-    -- a quest and its lines stand in, to leave room for its mark; a group label sits on its bar
+    -- a quest and its lines stand in from the right, to leave room for its mark; a group label
+    -- sits on its bar (3.1: the indent is from the right edge now)
     local pad = (e and kind ~= "others") and PAD or ((kind == "label" or kind == "others") and 4 or 0)
     indent = (indent or 0) + pad
-    b.text:SetPoint("TOPLEFT", b, "TOPLEFT", indent, 0)
-    b.text:SetWidth(WIDTH - indent)
+    b.text:SetPoint("TOPRIGHT", b, "TOPRIGHT", -indent, 0)
+    b.text:SetWidth(MaxW() - indent)
     b.indent = indent
     if kind == "label" or kind == "others" then b.bar:Show() else b.bar:Hide() end
     -- the mark: on the first line of a quest of this zone (not the short list of others)
@@ -399,6 +408,7 @@ local function SetLine(i, y, text, color, indent, bigger, e, kind)
     b.text:SetHeight(lh)
     b.text:SetText(text)
     b.text:SetTextColor(color[1], color[2], color[3])
+    b.need = (b.text:GetStringWidth() or 0) + indent + EDGE   -- 3.1: how wide this line wants it
     b.e, b.kind = e, kind
     b:Show()
     return b
@@ -629,10 +639,10 @@ end
 local function Detailed(add, e, zone, zoneID, first)
     local size = Size()
     local r, g, b = A.LevelColor(e.lvl)
-    local title = Wrap(sformat("[%d] %s", e.lvl or 0, e.title), WIDTH - PAD, size + 1, 2)
+    local title = Wrap(sformat("[%d] %s", e.lvl or 0, e.title), MaxW() - PAD, size + 1, 2)
     local _, ok = AddLines(add, title, { r, g, b }, 0, 1, e, "quest", not first and 4 or 0)
     if not ok then return false end
-    local w = WIDTH - 10 - PAD
+    local w = MaxW() - 10 - PAD
     if e.complete then
         local tname = e.qid and A.TurnInInfo(e.qid, zone)
         AddLines(add, Wrap(tname and ("Ready - turn in to " .. tname) or "Ready to turn in", w, size), C_READY, 10, 0, e)
@@ -664,6 +674,26 @@ local function Detailed(add, e, zone, zoneID, first)
     return true
 end
 
+-- 3.1: as wide as the longest line, between MIN_WIDTH and MaxW(); anchored on the right, so it
+-- grows and shrinks to the left
+local function FitWidth(n)
+    local want = (header.text:GetStringWidth() or 0) + HEAD_INSET + EDGE
+    for i = 1, n do
+        local need = lines[i].need or 0
+        if need > want then want = need end
+    end
+    local width = mfloor(mmax(MIN_WIDTH, mmin(MaxW(), want)) + 0.5)
+    T:SetWidth(width)
+    header:SetWidth(width)
+    header.text:SetWidth(width - HEAD_INSET)
+    for i = 1, n do
+        local b = lines[i]
+        b:SetWidth(width)
+        b.text:SetWidth(width - (b.indent or 0))
+    end
+    T.fitWidth = width
+end
+
 Build = function()
     local log = IR.log
     if not log then return end
@@ -686,6 +716,7 @@ Build = function()
     local lh = LineH()
     local total = tgetn(log.list)
     local n, y = 0, -(lh + 5)
+    header.text:SetWidth(MaxW() - HEAD_INSET)
     header.text:SetText(sformat("Quests  |cffaaaaaa(%d)|r", total))
     HeaderFold(s.folded)
     local function add(text, color, indent, bigger, e, kind, gap)
@@ -725,7 +756,7 @@ Build = function()
                     local text = sformat("[%d] %s", e.lvl or 0, e.title)
                     if e.complete then text = text .. " (ready)" end
                     if e.header and e.header ~= "" then text = text .. " - " .. e.header end
-                    local _, ok = AddLines(add, Wrap(text, WIDTH - 6 - PAD, Size(), 2), { r * 0.85, g * 0.85, b * 0.85 }, 6, 0, e, "quest")
+                    local _, ok = AddLines(add, Wrap(text, MaxW() - 6 - PAD, Size(), 2), { r * 0.85, g * 0.85, b * 0.85 }, 6, 0, e, "quest")
                     if not ok then break end
                 end
             end
@@ -740,6 +771,7 @@ Build = function()
     for i = n + 1, tgetn(lines) do lines[i]:Hide() end
     T:SetHeight(-y)
     T.lineCount = n
+    FitWidth(n)
 end
 
 -- ============================================================
@@ -937,7 +969,7 @@ SlashCmdList["INNKEEPERRUMORS"] = function(msg)
         Apply()
         A.Print("quest tracker " .. (s.on and "on." or "off. Blizzard's tracker is back."))
     elseif sub == "reset" then
-        s.top, s.scale, s.size = nil, nil, nil
+        s.top, s.scale, s.size, s.width = nil, nil, nil, nil
         Apply()
         A.Print("quest tracker moved back to its place, default size.")
     elseif sub == "scale" and tonumber(value) then
@@ -957,12 +989,17 @@ SlashCmdList["INNKEEPERRUMORS"] = function(msg)
         Build()
         A.Print(s.layout == "full" and "quest tracker: every objective on its own line, with the direction under it."
             or "quest tracker: two lines a quest, the direction next to the title.")
+    elseif sub == "width" and tonumber(value) then
+        s.width = mfloor(mmax(WIDTH_MIN, mmin(WIDTH_MAX, tonumber(value))) + 0.5)
+        if s.width == WIDTH then s.width = nil end
+        Build()
+        A.Print("the quest tracker grows up to " .. MaxW() .. " wide for long lines (" .. WIDTH .. " by default).")
     elseif sub == "unpin" then
         s.pinned = {}
         Build()
         A.Print("every quest unpinned.")
     else
-        A.Print("usage: /rumors tracker [reset | size 9-16 | scale 0.6-1.8 | compass | full | compact | unpin]")
+        A.Print("usage: /rumors tracker [reset | size 9-16 | scale 0.6-1.8 | width 200-420 | compass | full | compact | unpin]")
     end
 end
 
@@ -970,6 +1007,7 @@ IR.extraHelp = function()
     DEFAULT_CHAT_FRAME:AddMessage("  /rumors tracker - quest tracker on or off")
     DEFAULT_CHAT_FRAME:AddMessage("  /rumors tracker size <9-16> - text size (or the mouse wheel on its title)")
     DEFAULT_CHAT_FRAME:AddMessage("  /rumors tracker reset | scale <0.6-1.8> - its place and scale")
+    DEFAULT_CHAT_FRAME:AddMessage("  /rumors tracker width <200-420> - how wide it may grow for long lines (300)")
     DEFAULT_CHAT_FRAME:AddMessage("  /rumors tracker compass - N/E/S/W instead of ahead/left/right")
     DEFAULT_CHAT_FRAME:AddMessage("  /rumors tracker full | compact - every objective on a line, or two lines a quest")
     DEFAULT_CHAT_FRAME:AddMessage("  /rumors tracker unpin - unpin every quest (right-click a quest to pin it)")

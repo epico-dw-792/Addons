@@ -262,3 +262,13 @@ açılışta otomatik taşınır.
   edilen görev için pencere yenilenmiyordu; konuşma bitince eski listeyle geri geliyordu (yeni görev yok, teslim
   edilen hâlâ listede) ve bir sonraki görev değişikliğine kadar öyle kalıyordu. Uçuş ve Alt+Z için de aynısı.
   Artık pencere gizliyken gelen değişiklik not ediliyor, pencere geri gelince bir kez yenileniyor.
+
+## 12 Aralık 2026 (3.1.0): görev takipçisi sağa yaslı
+- Takipçideki bütün yazılar sağa yaslı; ekranın sağ kenarına dayanıyorlar. Görev işaretleri ve başlıktaki katlama
+  düğmesi sağda tek bir sütunda. Başlık çubuğu aynalandı, süslemesi boş tarafta kalıyor.
+- Takipçi artık en uzun satırı kadar geniş: kısa görevlerde daralıyor (en az 150), uzun bir satırda genişliyor ama
+  en çok 300'e kadar; daha uzun satırlar eskisi gibi alt satıra geçiyor. Sağ kenara bağlı olduğu için hep sola
+  doğru büyüyüp küçülüyor; yeri değişmiyor.
+- `/rumors tracker width <200-420>`: uzun satırlar için en çok ne kadar genişleyeceği (varsayılan 300).
+  `/rumors tracker reset` bunu da varsayılana döndürür.
+
