@@ -229,6 +229,17 @@ class "CTalentTree"
 		self.event_frame:SetScript("OnEvent", function()
 			if (tree.frame:IsVisible()) then
 				tree:Refresh()
+			else
+				-- epico-dw-792: the window open but hidden for a moment (a conversation, a flight,
+				-- Alt+Z) when the points changed (a level gained while talking): refreshed when it is
+				-- back, as the spellbook does (spellUpdateRequired)
+				tree.stale = true
+			end
+		end)
+		self.frame:SetScript("OnShow", function()
+			if (tree.stale and tree.built) then
+				tree.stale = nil
+				tree:Refresh()
 			end
 		end)
 

@@ -256,3 +256,9 @@ açılışta otomatik taşınır.
   from ..." satırı ve günlükteki "... had told me" cümlesi gidiyordu. Artık görev gerçekten görev
   kaydından çıkınca siliniyor.
 - **Sürüm:** `/rumors` yardımı sürümü "v2.9.0" yazıyordu; artık .toc ile aynı (3.0.5).
+
+## 12 Aralık 2026 (3.0.6)
+- Görev penceresi açıkken bir NPC ile konuşunca ImmersiveDialogUI pencereyi gizliyor. O sırada alınan ya da teslim
+  edilen görev için pencere yenilenmiyordu; konuşma bitince eski listeyle geri geliyordu (yeni görev yok, teslim
+  edilen hâlâ listede) ve bir sonraki görev değişikliğine kadar öyle kalıyordu. Uçuş ve Alt+Z için de aynısı.
+  Artık pencere gizliyken gelen değişiklik not ediliyor, pencere geri gelince bir kez yenileniyor.

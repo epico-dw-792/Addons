@@ -1774,9 +1774,17 @@ W:SetScript("OnUpdate", function()
         UpdateLive()
     end
 end)
+-- 3.0.6: the lists changed while the window was open but hidden by a scene (ImmersiveDialogUI's
+-- conversation, Cinematic Travel's flight, Alt+Z): a quest taken or turned in while talking was
+-- missing (or still listed) when the window came back, until the next quest log change
+local stale = false
 W:SetScript("OnShow", function()
     ReadPosition()
     PlaySound("igQuestLogOpen")
+    if stale then
+        stale = false
+        Refresh()
+    end
 end)
 W:SetScript("OnHide", function()
     PlaySound("igQuestLogClose")
@@ -1911,12 +1919,12 @@ local baseLog = IR.onLogUpdated
 IR.onLogUpdated = function(log)
     if baseLog then baseLog(log) end
     if Replacing() then ExpandHeaders() end
-    if W:IsVisible() then Refresh() end
+    if W:IsVisible() then Refresh() else stale = true end
 end
 local basePin = IR.onPinChanged
 IR.onPinChanged = function(title)
     if basePin then basePin(title) end
-    if W:IsVisible() then UpdateList() UpdateButtons() end
+    if W:IsVisible() then UpdateList() UpdateButtons() else stale = true end
 end
 
 -- whatever opens Blizzard's quest log opens this window instead (one frame later, so the

@@ -170,7 +170,9 @@ local function RearrangeFrames()
 
     for _, frame in ipairs(frames) do
         -- Sadece görünen ve "out" animasyonunda olmayanları yeniden diz
-        if frame:IsVisible() and frame.state ~= "out" then
+        -- 1.0.2: IsShown. Alt+Z arayüzü gizleyince IsVisible ekrandaki her bildirimi "boşta" sayıyordu:
+        -- yenisi onların üstüne yazılıyor, bildirimler kayboluyor ve sıralama karışıyordu.
+        if frame:IsShown() and frame.state ~= "out" then
             frame.targetX = baseX
             frame.targetY = baseY - (activeCount * 30)
             activeCount = activeCount + 1
@@ -272,7 +274,7 @@ end
 
 local function GetLootFrame()
     for _, frame in ipairs(frames) do
-        if not frame:IsVisible() then
+        if not frame:IsShown() then
             return frame
         end
     end

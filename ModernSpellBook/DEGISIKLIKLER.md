@@ -84,3 +84,8 @@ sayfalı büyü kitabı ve üç ağacı yan yana gösteren modern yetenek pencer
 - `/msb reset` sonrası /reload yapılmadan dişli menüsünde "Spell icon frame" Lua hatası veriyordu;
   sıfırlama artık bu varsayılanları da yazıyor.
 - Yanlışlıkla genel (global) olan `spells` değişkeni yerel yapıldı.
+
+## 12 Aralık 2026
+- **Yetenek ağacı, gizliyken gelen değişikliği kaçırmıyor.** Ağaç açıkken arayüz bir süre gizlenirse (konuşma,
+  uçuş, Alt+Z) ve o sırada puanlar değişirse (konuşurken seviye atlamak), ağaç geri geldiğinde eski puanları
+  gösteriyordu. Artık büyü kitabındaki gibi "yenilenmeli" diye not ediliyor ve ağaç geri gelince bir kez yenileniyor.

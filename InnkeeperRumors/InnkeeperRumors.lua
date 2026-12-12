@@ -8,7 +8,7 @@
     Written for World of Warcraft 1.12.1 (Lua 5.0).
 --]]
 
-local IR_VERSION = "3.0.5"
+local IR_VERSION = "3.0.6"
 
 -- ============================================================
 -- LOCALS (Lua 5.0 names only)

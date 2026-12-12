@@ -48,3 +48,8 @@ Hafif, animasyonlu loot / para / tecrübe bildirimi ve tek başınayken otomatik
   Artık yalnızca sırt çantası ve sıradan çantalar ("Bag") sayılıyor. Çanta bilgisi okunamazsa eskisi
   gibi sayılır.
 - `SimpleLoot.toc`: sürüm 1.0.1.
+
+## 12 Aralık 2026 (1.0.2)
+- Alt+Z ile arayüz gizliyken gelen ganimet, ekrandaki bildirimleri "boşta" sanıp onların üstüne yazıyordu
+  (bildirim kayboluyor, sıra karışıyordu). Artık bir bildirimin boşta olup olmadığına kendi gösterim
+  durumuyla bakılıyor.
