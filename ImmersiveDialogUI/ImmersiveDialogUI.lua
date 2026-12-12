@@ -34,7 +34,7 @@ local IDUI_Defaults = {
     KEY_YES = "E",
     KEY_NO = "R",
     KEY_VOICE = "V", -- YENİ: diyalogdayken AI_VoiceOver satırını atlama tuşu
-    IfCameraMode = 0,
+    IfCameraMode = 1, -- dialog camera on (as on Naisra); the views themselves come from RPG Camera on a new install
     IfButtonShow = 1,
     IfXBOXButton = 0
 }

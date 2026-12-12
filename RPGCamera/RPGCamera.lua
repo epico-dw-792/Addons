@@ -54,9 +54,9 @@ local UX_FUNCS = { "UnitXP_SP3_leftPlayer", "UnitXP_SP3_rightPlayer", "UnitXP_SP
     "UnitXP_SP3_lowerCameraHeight", "UnitXP_SP3_cameraPitchUp", "UnitXP_SP3_cameraPitchDown",
     "UnitXP_SP3_resetCamera" }
 
-local SHOULDER = 0.66   -- a first guess: six presses of UnitXP's "Left Player"
+local SHOULDER = 0.88   -- 1.21: the shoulder tuned on Naisra (eight presses of UnitXP's "Left Player"; 1.20: 0.66)
 local RISE = 0.33       -- how much higher the camera looks at what you chose
-local ZOOM = 2         -- 1.5: mouse-wheel steps farther back while it looks at what you chose
+local ZOOM = 3         -- 1.5: mouse-wheel steps farther back while it looks at what you chose (1.21: 3, was 2)
 local RIDE_ZOOM = 3    -- 1.5: farther back on a mount
 local REST_ZOOM = 2.5  -- 1.6: nearer in an inn or a city (never nearer than NEAREST; 1.5's 1 hardly showed)
 local FLIGHT_ZOOM = 8  -- 1.17: steps back on a flight (the game stops at its farthest)
@@ -809,7 +809,8 @@ end
 -- settings
 -- ------------------------------------------------------------
 
-local function RideOf(idle) return { h = idle.h * 0.35, v = idle.v + 0.2, p = idle.p } end
+-- 1.21: riding at the shoulder's height (as tuned on Naisra; 1.20: 0.2 higher)
+local function RideOf(idle) return { h = idle.h * 0.35, v = idle.v - 0.02, p = idle.p } end
 local function RestOf(idle) return { h = idle.h, v = idle.v - DROP, p = idle.p } end
 
 -- the first camera of each moment, on the shoulder the player chose
@@ -831,7 +832,7 @@ local function Defaults()
     local idle = { h = h, v = v, p = p }
     return {
         on = true,
-        who = "all",       -- "all": anything you select; "enemy": only what you can attack
+        who = "enemy",     -- "enemy": only what you can attack; "all": anything you select (1.21: enemy, was all)
         inT = 0.6,         -- seconds to the middle
         outT = 1.0,        -- seconds back over the shoulder
         delay = 1.0,       -- seconds with nothing selected before it goes back
@@ -851,6 +852,40 @@ local function Defaults()
         ride = RideOf(idle),
         rest = RestOf(idle),
     }
+end
+
+-- 1.21: a new computer. Only AddOns and the DLLs are moved there and the WTF folder starts empty, so
+-- the camera settings tuned on the old one (they live in Config.wtf, which an addon cannot ship) are
+-- put in once for the whole install. Not where a camera is already set up: a character that has RPG
+-- Camera settings, or UnitXP's shoulder already moved. The game reads its saved views (2-5) only when
+-- it starts, so they are there after the game is started again; the rest works at once (field of
+-- view after a /reload).
+local SETUP = {
+    { "FoV", "2.1" },                                                                   -- SuperWoW
+    { "cameraView", "5" },
+    { "cameraDistanceA", "2.6" }, { "cameraPitchA", "2" }, { "cameraYawA", "335" },     -- dialog (view 2)
+    { "cameraDistanceB", "8.5" }, { "cameraPitchB", "11" }, { "cameraYawB", "0" },
+    { "cameraDistanceC", "8.5" }, { "cameraPitchC", "11" }, { "cameraYawC", "0" },
+    { "cameraDistanceD", "8.5" }, { "cameraPitchD", "11" }, { "cameraYawD", "0" },      -- default (view 5)
+    { "cameraDistanceMax", "50" }, { "cameraDistanceMaxFactor", "2" },
+    { "cameraYawMoveSpeed", "180" }, { "cameraYawSmoothSpeed", "190" },
+    { "cameraCustomViewSmoothing", "1" }, { "cameraSmoothTrackingStyle", "0" },
+    { "cameraBobbing", "1" }, { "cameraWaterCollision", "0" },
+}
+local setupSeen = false
+
+local function FirstInstall(newChar)
+    if setupSeen then return end
+    setupSeen = true
+    if type(RPGCameraSetup) ~= "table" then RPGCameraSetup = {} end
+    if RPGCameraSetup.done then return end
+    RPGCameraSetup.done = true
+    local u = type(UnitXP_SP3_Addon) == "table" and UnitXP_SP3_Addon or {}
+    if not newChar or mabs(tonumber(u.cameraHorizontalDisplacement) or 0) >= 0.05 then return end
+    for i = 1, tgetn(SETUP) do pcall(SetCVar, SETUP[i][1], SETUP[i][2]) end
+    RPGCameraSetup.written = date and date("%Y-%m-%d") or true
+    Print("a new install: the camera settings are in (field of view, dialog and default views, speeds). "
+        .. "Quit the game and start it again once, so the saved views load.")
 end
 
 local function InitDB()
@@ -877,7 +912,7 @@ local function InitDB()
     end
     if not DB.fix15 then
         DB.fix15 = true
-        if DB.zoom == 1 then DB.zoom = ZOOM end
+        if DB.zoom == 1 then DB.zoom = 2 end   -- 1.21: 1.5's two (the default is three now)
     end
     -- 1.13: 1.12 noted only a distance in the inn; that is forgotten (the next visit keeps a camera)
     DB.inInn, DB.innDist = nil, nil
@@ -1075,7 +1110,9 @@ f:RegisterEvent("PLAYER_REGEN_DISABLED")
 f:RegisterEvent("UNIT_COMBAT")
 f:SetScript("OnEvent", function()
     if event == "PLAYER_ENTERING_WORLD" then
+        local newChar = type(RPGCameraDB) ~= "table"
         InitDB()
+        FirstInstall(newChar)
         if not HasMod() then
             noMod = true
             f:Hide()

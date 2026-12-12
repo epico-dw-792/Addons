@@ -1,9 +1,0 @@
-## Interface: 11200
-## Title: Interact |cff808080by luskanek
-## Author: luskanek
-## Notes: Interact Key from Retail ported to Vanilla. /interact key binds the next key you press.
-## Version: 0.1.1-alpha (aloofbit/InteractNew) + key capture
-
-Interact.lua
-
-Bindings.xml

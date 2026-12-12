@@ -2,6 +2,26 @@
 
 Sürüm geçmişinin tamamı `README.md` içinde, "Sürümler" başlığında.
 
+## 12 Aralık 2026 – 1.21: kamera ayarları addon'larla taşınsın
+- **İstek:** Yeni bir bilgisayara yalnızca addon'lar ve DLL'ler taşındığında kamera ayarları da gelsin
+  (WTF klasörü taşınmıyor).
+- **Varsayılanlar:** Yeni bir karakterin RPG Camera ayarları artık Naisra'da ayarlananlar: omuz 0.88
+  (1.20: 0.66), binek kamerası omuz hizasında (1.20: 0.2 yukarıda), hedefte 3 tık (1.20: 2), yalnızca
+  düşmanda ortala (1.20: her seçimde). Kalanı zaten aynıydı (han 0.12 alçak, binekte 3, handa 2.5,
+  uçuşta 8 tık, savaştan sonra 5 sn, sallanma 1).
+- **Boş WTF:** İlk girişte, kurulumda kamera henüz ayarlı değilse (bu karakterin RPG Camera ayarı yok ve
+  UnitXP'de omuz kaydırılmamış), `Config.wtf`'teki kamera ayarları bir kez yazılır: `FoV` 2.1, görüş 2
+  (diyalog) 2.6/2/335, görüş 3-5 8.5/11/0, `cameraView` 5, `cameraDistanceMax` 50,
+  `cameraDistanceMaxFactor` 2, `cameraYawMoveSpeed` 180, `cameraYawSmoothSpeed` 190,
+  `cameraCustomViewSmoothing` 1, `cameraSmoothTrackingStyle` 0, `cameraBobbing` 1,
+  `cameraWaterCollision` 0. Oyun kayıtlı görüşleri yalnızca açılışta okuduğu için oyunu bir kez kapatıp
+  açmak gerekiyor; sohbette yazıyor. Her kurulumda bir kez (`RPGCameraSetup`, hesap çapında).
+- 1.5'in eski geçişi (1.4'ün tek tıkı) yine 2 tık yapıyor, yeni varsayılan 3'e çevirmiyor.
+- Bu bilgisayardaki karakterlere ve ayarlara dokunulmuyor: Naisra'nın ayarları var, UnitXP'de omuz 0.88.
+- ImmersiveDialogUI'nin "Dialog Camera" kutusu yeni kurulumda artık açık başlıyor (orada değişiklik).
+- Test: yeni bilgisayar, ikinci karakter, bu bilgisayar, SuperWoW'suz kurulum ve eski geçiş için yeni test;
+  eski testlerde varsayılan değerleri kontrol eden satırlar yeni değerlere çekildi.
+
 ## 12 Aralık 2026 – 1.20: kamera kendi kendine önüne dönmesin
 - **Sorun:** Kamera bazen, WASD ile yürürken bile, kendi kendine dönüp karakterin önüne geçiyordu.
 - **Neden:** RPG Camera kameranı saklarken (hedef seçince, savaş başlayınca, hana girerken, uçuşa binerken

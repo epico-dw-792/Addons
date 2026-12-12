@@ -57,10 +57,19 @@ Tuş Atamaları'ndaki UnitXP kamera tuşları):
   (omuz üstü, hedef ya da binek kamerası; seçtiğin omuz korunur). Kamerayı ortaya almak istersen
   Left/Right Player ile ortala.
 
-Ayarlar karakter başına kaydedilir (gnome ile tauren'in omzu aynı yerde değil). İlk açılışta omuz
-kaydırması 0.66 (UnitXP'nin "Left Player" düğmesine 6 basış), hedef kamerası ortada ve 0.33 daha
-yüksektir; yükseklik ve açı UnitXP'de daha önce ayarladığın değerlerden başlar. Bunlar ilk tahmin:
-oyunda kendine göre ayarla.
+Ayarlar karakter başına kaydedilir (gnome ile tauren'in omzu aynı yerde değil). İlk açılışta (1.21'den
+beri Naisra'da ayarlanan değerler) omuz kaydırması 0.88 (UnitXP'nin "Left Player" düğmesine 8 basış),
+hedef kamerası ortada ve 0.33 daha yüksek, binek kamerası 0.308 yanda ve omuz hizasında, han kamerası
+0.12 daha alçaktır; hedefte 3 tık geri çekilir ve yalnızca saldırabileceğin bir şey seçince ortalar.
+Yükseklik ve açı UnitXP'de daha önce ayarladığın değerlerden başlar. Oyunda kendine göre ayarlayabilirsin.
+
+**Yeni bilgisayar (1.21):** Yalnızca AddOns klasörünü ve DLL'leri taşıyıp WTF'yi boş başlatırsan,
+ilk girişte RPG Camera ayarlanmış kamerayı bir kez yazar: görüş alanı (FoV 2.1, SuperWoW), diyalog
+kamerası (görüş 2: 2.6 uzaklık, 2 eğim, 335 açı), varsayılan kamera (görüş 5: 8.5 uzaklık, 11 eğim)
+ve kamera hızları/sınırları. Oyun kayıtlı görüşleri yalnızca açılırken okuduğu için oyunu bir kez
+kapatıp açman gerekir (sohbette yazar). Kamerası zaten ayarlı bir kurulumda (RPG Camera ayarı olan bir
+karakter ya da UnitXP'de omuzu kaydırılmış bir hesap) hiçbir şeye dokunmaz; her kurulumda yalnızca bir kez
+çalışır (`RPGCameraSetup`).
 
 ## Komutlar
 | Komut | Ne yapar |
@@ -68,14 +77,14 @@ oyunda kendine göre ayarla.
 | `/rpgcam` | Ayarları ve yardımı yazar |
 | `/rpgcam on` · `off` | Aç / kapat (kapalıyken kamera omuz üstünde kalır) |
 | `/rpgcam swap` | Omuz değiştir: sağ ↔ sol (Tuş Atamaları'nda da var: *RPG Camera → Swap shoulder*) |
-| `/rpgcam enemy` | Yalnızca saldırabileceğin bir şey seçince ortala |
-| `/rpgcam all` | Ne seçersen seç ortala (varsayılan) |
+| `/rpgcam enemy` | Yalnızca saldırabileceğin bir şey seçince ortala (1.21'den beri varsayılan) |
+| `/rpgcam all` | Ne seçersen seç ortala |
 | `/rpgcam speed <0.2-3>` | Ortaya gelme süresi (saniye; geri dönüş bunun 1.6 katı) |
 | `/rpgcam wait <0-5>` | Seçim kalkınca omuza dönmeden önce beklenen süre (varsayılan 1) |
 | `/rpgcam sway <0-2>` | Adımlarla sallanmanın gücü (varsayılan 1; 0 kapalı) |
 | `/rpgcam breathe on` · `off` | Dururken nefes |
 | `/rpgcam shake on` · `off` | Darbe sarsıntısı ve iniş çökmesi |
-| `/rpgcam zoom <0-5>` | Hedefe bakarken kaç tekerlek tıkı geri çekileceği (varsayılan 2, 0 kapalı) |
+| `/rpgcam zoom <0-5>` | Hedefe bakarken kaç tekerlek tıkı geri çekileceği (varsayılan 3, 0 kapalı) |
 | `/rpgcam ridezoom <0-8>` | Binekte kaç tık geri çekileceği (varsayılan 3) |
 | `/rpgcam restzoom <0-3>` | Handa ve şehirde kaç tık yaklaşacağı (varsayılan 2.5) |
 | `/rpgcam inn on` · `off` | Han ve şehir kamerası (yakın ve alçak) |
@@ -103,6 +112,11 @@ oyunda kendine göre ayarla.
   kamera.
 
 ## Sürümler
+- 1.21: Yeni bilgisayara yalnızca addon'lar ve DLL'ler taşındığında kamera ayarları da gelir. Varsayılanlar
+  artık Naisra'da ayarlanan değerler (omuz 0.88, binek omuz hizasında, hedefte 3 tık, yalnızca düşmanda
+  ortala) ve boş bir WTF ile ilk girişte görüş alanı, diyalog/varsayılan kamera ve kamera hızları bir kez
+  yazılır (yukarıda "Yeni bilgisayar"). Bu bilgisayardaki karakterlerin ayarlarına ve `Config.wtf`'e
+  dokunulmaz.
 - 1.20: Kamera artık kendi kendine karakterin önüne dönmüyor (WASD ile yürürken de). Neden: RPG Camera
   kameranı saklarken (hedef seçince, savaş başlayınca, hana girerken, uçuşa binerken) o anki açıyı da
   saklıyordu. Kamera o an yüzüne bakıyorsa ya da dönmekteyse, bu açı sonra geri geliyordu ve oyunun takip

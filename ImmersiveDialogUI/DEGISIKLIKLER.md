@@ -4,6 +4,11 @@ Bu klasördeki kod, yukarıdaki README'de anlatılan ImmersiveDialogUI'nin (moii
 1.12'ye uyarlanmış hâlidir. Bu turda aşağıdaki düzeltmeler yapıldı. Ayarların (`ImmersiveUIDB`) yapısı
 değişmedi; yalnızca yeni bir anahtar (`KEY_VOICE`) eklendi ve ilk açılışta varsayılanla doldurulur.
 
+## Diyalog kamerası varsayılan olarak açık (12 Aralık 2026)
+- `IDUI_Defaults.IfCameraMode` 0'dan 1'e çekildi: boş bir WTF ile kurulan yeni bir bilgisayarda "Dialog Camera"
+  kutusu açık başlıyor (bu bilgisayardaki ayar zaten açık, ona dokunulmadı). Diyalog ve varsayılan kameranın
+  görüşleri (2 ve 5) yeni kurulumda RPG Camera 1.21 tarafından bir kez yazılıyor.
+
 ## Yeni: kayan sinema bantları (11 Aralık 2026)
 - Diyalog bantları artık 0,25 saniyede kayarak gelip gidiyor. Yükseklik aynı kaldı (ekranın %18'i);
   Cinematic Travel'ın uçuş bantları ve ZoneIntro da artık aynı yükseklikte.
