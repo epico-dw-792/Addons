@@ -6,6 +6,8 @@
     - makes the pet frame bigger, its bottom left corner where WIIIUI put it (/petbar frame);
     - makes the pet's buttons smaller and closer together, a little to the right of the frame's
       leaves and a little higher (/petbar size, /petbar right, /petbar up);
+    - lifts the pet frame (and the auras beside it) a little above its buttons, which stay where
+      they were, so the auras are not pressed against them (/petbar gap);
     - shows the pet's buffs and debuffs beside the pet frame, with their tooltips. The game shows
       only four of the pet's buffs there, and no debuffs. On buffs whose length the game's data
       gives (Feed Pet Effect 20 sec, Mend Pet, Dash, Furious Howl ...), the seconds left: the game
@@ -16,9 +18,10 @@
     Written for World of Warcraft 1.12.1 (Lua 5.0).
 --]]
 
-local DEFAULTS = { frame = 130, size = 75, right = 20, up = 10 }
-local LIMITS = { frame = { 80, 200 }, size = { 50, 120 }, right = { -40, 150 }, up = { -40, 80 } }
-local KEYS = { frame = "petFrameSize", size = "petBarSize", right = "petBarRight", up = "petBarUp" }
+local DEFAULTS = { frame = 130, size = 75, right = 20, up = 10, gap = 10 }
+local LIMITS = { frame = { 80, 200 }, size = { 50, 120 }, right = { -40, 150 }, up = { -40, 80 }, gap = { 0, 40 } }
+local KEYS = { frame = "petFrameSize", size = "petBarSize", right = "petBarRight", up = "petBarUp",
+	gap = "petBarGap" }
 local GAP = 4            -- between two pet buttons (screen units)
 local MAX_AURAS = 8      -- buffs, and debuffs, shown
 local ICON = 16          -- aura icon size, in the pet frame's units (it is scaled with the frame)
@@ -55,15 +58,18 @@ local function Place()
 	-- the pet frame: bigger, its bottom left corner where WIIIUI anchored it (WIIIUI's offsets
 	-- are meant for scale 1, and a frame's offsets are counted in its own scale). Always from
 	-- WIIIUI's own offsets, so placing it again never divides them twice.
+	-- 18 Dec 2026: the frame goes up by "gap" and the buttons down by as much, so the buttons stay
+	-- where they were (clear of the portrait's leaves) and the auras get room above them.
 	local scale = Get("frame") / 100
+	local gap = Get("gap")
 	PetFrame:SetScale(scale)
 	PetFrame:ClearAllPoints()
-	PetFrame:SetPoint(anchor[1], anchor[2], anchor[3], (anchor[4] or 0) / scale, (anchor[5] or 0) / scale)
+	PetFrame:SetPoint(anchor[1], anchor[2], anchor[3], (anchor[4] or 0) / scale, ((anchor[5] or 0) + gap) / scale)
 
 	-- the buttons: offsets in the button's own scale, so divided by it
 	local s = Get("size") / 100
 	local step = 30 * s + GAP
-	local x0, y0 = 45 + Get("right"), -25 + Get("up")
+	local x0, y0 = 45 + Get("right"), -25 + Get("up") - gap
 	local i
 	for i = 1, 10 do
 		local b = getglobal("PetActionButton" .. i)
@@ -310,8 +316,9 @@ SlashCmdList["WIIIUIPETBAR"] = function(msg)
 		Say(what .. " " .. wc3UI_Options[KEYS[what]] .. ".")
 	else
 		Say("frame " .. Get("frame") .. "% (the pet frame's size), size " .. Get("size")
-			.. "% (the buttons'), right " .. Get("right") .. ", up " .. Get("up") .. ".")
-		Say("/petbar frame <80-200>, size <50-120>, right <-40 to 150>, up <-40 to 80>, reset")
+			.. "% (the buttons'), right " .. Get("right") .. ", up " .. Get("up")
+			.. ", gap " .. Get("gap") .. " (between the frame and its buttons).")
+		Say("/petbar frame <80-200>, size <50-120>, right <-40 to 150>, up <-40 to 80>, gap <0-40>, reset")
 		return
 	end
 	if PetHasActionBar and PetHasActionBar() and type(AlignPetFrames) == "function" then

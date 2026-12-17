@@ -3,6 +3,17 @@
 Newest first. Original: Fiur's WIIIUI (GitHub master, 5 Nov 2026). Look and settings unchanged unless
 noted.
 
+## 18 Dec 2026: more room between the pet frame and its buttons
+- **Asked for:** the pet's buffs and debuffs felt cramped against the pet's buttons.
+- **Why:** the aura rows sit beside the pet frame, the lower (debuff) row 8 units above the frame's
+  bottom; the buttons' top was only about 3 units below that row.
+- **Fix:** the pet frame, with the auras beside it, goes up by 10, and the buttons go down by as much,
+  so they stay exactly where they were (clear of the portrait's leaves). The gap is now about 13 units.
+  `/petbar gap <0-40>` sets it (default 10); `/petbar gap 0` is the old look; `/petbar reset` resets it.
+  A saved `/petbar up` still puts the buttons where it did.
+- Checked: `test_petbar_gap.lua` 8/0 (the buttons do not move; frame and auras rise by the gap);
+  Lua 5.0 compile, scanner and limit checks clean.
+
 ## 12 Dec 2026: "Center UI, no chat area" at the bottom left
 - The two layouts without a chat area ("Center UI, no chat area" and "... and no extra inventory") now
   sit at the **bottom left** of the screen: the minimap at the far left (as in MOBA games), the middle
