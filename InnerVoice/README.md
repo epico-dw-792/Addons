@@ -1,89 +1,79 @@
-# Inner Voice (İç Ses)
+# Inner Voice
 
-Karakterinin aklından geçenleri **sadece senin** sohbet pencerene yazar. Hiçbir şey kanala, gruba ya da
-başka bir oyuncuya gitmez; bu satırları yalnızca sen görürsün.
+Your character's thoughts, written to **your own** chat frame only. Nothing goes to a channel, a group
+or another player; only you see these lines.
 
 ```
 Elaria thinks: I dreamed of owls in the branches of Teldrassil, calling softly to the moon.
 ```
 
-Cümleler basit İngilizce ama fantastik havada. Her ırkın kendi ağzı ve kendi lore'u var: insan Işık'a
-dua eder ve Lordaeron'un düşüşünü rüyasında görür; cüce Thunderbrew'u özler; gnome Gnomeregan'ın
-radyasyonunu unutamaz; gece elfi Elune'a ve ay ışığına bağlıdır; ork esir kamplarını hatırlar;
-trol "mon" diye konuşur; tauren An'she ve Mu'sha der; Forsaken ise **hiç uyumaz**. Toplamda 580'e yakın
-cümle var. Bir cümle, o havuzdaki bütün cümleler bir kez söylenmeden tekrar gelmez ve bu sıra
-oturumlar arasında da hatırlanır.
+**Version** 1.4 · **By** epico-dw-792 (written for this install) · **Needs** nothing · **Works with** Adventurer's Journal · **Saved** `InnerVoiceDB` (per character)
 
-## Ne zaman konuşur
-| Ne oldu | Ne düşünür |
+## What it does
+Simple English with a fantasy air. Every race has its own voice and lore: a human prays to the Light
+and dreams of the fall of Lordaeron; a dwarf misses Thunderbrew; a gnome cannot forget Gnomeregan's
+radiation; a night elf belongs to Elune and the moonlight; an orc remembers the internment camps; a
+troll says "mon"; a tauren says An'she and Mu'sha; the Forsaken **never sleep**. Close to 600 lines in
+all. A line does not come again until every line of its pool has been said once, and that order is
+remembered between sessions.
+
+## When it speaks
+| What happened | What you think |
 |---|---|
-| **Oyuna girince** (en az 20 dakika ara verdiysen) | Handa ya da şehirde çıktıysan iyi uyumuşsundur. Dışarıda çıktıysan uyku tutmamış, kâbus görmüşsündür. Zindanda karanlık, hayaletken soğuk ve gri bir uyanış olur. |
-| Oyuna girince (2–20 dakika ara) | Kısa bir mola cümlesi. `/reload` ise hiçbir şey demez. |
-| İlk kez oyuna giren 1. seviye karakter | Irkının başlangıç bölgesine göre bir "ilk adım" cümlesi |
-| Tek seviye atlama | Güçleniyorum cümlesi |
-| Çift seviye atlama | Sınıfına göre "eğitmenime gitmeliyim" cümlesi (10'dan önce şehir adı geçmez, çünkü o zaman eğitmen köyündedir) |
-| Eğitmen bekliyorken ırkının başkentine girmek | "Buradayken eğitmenime uğramalıyım" hatırlatması. Sınıf eğitmeni penceresini açınca hatırlatma biter; meslek eğitmenleri saymaz. |
-| 10. ve 60. seviye | Özel dönüm noktası cümleleri |
-| 40. ve 60. seviye | Binek düşüncesi, bir kez. Irkına göre yer adı verir; paladin ve warlock kendi çağrılan bineğini düşünür. |
-| Savaşta canın %25'in altına inince | Çaresiz bir düşünce (90 saniyede en çok bir kez) |
-| Zırh sarıya/kırmızıya dönünce | "Bir demirciye gitmeliyim" |
-| Kafatası seviyeli bir düşmanı hedef alınca | "Ondan uzak durmalıyım" (zindanlarda susar) |
-| Uçuştan inince | Bacaklarım tutulmuş gibi cümleler |
-| Şafak (06:00) ve alacakaranlık (20:00) | Gökyüzünün saatine göre, zindan dışındayken: ComfyAtmosphere bilgisayar saatini ya da sabit bir saati gösteriyorsa onun saati, yoksa sunucu saati |
-| Ölüm ve diriliş | Son düşünce, sonra rahatlama. Sadece hayalet olunca "dirildim" demez. |
-| **Yoldaş (1.1)**: yeni bir pet ilk kez gelince | Yeni dostla ilgili bir cümle (kurulumda zaten olan pet için söylenmez) |
-| Petin canı savaşta %30'un altına inince | "Dayan, {pet}!" gibi (2 dakikada bir) |
-| Pet ölünce / Revive Pet ile kalkınca | Üzüntü, sonra rahatlama |
-| Pet mutsuz (kırmızı) olunca | "Ona bir öğün borçluyum" gibi (10 dakikada bir) |
-| Avcının mühimmatı 100'ün altına inince / bitince | Birer kez; yeniden dolana kadar tekrar söylenmez |
+| **Logging in** after at least 20 minutes away | Logged out in an inn or a city: a good sleep. Out in the wild: a bad night, a nightmare. In a dungeon: a dark waking; as a ghost, a cold grey one |
+| Logging in after 2-20 minutes | A short-rest line. A `/reload` says nothing |
+| A level 1 character's first login | A "first steps" line for the race's starting land |
+| An odd level | "I'm getting stronger" |
+| An even level | A class line: "I should see my trainer" (before level 10 no city is named: the trainer is in your village then) |
+| Entering your race's capital with a trainer visit due | "While I'm here I should see my trainer". It ends when you open a class trainer's window (trade trainers do not count) |
+| Levels 10 and 60 | Milestone lines |
+| Levels 40 and 60 | A mount thought, once. Names a place for your race; paladins and warlocks think of their summoned mount |
+| Under 25% health in a fight | A desperate thought (at most once in 90 seconds) |
+| Armour turning yellow or red | "I should find a blacksmith" |
+| Targeting a skull-level enemy | "I should stay away from that one" (quiet in dungeons) |
+| Landing after a flight | Stiff legs and the like |
+| Dawn (06:00) and dusk (20:00) | By the sky you see, outside dungeons: the hour ComfyAtmosphere's sky shows (your computer's clock or a fixed hour), otherwise the server's |
+| Death and coming back | A last thought, then relief. Only turning into a ghost does not count as coming back |
+| **Companion (1.1):** a new pet's first arrival | A line about the new friend (not for the pet you had when Inner Voice was installed) |
+| Your pet under 30% health in a fight | "Hold on, {pet}!" and the like (at most every 2 minutes) |
+| Your pet dies / Revive Pet brings it back | Grief, then relief |
+| Your pet turns unhappy (red) | "I owe it a meal" and the like (at most every 10 minutes) |
+| A hunter's ammo under 100 / run out | Once each; not again until refilled |
+| **Sitting down to eat or drink (1.4)** | A short thought at the meal; a drink line when only drinking. A few lines per race (the dwarf misses his ale, the troll says "mon"); the Forsaken have no taste left and think only their own lines. At most every 15 minutes; a `/reload` during a meal is not a new meal |
 
-Seviye, eğitmen, zırh, uçuş ve gökyüzü düşünceleri savaş bitene kadar bekler. Uçuş sırasında da
-beklerler, çünkü CinematicTravel uçuşta sohbeti gizliyor. İki düşünce arasında en az 2,5 saniye olur.
+Level, trainer, armour, flight, sky and meal thoughts wait until a fight is over. They also wait in
+flight (Cinematic Travel hides the chat then) and while you talk to someone (ImmersiveDialogUI hides
+it). There are at least 2.5 seconds between two thoughts.
 
-## Maceracı Günlüğü ile birlikte
-Uyanma düşüncesi o günün günlük sayfasının ilk cümlesi olur. Günlük kurulu değilse Inner Voice
-tek başına çalışır.
+## With Adventurer's Journal
+The waking thought becomes the first sentence of that day's journal page. Without the journal Inner
+Voice works on its own.
 
-## Komutlar
-| Komut | Ne yapar |
+## Commands
+| Command | What it does |
 |---|---|
-| `/iv` ya da `/innervoice` | Ayarlar ve yardım |
-| `/iv on` / `off` | Bütün düşünceleri aç/kapat |
-| `/iv name` | Başta "Elaria thinks:" yazsın mı |
-| `/iv screen` | Düşünce ayrıca ekranın ortasının altında altyazı gibi görünsün (varsayılan kapalı) |
-| `/iv level`, `trainer`, `lowhp`, `armor`, `skull`, `flight`, `sky`, `death` | O tür düşünceyi aç/kapat (sonuna `on`/`off` da yazabilirsin) |
-| `/iv again` | Bugünkü uyanma düşüncesini tekrar yazar |
-| `/iv test [tür]` | Örnek bir düşünce. Türler: wakeRested, wakeRough, nap, trainer, skull, landing, dawn… |
-| `/iv reset` | Cümle sırasını yeniden karıştırır |
+| `/iv` (or `/innervoice`) | Settings and help |
+| `/iv on` · `off` | All thoughts on or off |
+| `/iv name` | Whether "Elaria thinks:" comes first |
+| `/iv screen` | Also show a thought like a subtitle below the middle of the screen (off by default) |
+| `/iv level`, `trainer`, `lowhp`, `armor`, `skull`, `flight`, `sky`, `death`, `companion`, `meal` | That kind of thought on or off (you can add `on` or `off`) |
+| `/iv again` | Today's waking thought again |
+| `/iv test [kind]` | A sample thought. Kinds: wakeRested, wakeRough, nap, trainer, skull, landing, dawn, meal, drink ... |
+| `/iv reset` | Shuffles the order of the lines again |
 
-Ayarlar ve cümle sırası karakter başına tutulur (`InnerVoiceDB`).
+Settings and the order of lines are kept per character.
 
-## Diğer addon'larla uyumu
-- **ChatTimer:** sohbet satırları 15 saniyede solduğu için düşünceler de 15 saniye görünür kalır, sonra
-  kaybolur; fare tekerleğiyle yukarı kaydırınca geri gelir.
-- **HideErrorFrame:** ekrandaki kırmızı hata çerçevesini gizliyor. Bu yüzden `/iv screen` o çerçeveyi
-  kullanmaz, kendi küçük yazı çerçevesini (InnerVoiceScreen) kullanır. ZoneIntro (ekran ortası),
-  ElegantSubZones ve NewLevelFrame (üst taraf) ile üst üste binmemesi için ortanın 200 piksel altına konur.
-- **CinematicTravel:** iniş düşüncesi, CinematicTravel arayüzü geri getirdikten sonra yazılır.
-- **NewLevelFrame, ZoneIntro:** onların gösterisi bitsin diye seviye ve şehir düşünceleri birkaç saniye
-  sonra gelir.
-- **ComfyAtmosphere:** şafak ve alacakaranlık için DLL'in `comfyTimeShown` değeri okunur (yalnızca okunur; 1.2).
-- Hiçbir oyun işlevini sarmaz ya da değiştirmez, sadece olayları dinler.
+## With other addons
+- **ChatTimer:** chat lines fade after 15 seconds, so thoughts do too; scroll up with the mouse wheel to
+  see them again.
+- **HideErrorFrame** hides the game's red error frame, so `/iv screen` uses a small frame of its own
+  (`InnerVoiceScreen`), 200 pixels below the middle so it does not overlap ZoneIntro (middle),
+  ElegantSubZones and NewLevelFrame (top).
+- **Cinematic Travel:** the landing thought comes after the interface is back.
+- **NewLevelFrame, ZoneIntro:** level and city thoughts come a few seconds later, after their show.
+- **ComfyAtmosphere:** for dawn and dusk the DLL's `comfyTimeShown` value is read (only read).
+- **RPG Camera:** its meal camera comes down with you while you eat; the meal thought comes with it.
+- It wraps or changes no game function; it only listens to events.
 
-## Bu kurulumda yapılan değişiklikler
-- 1.1: Yoldaş düşünceleri (yukarıdaki tablo). `{pet}` petin adıyla doldurulur; gece elfi için Elune'lu birkaç satır var.
-  Kapatmak için `/iv companion off`. Denemek için `/iv test petHungry` gibi.
-- İlk sürüm (1.0), bu kurulum için yazıldı.
-
-## 11 Aralık 2026 incelemesi
-- **Şafak ve alacakaranlık gökyüzüyle aynı saatte (1.2):** Bu düşünceler hep sunucu saatine bakıyordu. ComfyAtmosphere
-  (comfyatmos.dll) gökyüzünü bilgisayarın saatine ya da sabit bir saate göre gösterebiliyor; 10 Aralık kayıtlarına göre senin ayarında bilgisayar
-  saati açık. O zaman "güneş doğuyor" düşüncesi gökyüzü gece iken gelebiliyordu. Artık Inner Voice, DLL'in yazdığı
-  `comfyTimeShown` değerini okur: bilgisayar saatinde o saat, sabit saatte o sabit saat (gökyüzü kıpırdamadığı için şafak
-  ve alacakaranlık düşüncesi gelmez), sunucu saatinde ya da DLL yoksa eskisi gibi sunucu saati kullanılır. Değer sadece
-  okunur, hiçbir şey değiştirilmez; DLL yoksa bir kez sorulur, sonra hiç sorulmaz.
-
-## 12 Aralık 2026 (1.3)
-- Ortam düşünceleri (iniş, şafak, alacakaranlık ...) artık bir NPC ile konuşurken de bekliyor. ImmersiveDialogUI
-  konuşma boyunca sohbet penceresini gizliyor; o sırada yazılan düşünce görülmüyordu. Savaşta ve uçuşta zaten
-  bekliyordu; konuşma bitince düşünce gelir.
+## Changes
+See [CHANGELOG.md](CHANGELOG.md).

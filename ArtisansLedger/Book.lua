@@ -58,6 +58,7 @@ local STYLE = {
     Heading   = { MORPH, 16, 0.27, 0.15, 0.04 },
     Text      = { FONT, 13, 0.10, 0.07, 0.03 },
     Meta      = { FONT, 12, 0.30, 0.20, 0.09 },
+    Talk      = { FONT, 12, 0.24, 0.15, 0.06 },   -- 1.2: the line of talk under a recipe
     Row       = { FONT, 13, 0.18, 0.11, 0.03 },
     Tag       = { FONT, 11, 0.30, 0.21, 0.10 },
     Small     = { FONT, 11, 0.30, 0.20, 0.09 },
@@ -71,6 +72,18 @@ function AL.Pen(fs, name)
     fs:SetTextColor(st[3], st[4], st[5])
 end
 local Pen = AL.Pen
+
+-- 1.2: the dot before a recipe: how much it still teaches you, in the game's own colours
+-- (a small bead, white with a dark rim, tinted)
+AL.DOT_TEX = "Interface\\AddOns\\ArtisansLedger\\Textures\\dot"
+AL.DOT = {
+    optimal = { 1.00, 0.50, 0.25 },  -- orange: always
+    medium  = { 1.00, 1.00, 0.00 },  -- yellow: often
+    easy    = { 0.25, 0.75, 0.25 },  -- green: sometimes
+    trivial = { 0.50, 0.50, 0.50 },  -- grey: never
+}
+-- 1.2: a row you lack the reagents for: faded ink
+AL.FADED = { 0.46, 0.37, 0.26 }
 
 -- colours of the game made readable on parchment
 AL.INK = {
@@ -244,7 +257,8 @@ function AL.Title(text)
 end
 
 -- an icon with a line or two beside it; hovering shows a tooltip, Shift-click links it
--- opts: { size, texture, count, text, style, sub, subStyle, r, g, b, tip = function(), link = function(), dim }
+-- opts: { size, texture, count, text, style, sub, subStyle, r, g, b, tip = function(), link = function(), dim,
+--         dot = { r, g, b } (1.2: the recipe's dot before the title) }
 function AL.Icon(opts, gap)
     nIcons = nIcons + 1
     local b = icons[nIcons]
@@ -267,6 +281,11 @@ function AL.Icon(opts, gap)
         b.sub = b:CreateFontString(nil, "ARTWORK")
         b.sub:SetJustifyH("LEFT")
         b.sub:SetPoint("TOPLEFT", b.text, "BOTTOMLEFT", 0, -2)
+        b.dot = b:CreateTexture(nil, "ARTWORK")
+        b.dot:SetTexture(AL.DOT_TEX)
+        b.dot:SetWidth(11)
+        b.dot:SetHeight(11)
+        b.dot:Hide()
         b:RegisterForClicks("LeftButtonUp")
         b:SetScript("OnEnter", function()
             if this.tip then
@@ -309,7 +328,21 @@ function AL.Icon(opts, gap)
     b.count:SetText(opts.count or "")
     Pen(b.text, opts.style or "Text")
     local inset = size >= 32 and mfloor(size * 0.55) or 2
-    b.text:SetWidth(TEXT_W - size - 12 - inset)
+    -- the title starts after the dot; the line under it stays under the dot
+    local dotW = opts.dot and 15 or 0
+    b.text:ClearAllPoints()
+    b.text:SetPoint("TOPLEFT", b.tex, "TOPRIGHT", 8 + dotW, -1)
+    b.sub:ClearAllPoints()
+    b.sub:SetPoint("TOPLEFT", b.text, "BOTTOMLEFT", -dotW, -2)
+    if opts.dot then
+        b.dot:ClearAllPoints()
+        b.dot:SetPoint("LEFT", b.text, "TOPLEFT", -dotW, -10)   -- beside the title's first line
+        b.dot:SetVertexColor(opts.dot[1], opts.dot[2], opts.dot[3])
+        b.dot:Show()
+    else
+        b.dot:Hide()
+    end
+    b.text:SetWidth(TEXT_W - size - 12 - inset - dotW)
     b.text:SetText(opts.text or "")
     if opts.r then b.text:SetTextColor(opts.r, opts.g, opts.b) end
     Pen(b.sub, opts.subStyle or "Meta")
@@ -408,6 +441,7 @@ local function FillRow(row, q)
     row.text:ClearAllPoints()
     Pen(row.tag, "Tag")
     if q.isHeader then row.strip:Show() else row.strip:Hide() end
+    row.dot:Hide()
     if q.isHeader then
         F.FoldIcon(row.icon, AL.Collapsed(q.ckey))
         row.icon:SetWidth(13)
@@ -423,6 +457,13 @@ local function FillRow(row, q)
         return
     end
     local x = 6 + (q.indent or 0)
+    if q.dot then
+        row.dot:ClearAllPoints()
+        row.dot:SetPoint("LEFT", row, "LEFT", x, 0)
+        row.dot:SetVertexColor(q.dot[1], q.dot[2], q.dot[3])
+        row.dot:Show()
+        x = x + 14
+    end
     if q.icon then
         row.icon:SetTexture(q.icon)
         row.icon:SetWidth(16)
@@ -437,7 +478,9 @@ local function FillRow(row, q)
     row.text:SetWidth(LIST_W - x - (q.tagW or 76))
     row.text:SetText(q.text or "")
     local c = q.color or STYLE.Row
-    if q.color then row.text:SetTextColor(c[1], c[2], c[3]) else row.text:SetTextColor(STYLE.Row[3], STYLE.Row[4], STYLE.Row[5]) end
+    if q.dim then
+        row.text:SetTextColor(AL.FADED[1], AL.FADED[2], AL.FADED[3])
+    elseif q.color then row.text:SetTextColor(c[1], c[2], c[3]) else row.text:SetTextColor(STYLE.Row[3], STYLE.Row[4], STYLE.Row[5]) end
     row.tag:SetText(q.tag or "")
     if q.tagColor then row.tag:SetTextColor(q.tagColor[1], q.tagColor[2], q.tagColor[3]) end
 end
@@ -730,6 +773,11 @@ local function BuildList()
         row.strip:Hide()
         row.icon = row:CreateTexture(nil, "ARTWORK")
         row.icon:SetPoint("LEFT", row, "LEFT", 2, 0)
+        row.dot = row:CreateTexture(nil, "ARTWORK")
+        row.dot:SetTexture(AL.DOT_TEX)
+        row.dot:SetWidth(9)
+        row.dot:SetHeight(9)
+        row.dot:Hide()
         row.text = row:CreateFontString(nil, "ARTWORK")
         Pen(row.text, "Row")
         row.text:SetJustifyH("LEFT")

@@ -1,31 +1,29 @@
 # SimpleFPS
 
-Ekranın sağ alt köşesinde küçük, arka plansız bir FPS (kare/saniye) göstergesi.
+A small frames-per-second counter in the bottom-right corner, without a background.
 
-## Ne yapar?
+**Version** 1.0 · **By** Mert (changed for this install) · **Needs** nothing · **Saved** `SimpleFPSDB` (whether it is hidden)
 
-- "FPS: 60" yazısını ZoneIntro ile aynı yazı tipi (Morpheus) ve altın renkte gösterir.
-- Saniyede 2 kez güncellenir; çok hafiftir (gizliyken hiç çalışmaz).
-- Tıklanamaz, oyunu engellemez.
+## What it does
+- Shows "FPS: 60" in the same font (Morpheus) and gold as ZoneIntro.
+- Updates twice a second; very light (it does nothing at all while hidden).
+- It cannot be clicked and never gets in the way.
 
-## Komutlar
+## Commands
+| Command | What it does |
+|---|---|
+| `/sfps` or `/simplefps` | Show or hide |
+| `/sfps show` | Show |
+| `/sfps hide` | Hide |
 
-- `/sfps` veya `/simplefps` – göster / gizle
-- `/sfps show` – göster
-- `/sfps hide` – gizle
+Hidden or shown is remembered across `/reload` and logins.
 
-Gizle / göster tercihi artık kaydedilir (`SimpleFPSDB`), /reload ve yeniden girişte korunur.
+## With other addons
+- ShaguTweaks-mods' "MiniMap Framerate & Latency" (off by default) puts FPS and latency boxes under the
+  minimap. With both on, the FPS shows twice: pick one.
+- Cinematic Travel hides it with the rest of the interface on flights.
+- If it overlaps the bottom-right of WIIIUI's bar, hide it with `/sfps hide` (its place is the
+  `SetPoint` line in `SimpleFPS.lua`).
 
-## Diğer eklentilerle birlikte
-
-- **ShaguTweaks-mods "MiniMap Framerate & Latency"** (varsayılan kapalı) minimap altına FPS ve gecikme
-  kutuları ekler. İkisini birden açarsanız FPS iki yerde görünür; birini seçin.
-  (MinimapButtonFrame bu kutuları artık toplamıyor.)
-- **WIIIUI** alt çubuğu ekranın altını kaplar; gösterge WIIIUI'nin sağ alt kısmıyla üst üste gelirse
-  `/sfps hide` ile gizleyebilirsiniz (konumu `SimpleFPS.lua` içindeki `SetPoint` satırındadır).
-
-## Bu kurulumda yapılan değişiklikler
-
-- `/sfps hide` ile gizleme artık kalıcı (eskiden her /reload'da gösterge geri geliyordu).
-  Yeni kayıtlı değişken: `SimpleFPSDB` (`## SavedVariables` satırı .toc dosyasına eklendi).
-- Değer değişmediyse yazı yeniden kurulmuyor (küçük bir performans iyileştirmesi).
+## Changes
+See [CHANGELOG.md](CHANGELOG.md).

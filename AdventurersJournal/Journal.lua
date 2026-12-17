@@ -268,8 +268,25 @@ local function RewardText(choice)
 	return AndList(got)
 end
 
+-- 1.8: the first sentence of a quest text, as it was written ("Bring 8 fangs to Tenaron")
+local function FirstSentence(t, keepEnd)
+	if type(t) ~= "string" then return nil end
+	t = sgsub(sgsub(t, "%s+", " "), "^ ", "")
+	local _, _, s = sfind(t, "^(.-[%.!%?])%s")
+	s = s or t
+	s = sgsub(s, "%s+$", "")
+	if not keepEnd then s = sgsub(s, "[%.!]+$", "") end
+	if s == "" or sfind(s, "%$") or string.len(s) > 170 then return nil end
+	return s
+end
+
 -- ------------------------------------------------------------
 -- turning entries into sentences
+-- 1.8: a narrator, not a list. A day is first tidied (a break with nothing after it, a land only
+-- passed through, a hand-in written twice are left out), then each entry is told with an eye on
+-- the one before and after: a task handed in and the next taken from the same person is one
+-- sentence, a chain going on under the same name is said so, a run of tasks gets "then" and
+-- "before I could leave", trainer lessons in a row are one sentence without ranks.
 -- ------------------------------------------------------------
 
 local function ItemText(a)
@@ -292,6 +309,316 @@ local function FromList(list, v)
 	return list[math.mod((v or 1) - 1, n) + 1]
 end
 
+local function Cap(s)
+	if type(s) ~= "string" or s == "" then return s end
+	return string.upper(ssub(s, 1, 1)) .. ssub(s, 2)
+end
+
+-- "a Thistle Bear", "an Owlbeast", but "Uruson", "Mother Fang", "Ursal the Mauler"
+local function Article(name)
+	if type(name) ~= "string" or name == "" then return name end
+	if sfind(name, " the ", 1, true) or sfind(name, " of ", 1, true) then return name end
+	local _, _, last = sfind(name, "(%S+)$")
+	if not (last and T.kinds and T.kinds[slower(last)]) then return name end
+	if sfind(name, "^[AEIOUaeiou]") then return "an " .. name end
+	return "a " .. name
+end
+
+-- "at Gnarlpine Hold", but "in Darkshore" (a whole land)
+local function AtPlace(place, zone)
+	if type(place) ~= "string" or place == "" or place == "somewhere" then return "somewhere" end
+	if place == zone or T.zoneFlavor[place] or (T.kalimdor and T.kalimdor[place]) then return "in " .. place end
+	return "at " .. place
+end
+
+-- small numbers in words
+local function Num(n)
+	n = tonumber(n)
+	if n and T.numbers and T.numbers[n] then return T.numbers[n] end
+	return tostring(n or 0)
+end
+
+-- the flight beast where a flight starts ("Auberdine, Darkshore" for an Alliance: the hippogryph)
+local function Mount(node)
+	local _, _, zone = sfind(node or "", ", (.+)$")
+	if not zone then return nil end
+	local horde = UnitFactionGroup and UnitFactionGroup("player") == "Horde"
+	if T.kalimdor and T.kalimdor[zone] then return horde and "the wind rider" or "the hippogryph" end
+	if horde then
+		if zone == "Tirisfal Glades" or zone == "Silverpine Forest" or zone == "Hillsbrad Foothills"
+			or zone == "Undercity" then return "the bat" end
+		return "the wind rider"
+	end
+	return "the gryphon"
+end
+
+-- the quest's own objective, as something I was asked to do -------------------------------------
+local OBJ_VERBS = {}
+do
+	local w
+	for w in string.gfind("bring collect kill slay find speak talk gather obtain retrieve deliver take "
+		.. "travel go return escort protect use search recover destroy investigate report seek get venture "
+		.. "fill locate acquire hunt defeat free rescue explore scout discover purify cleanse plant place "
+		.. "give show follow meet visit head journey track capture procure eliminate burn light open read "
+		.. "learn help assist defend guard harvest catch fish cook make craft create carry uncover put check "
+		.. "inspect examine ask tell inform warn present offer pick dig skin tame enter climb cross ride "
+		.. "survive slaughter exterminate cull thin attack steal spy listen ring call summon awaken wake "
+		.. "banish bury douse sabotage plunder salvage scavenge reclaim restore repair mend heal cure feed "
+		.. "deliver lure", "%a+") do OBJ_VERBS[w] = true end
+end
+local WANTS = { { "wants", "wanted" }, { "would like", "wanted" }, { "asks", "asked" }, { "needs", "needed" },
+	{ "has asked", "had asked" }, { "is asking", "was asking" }, { "wishes", "wished" } }
+
+local function NoYou(s)
+	local w = slower(" " .. (s or "") .. " ")
+	return not sfind(w, "[^%a]you[^%a]") and not sfind(w, "[^%a]yours[^%a]")
+end
+local function Mine(s)
+	s = sgsub(" " .. s .. " ", "([^%a])[Yy]ourself([^%a])", "%1myself%2")
+	s = sgsub(s, "([^%a])[Yy]our([^%a])", "%1my%2")
+	return ssub(s, 2, -2)
+end
+local function Words(s)
+	s = sgsub(" " .. s .. " ", " (%d+) ", function(d)
+		local n = tonumber(d)
+		if n and n <= 12 and T.numbers and T.numbers[n] then return " " .. T.numbers[n] .. " " end
+		return " " .. d .. " "
+	end)
+	return ssub(s, 2, -2)
+end
+
+-- what (a) was asked, and how it reads: "full" (a whole sentence: "Tenaron wanted me to ..."),
+-- "self" (it names the quest giver: "bring it to Tenaron"), "plain" ("kill seven nightsabers")
+local function Obj(a)
+	local s = a and a.obj
+	if type(s) ~= "string" or s == "" or sfind(s, "[%$<>|]") then return nil end
+	s = sgsub(s, "[%s%.!]+$", "")
+	s = Words(Mine(s))
+	local i
+	for i = 1, getn(WANTS) do
+		local _, _, who, rest = sfind(s, "^(.-) " .. WANTS[i][1] .. " you to (.+)$")
+		if who and who ~= "" then
+			if not NoYou(rest) or not NoYou(who) or string.len(s) > 170 then return nil end
+			return who .. " " .. WANTS[i][2] .. " me to " .. rest .. ".", "full"
+		end
+	end
+	local _, _, first = sfind(s, "^(%a+)")
+	if not first or not OBJ_VERBS[slower(first)] or not NoYou(s) or string.len(s) > 150 then return nil end
+	local clause = slower(ssub(s, 1, 1)) .. ssub(s, 2)
+	if a.npc then
+		local w
+		for w in string.gfind(a.npc, "%a+") do
+			if string.len(w) >= 4 and sfind(s, w, 1, true) then return clause, "self" end
+		end
+	end
+	return clause, "plain"
+end
+
+-- quests ------------------------------------------------------------------------------------------
+-- what was already said while telling a day: a quest's rumour once, an innkeeper once a paragraph
+local NARR = { titles = {}, who = {} }
+
+local function Soon(e, prev, kind)
+	return prev and prev.k == kind and (e.t or 0) - (prev.t or 0) < 600
+end
+local function RumorLine(a)
+	if not a.who or (a.title and NARR.titles[a.title]) or NARR.who[a.who] then
+		if a.title then NARR.titles[a.title] = true end
+		return ""
+	end
+	if a.title then NARR.titles[a.title] = true end
+	NARR.who[a.who] = true
+	return " " .. Fill(FromList(T.acceptRumor, a.wv), { who = a.who })
+end
+local function GotLine(a)
+	if not a.got then return "" end
+	return " " .. Fill(FromList(a.npc and T.completeGot or T.completeGotNoNpc, a.gv), a)
+end
+
+local function AcceptLine(e, prev)
+	local a = e.a
+	local o, mode = Obj(a)
+	local g = { npc = a.npc, title = a.title, obj = o }
+	local s
+	if mode == "full" then
+		s = o
+	elseif not a.npc then
+		s = Fill(FromList(o and T.acceptObjNoNpc or T.acceptNoNpc, e.v), g)
+	elseif mode == "self" then
+		s = Fill(FromList(T.acceptObjSelf, e.v), g)
+	elseif Soon(e, prev, "accept") and prev.a.npc == a.npc then
+		s = Fill(FromList(o and T.acceptSameObj or T.acceptSame, e.v), g)
+	elseif Soon(e, prev, "accept") then
+		s = Fill(FromList(o and T.acceptMoreObj or T.acceptMore, e.v), g)
+	else
+		s = Fill(FromList(o and T.acceptObj or T.accept, e.v), g)
+	end
+	return s .. RumorLine(a)
+end
+
+local function CompleteLine(e, prev)
+	local a = e.a
+	local g = { npc = a.npc, title = a.title, say = a.say }
+	if a.say then g.sayc = sgsub(a.say, "%.$", ",") end
+	local s
+	if not a.npc then
+		s = Fill(FromList(T.completeNoNpc, e.v), g)
+	elseif a.say then
+		s = Fill(FromList(T.completeSay, e.v), g)
+	elseif Soon(e, prev, "accept") and prev.a.title == a.title then
+		s = Fill(FromList(T.completeQuick, e.v), g)
+	elseif Soon(e, prev, "complete") then
+		s = Fill(FromList(T.completeMore, e.v), g)
+	else
+		s = Fill(FromList(T.complete, e.v), g)
+	end
+	return s .. GotLine(a)
+end
+
+-- handed in, then at once the next task from the same person: one sentence (true: the next
+-- entry is told too)
+local function HandoverLine(e, nx, again)
+	local a, b = e.a, nx.a
+	local o, mode = Obj(b)
+	local g = { npc = a.npc, title = b.title, done = a.title, obj = o, got = a.got }
+	local chain = b.title == a.title
+	local useObj = o and mode ~= "full"
+	local list
+	if chain then
+		-- the next step of a chain: whoever first told of it was said at its start
+		if b.title then NARR.titles[b.title] = true end
+	end
+	if chain and again and not a.got and not useObj then
+		list = T.chainAgain
+	elseif a.got then
+		list = chain and (useObj and T.chainGotObj or T.chainGot) or (useObj and T.handoverGotObj or T.handoverGot)
+	else
+		list = chain and (useObj and T.chainObj or T.chain) or (useObj and T.handoverObj or T.handover)
+	end
+	local s = Fill(FromList(list, e.v), g)
+	if o and not useObj then s = s .. " " .. o end
+	return s .. RumorLine(b)
+end
+
+-- learning ----------------------------------------------------------------------------------------
+local PET_TRICKS = {}
+do
+	local w
+	for w in string.gfind("Growl,Claw,Bite,Cower,Dash,Dive,Charge,Prowl,Furious Howl,Lightning Breath,"
+		.. "Scorpid Poison,Screech,Shell Shield,Thunderstomp,Great Stamina,Natural Armor,Arcane Resistance,"
+		.. "Fire Resistance,Frost Resistance,Nature Resistance,Shadow Resistance", "([^,]+)") do
+		PET_TRICKS[w] = true
+	end
+end
+
+-- the names of a lesson entry: 1.8 keeps them as a list, older entries as "A, B and C"
+local function LessonNames(a, out)
+	if type(a.list) == "table" then
+		local i
+		for i = 1, getn(a.list) do tinsert(out, a.list[i]) end
+		return
+	end
+	local s = a.spells
+	if type(s) ~= "string" or s == "" then return end
+	local _, _, head, tail = sfind(s, "^(.*) and (.-)$")
+	if not head then tinsert(out, s) return end
+	local n
+	for n in string.gfind(head .. ", ", "(.-), ") do tinsert(out, n) end
+	tinsert(out, tail)
+end
+
+-- the companion I had at time t: the newest one by then (a pet written down later than it was
+-- tamed, as when the journal came after it, counts from the start); nil if none
+local function PetAt(t)
+	local best, bt, first, ft, name, p
+	if not (DB and DB.pets) then return nil end
+	for name, p in pairs(DB.pets) do
+		if type(p) == "table" then
+			local pt = p.t or 0
+			if pt <= (t or 0) and pt >= (bt or -1) then best, bt = name, pt end
+			if not ft or pt < ft then first, ft = name, pt end
+		end
+	end
+	return best or first
+end
+
+-- 1.8: is this the name of a trade recipe? Artisan's Ledger (if there) has a line of its own for every
+-- recipe of 1.12: such a line is the same whatever trade is asked, a trade's general lines are not
+local function KnownRecipe(name)
+	local AL = ArtisansLedger
+	if type(AL) ~= "table" or type(AL.RecipeLine) ~= "function" then return false end
+	local ok1, a = pcall(AL.RecipeLine, "", name)
+	local ok2, b = pcall(AL.RecipeLine, "Mining", name)
+	local ok3, c = pcall(AL.RecipeLine, "Cooking", name)
+	return ok1 and ok2 and ok3 and a ~= nil and a == b and a == c
+end
+
+local function Named(list)
+	local out, i = {}, nil
+	for i = 1, getn(list) do
+		local x = list[i]
+		if x.rank and x.rank >= 2 then tinsert(out, "a stronger " .. x.name) else tinsert(out, x.name) end
+	end
+	return AndList(out)
+end
+
+-- one or more lessons, told as one to three sentences
+local function LessonText(names, recipes, v, t)
+	local trades, rec, pets, spells, seen = {}, {}, {}, {}, {}
+	local hunter = DB and DB.pets and next(DB.pets) ~= nil
+	local i
+	for i = 1, getn(names) do
+		local n = names[i]
+		local _, _, base, paren = sfind(n, "^(.-)%s*%((.-)%)%s*$")
+		local rank
+		if base then
+			local _, _, r = sfind(paren, "^Rank (%d+)$")
+			rank = tonumber(r)
+			if not r and PROFESSIONS[base] then
+				if not seen["trade:" .. base] then seen["trade:" .. base] = true tinsert(trades, base) end
+				base = nil
+			end
+		else
+			base = n
+		end
+		if base and base ~= "" then
+			local x = seen[base]
+			if x then
+				if rank and (not x.rank or rank < x.rank) then x.rank = rank end
+				if not rank then x.rank = nil end
+			else
+				x = { name = base, rank = rank }
+				seen[base] = x
+				if (recipes and recipes[base]) or KnownRecipe(base) then tinsert(rec, x)
+				elseif hunter and PET_TRICKS[base] then tinsert(pets, x)
+				else tinsert(spells, x) end
+			end
+		end
+	end
+	-- a new trade's first lesson brings its first recipes with it
+	if getn(trades) > 0 then
+		for i = 1, getn(spells) do tinsert(rec, spells[i]) end
+		spells = {}
+	end
+	local out = {}
+	if getn(trades) > 0 and getn(rec) > 0 then
+		tinsert(out, Fill(FromList(T.learnTrade, v), { trade = AndList(trades), recipes = Named(rec) }))
+	elseif getn(rec) > 0 then
+		tinsert(out, Fill(FromList(T.learnRecipes, v), { recipes = Named(rec) }))
+	end
+	if getn(spells) > 0 then tinsert(out, Fill(FromList(T.learn, v), { spells = Named(spells) })) end
+	if getn(pets) > 0 then
+		local pet = PetAt(t)
+		if pet then
+			tinsert(out, Fill(FromList(T.learnPet, v), { pet = pet, Pet = Cap(pet), spells = Named(pets) }))
+		else
+			tinsert(out, Fill(FromList(T.learnPetNone, v), { spells = Named(pets) }))
+		end
+	end
+	return tconcat(out, " ")
+end
+
+-- everything else ---------------------------------------------------------------------------------
 local function Sentence(e)
 	local a, k, v = e.a, e.k, e.v
 	local f = {}
@@ -308,17 +635,10 @@ local function Sentence(e)
 		if a.mode == "new" and T.dungeonFlavor[a.zone] then s = s .. " " .. T.dungeonFlavor[a.zone] end
 		return s
 	elseif k == "explore" then return Fill(FromList(T.explore, v), f)
-	elseif k == "accept" then
-		local s = Fill(FromList(a.npc and T.accept or T.acceptNoNpc, v), f)
-		if a.who then s = s .. " " .. Fill(FromList(T.acceptRumor, a.wv), f) end
-		return s
-	elseif k == "complete" then
-		local s = Fill(FromList(a.npc and T.complete or T.completeNoNpc, v), f)
-		if a.got then s = s .. " " .. Fill(FromList(a.npc and T.completeGot or T.completeGotNoNpc, a.gv), f) end
-		return s
 	elseif k == "rumor" then
 		if (a.count or 0) == 0 then return Fill(FromList(T.rumorNone, v), f) end
-		f.count = a.count == 1 and "one task" or (a.count .. " tasks")
+		f.count = a.count == 1 and "one task" or (Num(a.count) .. " tasks")
+		f.Count = Cap(f.count)
 		return Fill(FromList(T.rumorHeard, v), f)
 	elseif k == "abandon" then return Fill(FromList(T.abandon, v), f)
 	elseif k == "level" then
@@ -330,9 +650,15 @@ local function Sentence(e)
 		elseif a.killer == "water" then list = T.deathWater
 		elseif a.killer == "fire" then list = T.deathFire
 		elseif a.killer then list = T.deathBy end
+		f.atplace = AtPlace(a.place, e.z)
+		f.akiller = Article(a.killer)
+		f.Akiller = Cap(f.akiller)
 		return Fill(FromList(list, v), f)
 	elseif k == "alive" then return FromList(T.alive, v)
-	elseif k == "kill" then return Fill(FromList(T.kill[a.class] or T.kill.elite, v), f)
+	elseif k == "kill" then
+		f.aname = Article(a.name)
+		f.Aname = Cap(f.aname)
+		return Fill(FromList(T.kill[a.class] or T.kill.elite, v), f)
 	elseif k == "loot" then
 		f.item = ItemText(a)
 		return Fill(FromList(T.loot[a.q] or T.loot[3], v), f)
@@ -340,15 +666,19 @@ local function Sentence(e)
 		f.node = ShortNode(a.node)
 		return Fill(FromList(T.taxiNew, v), f)
 	elseif k == "flight" then
+		f.mount = Mount(a.from) or "a winged mount"
+		f.Mount = Cap(Mount(a.from) or "the flight")
 		f.from, f.to = ShortNode(a.from), ShortNode(a.to)
 		return Fill(FromList(T.flight, v), f)
-	elseif k == "rep" then return Fill(FromList(T.rep, v), f)
+	elseif k == "rep" then
+		f.feeling = T.repFeeling and T.repFeeling[a.standing] or ("now thought of me as " .. (a.standing or "?"))
+		f.Standing = Cap(a.standing)
+		return Fill(FromList(T.rep, v), f)
 	elseif k == "home" then return Fill(FromList(T.home, v), f)
 	elseif k == "skill" then return Fill(FromList(a.new and T.skillNew or T.skill, v), f)
 	elseif k == "money" then
 		if a.gold == 1 then return T.moneyFirst end
 		return Fill(FromList(T.money, v), f)
-	elseif k == "learn" then return Fill(FromList(T.learn, v), f)
 	elseif k == "note" then return T.noteIntro .. " \"" .. (a.text or "") .. "\""
 	elseif k == "resume" then return Fill(FromList(T.resume, v), f)
 	elseif k == "pet" then
@@ -359,9 +689,85 @@ local function Sentence(e)
 			s = sgsub(s, "^([Aa]) {family}", "%1n {family}")
 			s = sgsub(s, "([^%a])([Aa]) {family}", "%1%2n {family}")
 		end
+		f.atplace = AtPlace(a.place, e.z)
+		f.atplaceCap = Cap(f.atplace)
 		return Fill(s, f)
 	end
 	return ""
+end
+
+-- the day, tidied: what would only clutter the story is left out (nothing is removed from the save)
+local function Tidy(day)
+	local out, n, cur = {}, getn(day.e), day.z
+	local i, j
+	for i = 1, n do
+		local e, nx = day.e[i], day.e[i + 1]
+		local keep = true
+		local a = e.a or {}
+		if e.k == "resume" then
+			-- a break with nothing after it, or two breaks in a row
+			if not nx or nx.k == "resume" then keep = false end
+		elseif e.k == "zone" then
+			if a.mode ~= "new" and nx and (nx.k == "zone" or nx.k == "dungeon") then keep = false   -- only passed through
+			elseif a.mode ~= "new" and a.zone == cur then keep = false end                         -- never really left
+			if keep then cur = a.zone end
+		elseif e.k == "dungeon" then
+			cur = a.zone
+		elseif e.k == "explore" then
+			-- "I found Darnassus" right as I came to Darnassus
+			if a.sub == e.z or a.sub == cur or T.zoneFlavor[a.sub] then keep = false end
+		elseif e.k == "complete" then
+			-- the same hand-in written twice (a chain of quests under one name takes the next one in between)
+			for j = getn(out), 1, -1 do
+				local o = out[j]
+				if (e.t or 0) - (o.t or 0) > 900 or (o.k == "accept" and o.a.title == a.title) then break end
+				if o.k == "complete" and o.a.title == a.title and o.a.npc == a.npc then keep = false break end
+			end
+		end
+		if keep then tinsert(out, e) end
+	end
+	return out
+end
+
+-- a new trade whose first lesson (right after) brings recipes: that lesson says it all
+local function TradeInLesson(skill, nx)
+	if not (skill and nx and nx.k == "learn") then return false end
+	local names, i, has, other = {}, nil, false, false
+	LessonNames(nx.a, names)
+	for i = 1, getn(names) do
+		if ssub(names[i], 1, string.len(skill) + 2) == skill .. " (" then has = true else other = true end
+	end
+	return has and other
+end
+
+-- the entry (or entries) at L[i] as text; how many entries were told
+local function Tell(L, i)
+	local e, prev, nx = L[i], L[i - 1], L[i + 1]
+	local k = e.k
+	if k == "skill" and e.a.new and TradeInLesson(e.a.skill, nx) then
+		return "", 1
+	elseif k == "complete" and e.a.npc and nx and nx.k == "accept" and nx.a.npc == e.a.npc
+		and (nx.t or 0) - (e.t or 0) < 300 then
+		return HandoverLine(e, nx, prev and prev.k == "accept" and prev.a.title == e.a.title), 2
+	elseif k == "complete" then
+		return CompleteLine(e, prev), 1
+	elseif k == "accept" then
+		return AcceptLine(e, prev), 1
+	elseif k == "learn" then
+		-- lessons one after the other (at the same visit) are one lesson
+		local names, recipes, used = {}, {}, 0
+		while L[i + used] and L[i + used].k == "learn" and (L[i + used].t or 0) - (e.t or 0) < 300 do
+			local a = L[i + used].a
+			LessonNames(a, names)
+			if type(a.rec) == "table" then
+				local r
+				for r = 1, getn(a.rec) do recipes[a.rec[r]] = true end
+			end
+			used = used + 1
+		end
+		return LessonText(names, recipes, e.v, e.t), used
+	end
+	return Sentence(e), 1
 end
 
 local MONTHS = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" }
@@ -396,24 +802,38 @@ local function DayParts(day)
 		tinsert(para, Fill(FromList(T.dayStart[day.p or "day"], day.v), { zone = dayZone }))
 	end
 
+	local L = Tidy(day)
+	NARR.titles, NARR.who = {}, {}
 	local lastZone, lastP = day.z, day.p
-	for i = 1, getn(day.e) do
-		local e = day.e[i]
-		local newPara = false
+	i = 1
+	while i <= getn(L) do
+		local e = L[i]
+		local zoneNow = e.z or lastZone or dayZone
+		local s, used
 		if e.p and lastP and e.p ~= lastP then
-			tinsert(out, tconcat(para, " "))
+			-- a new time of day: a new paragraph, opened by the turn of the day
+			if getn(para) > 0 then tinsert(out, tconcat(para, " ")) end
 			para = {}
-			tinsert(para, Fill(FromList(T.turn[e.p], i), { zone = e.z or lastZone or dayZone }))
-			newPara = true
-		end
-		if not newPara and ((e.z and lastZone and e.z ~= lastZone) or getn(para) >= 4 or e.k == "death"
-			or e.k == "resume") then
-			tinsert(out, tconcat(para, " "))
+			NARR.who = {}
+			if e.k == "resume" then
+				-- 1.8: a break and a new time of day are one line
+				tinsert(para, Fill(FromList(T.resumeTurn[e.p] or T.resume, e.v or i), { zone = zoneNow }))
+				s, used = "", 1
+			else
+				tinsert(para, Fill(FromList(T.turn[e.p], i), { zone = zoneNow }))
+			end
+		elseif (e.z and lastZone and e.z ~= lastZone) or getn(para) >= 4 or e.k == "death" or e.k == "resume" then
+			if getn(para) > 0 then tinsert(out, tconcat(para, " ")) end
 			para = {}
+			NARR.who = {}
 		end
-		local s = Sentence(e)
-		if s ~= "" then tinsert(para, s) end
-		lastZone, lastP = e.z or lastZone, e.p or lastP
+		if not used then s, used = Tell(L, i) end
+		if s and s ~= "" then tinsert(para, s) end
+		local j
+		for j = i, i + used - 1 do
+			lastZone, lastP = L[j].z or lastZone, L[j].p or lastP
+		end
+		i = i + used
 	end
 	if getn(para) > 0 then tinsert(out, tconcat(para, " ")) end
 	return lv, tconcat(out, "\n\n")
@@ -488,11 +908,11 @@ local function MarkRecorded(kind, title)
 	AJ.recent[kind .. "|" .. (title or "")] = GetTime()
 end
 
-local function RecordAccept(title, npc)
+local function RecordAccept(title, npc, obj)
 	if not title or title == "" or RecentlyRecorded("accept", title) then return end
 	MarkRecorded("accept", title)
 	local list = npc and T.accept or T.acceptNoNpc
-	local args = { title = title, npc = npc }
+	local args = { title = title, npc = npc, obj = obj }
 	-- Innkeeper Rumors knows who first told of it
 	if InnkeeperRumors_QuestContext then
 		local ok, ctx = pcall(InnkeeperRumors_QuestContext, "accept", title)
@@ -565,16 +985,11 @@ end
 
 local function FlushLearned()
 	if getn(AJ.learnBuffer) == 0 then return end
-	local list = AJ.learnBuffer
-	AJ.learnBuffer = {}
-	local text
-	if getn(list) == 1 then
-		text = list[1]
-	else
-		local last = table.remove(list)
-		text = tconcat(list, ", ") .. " and " .. last
-	end
-	Add("learn", { spells = text }, "learn", getn(T.learn))
+	local list, rec = AJ.learnBuffer, AJ.learnRec
+	AJ.learnBuffer, AJ.learnRec = {}, nil
+	-- 1.8: the names as a list (and which were recipes); "spells" stays for older readers
+	local args = { spells = AndList(list), list = list, rec = rec }
+	Add("learn", args, "learn", getn(T.learn))
 end
 
 local function KnownTaxiNodes()
@@ -694,13 +1109,19 @@ local function OnSystem(msg)
 	_, _, a = sfind(msg, P.questAccepted or "^$")
 	if a then
 		local pend = AJ.pendingAccept
-		local npc = pend and pend.title == a and GetTime() - pend.t < 10 and pend.npc or nil
-		RecordAccept(a, npc)
+		local mine = pend and pend.title == a and GetTime() - pend.t < 10
+		RecordAccept(a, mine and pend.npc or nil, mine and pend.obj or nil)
 		return
 	end
 	_, _, a = sfind(msg, P.learnSpell or "^$")
 	if not a then _, _, a = sfind(msg, P.learnAbility or "^$") end
-	if not a then _, _, a = sfind(msg, P.learnRecipe or "^$") end
+	if not a then
+		_, _, a = sfind(msg, P.learnRecipe or "^$")
+		if a then
+			AJ.learnRec = AJ.learnRec or {}
+			tinsert(AJ.learnRec, a)
+		end
+	end
 	if a then
 		tinsert(AJ.learnBuffer, a)
 		AJ.learnAt = GetTime()
@@ -730,8 +1151,11 @@ end
 -- from accepting, turning in or abandoning a quest, or from taking the flight
 local function NoteAccept()
 	local title, npc = GetTitleText(), UnitName("npc")
-	AJ.pendingAccept = { title = title, npc = npc, t = GetTime() }
-	RecordAccept(title, npc)
+	-- 1.8: what I was asked to do, for the story ("Conservator Ilthalaine asked me to kill ...")
+	local ok, text = pcall(GetObjectiveText)
+	local obj = ok and FirstSentence(text) or nil
+	AJ.pendingAccept = { title = title, npc = npc, obj = obj, t = GetTime() }
+	RecordAccept(title, npc, obj)
 end
 
 local function NoteComplete(choice)
@@ -740,6 +1164,10 @@ local function NoteComplete(choice)
 		MarkRecorded("complete", title)
 		local list = npc and T.complete or T.completeNoNpc
 		local args = { title = title, npc = npc }
+		-- 1.8: the quest giver's first words when I came back, if they are short
+		local okSay, text = pcall(GetRewardText)
+		local say = okSay and FirstSentence(text, true) or nil
+		if say and string.len(say) >= 12 and string.len(say) <= 90 then args.say = say end
 		local ok, got = pcall(RewardText, choice)
 		if ok and got then
 			args.got = got

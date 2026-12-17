@@ -1,5 +1,5 @@
 --[[
-    RPG Camera 1.20
+    RPG Camera 1.24
 
     The camera of a single-player RPG, on top of the UnitXP SP3 client mod:
     - with nothing selected it sits over your shoulder, low, and the world opens up beside you;
@@ -9,9 +9,12 @@
       you had before (its distance and height), behind you (1.16);
     - after a fight it waits a few seconds before going back (looting, the next pull);
       selecting a critter (a rabbit, a squirrel) changes nothing;
-    - in an inn or a city it comes nearer and a little lower (never into you); when you leave,
-      the camera you came in with is put back exactly, behind you (1.13); a target there lifts
-      the camera but does not draw it back;
+    - in an inn or a city it comes a little lower; nearer only if you ask for it (/rpgcam
+      restzoom, 1.22: off by default): then the camera you came in with is put back exactly when
+      you leave, behind you (1.13), and a target there lifts the camera but does not draw it back;
+    - 1.22: a camera is never put back, and a dialog camera never left, while one of its zoom
+      steps is still running (the game went on zooming after the view: nearer after a landing,
+      nearer or farther in a conversation);
     - the camera it puts back is always behind you (its distance and height as they were), so the
       game's camera following (smart, click-to-move) brings it behind you, not to your face (1.16);
     - ImmersiveDialogUI's two cameras are yours: in a conversation, and after it until you leave
@@ -29,6 +32,10 @@
       RPG Camera kept for later forgotten (1.18);
     - a camera is kept only while it is behind you: a camera turned to look at your face (or
       swinging round) is never put back, so it never turns to your face by itself (1.20);
+    - 1.23: gathering a herb, mining a vein or skinning a beast, the camera comes down to your
+      hands; when the work (and its loot) is done it goes back;
+    - 1.24: eating or drinking you sit down, and the camera comes down with you, as at a camp
+      fire; when you get up it goes back. Neither of them zooms: only the height changes.
 
     And it moves with you, as in The Witcher or Skyrim:
     - walking and running it sways with your steps: up and down once a step, side to side once
@@ -58,13 +65,17 @@ local SHOULDER = 0.88   -- 1.21: the shoulder tuned on Naisra (eight presses of 
 local RISE = 0.33       -- how much higher the camera looks at what you chose
 local ZOOM = 3         -- 1.5: mouse-wheel steps farther back while it looks at what you chose (1.21: 3, was 2)
 local RIDE_ZOOM = 3    -- 1.5: farther back on a mount
-local REST_ZOOM = 2.5  -- 1.6: nearer in an inn or a city (never nearer than NEAREST; 1.5's 1 hardly showed)
+local REST_ZOOM = 0    -- 1.22: off. In a city or an inn (anywhere resting) the camera came 2.5 steps nearer: as you
+                       -- walked into a town, landed in one, or crossed its edge, it seemed to zoom in by itself
+                       -- (1.6-1.21: 2.5). /rpgcam restzoom <1-3> brings it back.
 local FLIGHT_ZOOM = 8  -- 1.17: steps back on a flight (the game stops at its farthest)
 local FLIGHT_T = 4     -- 1.17: seconds the flight camera takes to draw back
 local LAND_LEAD = 1.5  -- 1.18: seconds before a known route's landing the camera is all the way in
 local MIN_ROUTE = 15   -- 1.18: shorter flights are not timed
 local NEAREST = 4      -- yards: the inn camera never comes nearer than this
 local DROP = 0.12      -- 1.5: how much lower the inn camera is
+local GATHER_DROP = 0.44   -- 1.23: how much lower while gathering (four of UnitXP's height steps)
+local MEAL_DROP = 0.55     -- 1.24: how much lower at a meal, sitting (five steps)
 local AFTER_FIGHT = 5  -- 1.5: seconds the fight camera stays after the fight
 -- camera views 3 and 4 are RPG Camera's (2 and 5 are ImmersiveDialogUI's)
 local QUIET = 1        -- 1.10: seconds after someone else's camera view before RPG Camera takes the camera into its own
@@ -151,6 +162,8 @@ local function Pose(m)
     if m == "focus" then return DB.focus end
     if m == "ride" then return DB.ride end
     if m == "rest" then return DB.rest end
+    if m == "gather" then return DB.gather end   -- 1.23
+    if m == "meal" then return DB.meal end       -- 1.24
     if m == "travel" then return { h = 0, v = DB.idle.v, p = DB.idle.p } end
     return DB.idle
 end
@@ -278,7 +291,7 @@ local function Motion(dt)
     fx.p = fx.p + K.NOD_P * stride * mcos(2 * phase + 0.8)
 
     -- standing still, nothing going on: breathing
-    local calm = DB.breathe and speed < 0.3 and mode == "idle" and not dead
+    local calm = DB.breathe and speed < 0.3 and (mode == "idle" or mode == "meal") and not dead
     still = still + ((calm and 1 or 0) - still) * mmin(1, dt * (calm and 0.6 or 4))
     fx.v = fx.v + K.BREATH_V * still * msin(clock * 2 * PI * 0.21)
     fx.h = fx.h + K.BREATH_H * still * msin(clock * 2 * PI * 0.13 + 1.3)
@@ -501,6 +514,10 @@ end
 local function Zoom()
     -- 1.7: a conversation is ImmersiveDialogUI's (or yours): nothing moves while it lasts
     if UnitExists("npc") then return end
+    -- 1.23/1.24: gathering and a meal never zoom: for the distance they are the moment they happen
+    -- in (an inn or a city, or anywhere else), so nothing is put back or stepped for them
+    local zm = mode
+    if zm == "gather" or zm == "meal" then zm = (DB.restCam and Resting()) and "rest" or "idle" end
     if held then
         if mode == "focus" then return end
         held = nil
@@ -508,11 +525,16 @@ local function Zoom()
     local target = DB.on and mode == "focus" and (DB.zoom or 0) > 0
     -- 1.13: a fight that ends as you go into the inn: the camera it kept (from before it, outside)
     -- becomes the inn's; the walls would make a camera kept in there too near
-    if not target and DB.home and DB.homeView and mode == "rest" and not DB.innView then
+    if not target and DB.home and DB.homeView and zm == "rest" and not DB.innView then
         DB.innView, DB.innPre = DB.homeView, DB.preZoom or 0
         DB.home, DB.homeView, DB.preZoom = nil, nil, nil
     end
+    -- 1.22: a camera is put back only once a step is over. A view turned to while the game was
+    -- still zooming kept the rest of the zoom: landing during the zoom back in left the camera
+    -- that much nearer, a target dropped while it drew back left it that much farther.
+    local stepping = speedUntil ~= nil
     -- a target's camera that is over: your camera back (first, so the inn below keeps that one)
+    if not target and DB.home and stepping then return end
     if not target and DB.home then
         DB.home = nil
         if DB.homeView then
@@ -527,6 +549,7 @@ local function Zoom()
     -- behind you (its distance and height as they were): the landing place's walls and trees do
     -- not change it, as steps back the same way would.
     local flying = DB.on and mode == "travel"
+    if not flying and DB.flightView and stepping then return end   -- 1.22: the zoom back in first
     if not flying and DB.flightView then
         local v = DB.flightView
         DB.flightView = nil
@@ -543,7 +566,10 @@ local function Zoom()
     -- the way out. (1.12 put back only the distance, read on the way out; but walking out, the
     -- camera behind you is still inside, the walls make that reading short, and every visit
     -- left the camera farther out.) A target inside the inn is in the inn too.
-    local inn = DB.on and (mode == "rest" or (mode == "focus" and DB.innView and Resting()))
+    -- 1.22: only while the inn zoom is on; without it the camera you have is simply yours (a door
+    -- camera put back on the way out snapped the camera back to where it was at the door)
+    local inn = DB.on and (DB.restZoom or 0) > 0 and (zm == "rest" or (mode == "focus" and DB.innView and Resting()))
+    if not inn and DB.innView and stepping then return end   -- 1.22
     if not inn and DB.innView then
         local v = DB.innView
         DB.innView = nil
@@ -558,7 +584,7 @@ local function Zoom()
             DB.zoomed = DB.innPre or 0
         end
         DB.innPre, DB.restIn = nil, nil
-    elseif inn and not DB.innView and mode == "rest" then
+    elseif inn and not DB.innView and zm == "rest" then
         if GetTime() < stepAt then return end   -- a camera just put back: keep that one, once it is there
         if not Ours(activeView) then TakeCamera() return end   -- the next look, after its blend
         local v = Other(activeView)
@@ -593,8 +619,8 @@ local function Zoom()
         end
         DB.home, DB.preZoom = true, DB.zoomed or 0
     end
-    if mode ~= "rest" and mode ~= "focus" then DB.restIn = nil end   -- a target at the inn keeps it
-    local want = WantZoom(mode)
+    if zm ~= "rest" and zm ~= "focus" then DB.restIn = nil end   -- a target at the inn keeps it
+    local want = WantZoom(zm)
     local have = DB.zoomed or 0
     if mabs(want - have) < 0.01 then return end
     if GetTime() < stepAt then return end   -- the next look, once the view's blend is over
@@ -602,6 +628,12 @@ local function Zoom()
     if mode == "travel" then seconds = DB.flightT or FLIGHT_T end
     if Step(want - have, seconds) then DB.zoomed = want end   -- 1.20: no step made, none counted
 end
+
+-- 1.22: someone else's view (ImmersiveDialogUI's dialog camera, its default camera) that came
+-- while one of RPG Camera's steps was still zooming: the game kept zooming after it, and the
+-- dialog camera ended nearer or farther than it was saved. The zoom speed goes back to yours at
+-- once, and when the step's time is over that view is turned to again (if it is still the one on).
+local reView, reAt
 
 local function HookViews()
     local names = { "SetView", "NextView", "PrevView", "ResetView" }
@@ -617,6 +649,11 @@ local function HookViews()
                     activeView = nil
                 end
                 if not ours and name ~= "ResetView" and DB then
+                    -- 1.22: one of RPG Camera's steps still zooming: that view again once it is over
+                    if speedUntil and name == "SetView" then
+                        reView, reAt = a1, speedUntil
+                        SpeedBack()
+                    end
                     -- someone else's camera view: it set the camera itself, so nothing is owed,
                     -- no old camera is put back, and the target's camera keeps out of it
                     DB.home, DB.zoomed, DB.preZoom, DB.homeView = nil, 0, nil, nil
@@ -689,6 +726,85 @@ RPGCamera_Panic = function()
 end
 
 -- ------------------------------------------------------------
+-- 1.23/1.24: gathering, and meals
+-- ------------------------------------------------------------
+-- Gathering: the game's own casts (its cast bar shows them; SPELLCAST_START gives the spell's name,
+-- the same names as in its spell list): "Herb Gathering", "Mining", "Skinning". The camera stays
+-- down through the loot window (the game opens it when the cast ends) and a moment after, so the
+-- next cast on the same vein does not send it up and down.
+-- A meal: the "Food" and "Drink" buffs (the game's spell names) the game gives while you eat or
+-- drink sitting down; getting up (or moving) ends them. Their names are read from a hidden tooltip.
+
+local GATHER = { ["Herb Gathering"] = true, ["Mining"] = true, ["Skinning"] = true }
+local MEAL = { ["Food"] = true, ["Drink"] = true }
+local GATHER_HOLD = 1.2   -- seconds the camera stays down after the work (and after the loot window)
+local ACTIVITY = { SPELLCAST_START = true, SPELLCAST_STOP = true, SPELLCAST_FAILED = true,
+    SPELLCAST_INTERRUPTED = true, LOOT_OPENED = true, LOOT_CLOSED = true, PLAYER_AURAS_CHANGED = true }
+local gathering, looting = false, false
+local gatherUntil, lootUntil   -- GetTime(): the camera stays down until then (nil: no gathering)
+local eating = false
+local scan
+
+local function MealBuff()
+    if not GetPlayerBuff then return false end
+    if not scan then scan = CreateFrame("GameTooltip", "RPGCameraScanTip", nil, "GameTooltipTemplate") end
+    local line = getglobal("RPGCameraScanTipTextLeft1")
+    for i = 0, 31 do
+        local b = GetPlayerBuff(i, "HELPFUL")
+        if b and b >= 0 then
+            -- a hidden tooltip loses its owner: set it every time
+            scan:SetOwner(WorldFrame, "ANCHOR_NONE")
+            scan:ClearLines()
+            scan:SetPlayerBuff(b)
+            local name = line and line:GetText()
+            if name and MEAL[name] then return true end
+        end
+    end
+    return false
+end
+
+-- an event of the activity watch; true: what you are doing changed
+local function Activity(e)
+    local now = GetTime()
+    if e == "SPELLCAST_START" then
+        if not GATHER[arg1] then return false end
+        gathering, looting = true, false
+        gatherUntil = now + (tonumber(arg2) or 3000) / 1000 + 10   -- in case its end is never heard
+        return true
+    elseif e == "SPELLCAST_STOP" or e == "SPELLCAST_FAILED" or e == "SPELLCAST_INTERRUPTED" then
+        if not gathering then return false end
+        gathering = false
+        -- done: the loot comes; cut short (you moved): up again almost at once
+        gatherUntil = now + (e == "SPELLCAST_STOP" and GATHER_HOLD or 0.3)
+        return true
+    elseif e == "LOOT_OPENED" then
+        -- the loot of what you gathered (another loot window does not hold the camera)
+        if gatherUntil and now < gatherUntil then looting, lootUntil = true, now + 60 end
+        return false
+    elseif e == "LOOT_CLOSED" then
+        if not looting then return false end
+        looting = false
+        gatherUntil = now + GATHER_HOLD
+        return false
+    elseif e == "PLAYER_AURAS_CHANGED" then
+        local was = eating
+        eating = MealBuff()
+        return eating ~= was
+    end
+    return false
+end
+
+local function Gathering()
+    if not gatherUntil then return false end
+    local now = GetTime()
+    if (gathering and now < gatherUntil) or (looting and now < lootUntil) or (not gathering and not looting and now < gatherUntil) then
+        return true
+    end
+    gathering, looting, gatherUntil, lootUntil = false, false, nil, nil
+    return false
+end
+
+-- ------------------------------------------------------------
 -- what is going on
 -- ------------------------------------------------------------
 
@@ -706,7 +822,11 @@ end
 local function Wanted()
     if UnitOnTaxi and UnitOnTaxi("player") then return "travel" end
     if UnitIsDeadOrGhost("player") then return "idle" end
-    if UnitAffectingCombat("player") or Selected() then return "focus" end
+    if UnitAffectingCombat("player") or UnitExists("npc") then return "focus" end
+    -- 1.23/1.24: before a target (the beast you skin may still be selected, a friend may be)
+    if DB.gatherCam and Gathering() then return "gather" end
+    if DB.mealCam and eating then return "meal" end
+    if Selected() then return "focus" end
     if riding then return "ride" end
     if DB.restCam and IsResting and IsResting() then return "rest" end
     return "idle"
@@ -722,7 +842,9 @@ local function Look()
     if type(DB.zoomed) ~= "number" or DB.zoomed > 30 or DB.zoomed < -15 then DB.zoomed = 0 end
     if speedUntil and now > speedUntil + 10 then SpeedBack() end
     if UnitAffectingCombat("player") then fightAt = now end
-    if want ~= "focus" and mode == "focus" and want ~= "travel" then
+    -- 1.23/1.24: gathering and a meal begin at once, also in the moments after a fight (skinning)
+    local busy = want == "gather" or want == "meal"
+    if want ~= "focus" and mode == "focus" and want ~= "travel" and not busy then
         -- wait a moment: the next enemy may be selected right away; after a fight a little
         -- longer (looting, the next pull)
         idleSince = idleSince or now
@@ -732,7 +854,7 @@ local function Look()
         idleSince = nil
     end
     if want ~= mode then
-        Go(want, want == "focus" and DB.inT or DB.outT)
+        Go(want, (want == "focus" or want == "gather") and DB.inT or DB.outT)
     end
     Zoom()
     -- 1.10: a quiet moment (no conversation, nothing changing for a second, no target's camera
@@ -787,6 +909,8 @@ local function ResetPose()
     Print(m == "focus" and "the target camera is back to its first setting."
         or m == "ride" and "the riding camera is back to its first setting."
         or m == "rest" and "the inn camera is back to its first setting."
+        or m == "gather" and "the gathering camera is back to its first setting."
+        or m == "meal" and "the meal camera is back to its first setting."
         or "the shoulder camera is back to its first setting.")
 end
 
@@ -812,6 +936,9 @@ end
 -- 1.21: riding at the shoulder's height (as tuned on Naisra; 1.20: 0.2 higher)
 local function RideOf(idle) return { h = idle.h * 0.35, v = idle.v - 0.02, p = idle.p } end
 local function RestOf(idle) return { h = idle.h, v = idle.v - DROP, p = idle.p } end
+-- 1.23/1.24: only lower, never nearer or tilted (UnitXP's height steps are 0.11 each)
+local function GatherOf(idle) return { h = idle.h, v = idle.v - GATHER_DROP, p = idle.p } end
+local function MealOf(idle) return { h = idle.h, v = idle.v - MEAL_DROP, p = idle.p } end
 
 -- the first camera of each moment, on the shoulder the player chose
 FirstPose = function(m)
@@ -820,6 +947,8 @@ FirstPose = function(m)
     if m == "focus" then return { h = 0, v = RISE, p = 0 } end
     if m == "ride" then return RideOf(idle) end
     if m == "rest" then return RestOf(idle) end
+    if m == "gather" then return GatherOf(idle) end
+    if m == "meal" then return MealOf(idle) end
     return idle
 end
 
@@ -845,12 +974,16 @@ local function Defaults()
         flightZoom = FLIGHT_ZOOM,   -- 1.17: steps back on a flight (0: not at all)
         flightT = FLIGHT_T,     -- 1.17: seconds it takes
         restCam = true,    -- 1.5: the inn camera (nearer and lower)
+        gatherCam = true,  -- 1.23: down to your hands while gathering
+        mealCam = true,    -- 1.24: down with you while eating or drinking
         afterFight = AFTER_FIGHT,   -- 1.5: seconds the fight camera stays after a fight
         zoomed = 0,        -- steps out (or in) right now
         idle = idle,
         focus = { h = 0, v = v + RISE, p = p },
         ride = RideOf(idle),
         rest = RestOf(idle),
+        gather = GatherOf(idle),
+        meal = MealOf(idle),
     }
 end
 
@@ -895,6 +1028,8 @@ local function InitDB()
     DB = RPGCameraDB
     if type(DB.ride) ~= "table" then DB.ride = RideOf(DB.idle) end   -- 1.0 had no riding camera
     if type(DB.rest) ~= "table" then DB.rest = RestOf(DB.idle) end   -- 1.5: the inn camera
+    if type(DB.gather) ~= "table" then DB.gather = GatherOf(DB.idle) end   -- 1.23: from your shoulder camera
+    if type(DB.meal) ~= "table" then DB.meal = MealOf(DB.idle) end         -- 1.24
     -- 1.2: UnitXP's Reset Camera used to leave a camera at 0 (in the middle); put those back once
     if not DB.fix12 then
         DB.fix12 = true
@@ -920,6 +1055,11 @@ local function InitDB()
     -- there, since 1.11, a target's camera keeps no view on purpose, the inn's view holds yours;
     -- a /reload with the innkeeper selected put back view 4, the camera from the door.)
     -- 1.20: once only; since 1.20 a target's camera outside keeps no view when yours was turned away
+    -- 1.22: the inn and city zoom is off: once for every character (/rpgcam restzoom brings it back)
+    if not DB.fix122 then
+        DB.fix122 = true
+        DB.restZoom = 0
+    end
     if not DB.fix120 then
         DB.fix120 = true
         if DB.home and not DB.homeView and not DB.innView then DB.homeView = 4 end
@@ -940,7 +1080,7 @@ local function InitDB()
     -- 1.6: the inn camera's one step hardly showed
     if not DB.fix16 then
         DB.fix16 = true
-        if DB.restZoom == 1 then DB.restZoom = REST_ZOOM end
+        if DB.restZoom == 1 then DB.restZoom = 2.5 end   -- 1.22: 1.6's value (the default is 0 now)
     end
 end
 
@@ -953,6 +1093,8 @@ local function Status()
     DEFAULT_CHAT_FRAME:AddMessage("  looking at a target: " .. Show(DB.focus))
     DEFAULT_CHAT_FRAME:AddMessage("  riding: " .. Show(DB.ride))
     DEFAULT_CHAT_FRAME:AddMessage("  in an inn or a city: " .. Show(DB.rest) .. (DB.restCam and "" or " (off)"))
+    DEFAULT_CHAT_FRAME:AddMessage("  gathering: " .. Show(DB.gather) .. (DB.gatherCam and "" or " (off)"))
+    DEFAULT_CHAT_FRAME:AddMessage("  eating or drinking: " .. Show(DB.meal) .. (DB.mealCam and "" or " (off)"))
     DEFAULT_CHAT_FRAME:AddMessage(string.format("  wheel steps: %.1f back at a target, %.1f back on a mount, %.1f nearer at an inn,"
         .. " %.1f back on a flight; after a fight it waits %d seconds", DB.zoom or 0, DB.rideZoom or 0, DB.restZoom or 0,
         DB.flightZoom or 0, DB.afterFight or 0))
@@ -967,6 +1109,8 @@ function RPGCamera_Swap()
     DB.focus.h = -DB.focus.h
     DB.ride.h = -DB.ride.h
     DB.rest.h = -DB.rest.h
+    DB.gather.h = -DB.gather.h
+    DB.meal.h = -DB.meal.h
     if ready then Go(mode or "idle", DB.inT) end
     Print(DB.idle.h >= 0 and "over the right shoulder." or "over the left shoulder.")
 end
@@ -1047,6 +1191,14 @@ SlashCmdList["RPGCAMERA"] = function(msg)
         DB.restCam = OnOff(rest, DB.restCam)
         if ready then Look() end
         Print(DB.restCam and "in an inn or a city the camera comes a little nearer and lower." or "no inn camera.")
+    elseif cmd == "gather" then
+        DB.gatherCam = OnOff(rest, DB.gatherCam)
+        if ready then Look() end
+        Print(DB.gatherCam and "gathering a herb, mining or skinning, the camera comes down to your hands." or "no gathering camera.")
+    elseif cmd == "meal" then
+        DB.mealCam = OnOff(rest, DB.mealCam)
+        if ready then Look() end
+        Print(DB.mealCam and "eating or drinking, the camera comes down with you." or "no meal camera.")
     elseif cmd == "hold" and tonumber(rest) then
         DB.afterFight = Clamp(tonumber(rest), 0, 15)
         Print(string.format("after a fight the camera waits %d seconds.", DB.afterFight))
@@ -1081,6 +1233,8 @@ SlashCmdList["RPGCAMERA"] = function(msg)
         DB.focus = { h = 0, v = RISE, p = 0 }
         DB.ride = RideOf(DB.idle)
         DB.rest = RestOf(DB.idle)
+        DB.gather = GatherOf(DB.idle)
+        DB.meal = MealOf(DB.idle)
         DB.on = keepOn
         DB.fix12 = true
         Go(mode or "idle", DB.inT)
@@ -1092,9 +1246,11 @@ SlashCmdList["RPGCAMERA"] = function(msg)
         DEFAULT_CHAT_FRAME:AddMessage("  /rpgcam sway <0-2> | breathe on|off | shake on|off | calm (no motion)")
         DEFAULT_CHAT_FRAME:AddMessage("  /rpgcam zoom <0-5> | ridezoom <0-8> | restzoom <0-3> | flight <0-15> - mouse-wheel steps (0: off)")
         DEFAULT_CHAT_FRAME:AddMessage("  /rpgcam hold <0-15> - seconds after a fight | inn on|off - the inn camera")
+        DEFAULT_CHAT_FRAME:AddMessage("  /rpgcam gather on|off - down to your hands while gathering | meal on|off - down with you at a meal")
         DEFAULT_CHAT_FRAME:AddMessage("  /rpgcam panic - camera back to your default view at once | routes - timed flights")
         DEFAULT_CHAT_FRAME:AddMessage("  Tune it with /unitxp: with nothing selected you set the shoulder camera,"
-            .. " with something selected the one that looks at it, on a mount the riding one.")
+            .. " with something selected the one that looks at it, on a mount the riding one,"
+            .. " gathering or at a meal those.")
     end
 end
 
@@ -1108,11 +1264,13 @@ f:RegisterEvent("PLAYER_ENTERING_WORLD")
 f:RegisterEvent("PLAYER_TARGET_CHANGED")
 f:RegisterEvent("PLAYER_REGEN_DISABLED")
 f:RegisterEvent("UNIT_COMBAT")
+for e in pairs(ACTIVITY) do f:RegisterEvent(e) end   -- 1.23/1.24
 f:SetScript("OnEvent", function()
     if event == "PLAYER_ENTERING_WORLD" then
         local newChar = type(RPGCameraDB) ~= "table"
         InitDB()
         FirstInstall(newChar)
+        Activity("PLAYER_AURAS_CHANGED")   -- a meal going on through a loading screen or a /reload
         if not HasMod() then
             noMod = true
             f:Hide()
@@ -1122,6 +1280,9 @@ f:SetScript("OnEvent", function()
         -- mod): take over, or put the camera back where it belongs, a moment later
         startAt = GetTime() + 0.5
         lastX, speed, vz, falling, riding = nil, 0, 0, false, false
+    elseif ACTIVITY[event] then
+        -- watched also while RPG Camera is off, so it knows when it is turned on again
+        if Activity(event) and ready and DB.on then Look() end
     elseif not ready or not DB.on then
         return
     elseif event == "UNIT_COMBAT" then
@@ -1164,7 +1325,22 @@ f:SetScript("OnUpdate", function()
         quietAt = GetTime() + QUIET + 0.5   -- which view is on after a login is not known
     end
     if not ready then return end
-    if speedUntil and GetTime() >= speedUntil then SpeedBack() end
+    if speedUntil and GetTime() >= speedUntil then
+        SpeedBack()
+        -- 1.22: a camera waiting for the step to end is put back now (also when RPG Camera was
+        -- turned off meanwhile: then nothing else would look again)
+        Zoom()
+    end
+    -- 1.22: someone else's view cut into a step: turned to again once the step's time is over
+    if reView and GetTime() >= reAt then
+        local v = reView
+        reView = nil
+        if activeView == v and SetView then
+            ours = true
+            SetView(v)
+            ours = nil
+        end
+    end
     Measure(elapsed)
     pollT = pollT + elapsed
     if pollT >= POLL then

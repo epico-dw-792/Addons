@@ -1,22 +1,24 @@
-# VoiceOver Data – Vanilla (AI_VoiceOverData_Vanilla)
+# VoiceOver Data: Vanilla (AI_VoiceOverData_Vanilla)
 
-**AI_VoiceOver** için ses/veri paketidir (sürüm 0.1, 1.12 dönemi paketi). Klasik (Vanilla) görev ve
-gossip seslendirmelerinin eşleme tablolarını ve `generated\sounds\...` altındaki ses dosyalarını içerir.
-Tek başına bir şey yapmaz; kendi komutu ya da ayarı yoktur.
+A voice and data pack for **AI_VoiceOver** (version 0.1, the 1.12-era pack). It holds the lookup tables
+for classic (Vanilla) quest and gossip voices and the sound files under `generated\sounds\...`. It does
+nothing alone and has no commands or settings.
 
-## Nasıl çalışır
-- `LoadOnDemand` paketidir. AI_VoiceOver açılışta `X-VoiceOver-DataModule-*` satırlarından onu tanır ve
-  kendisi yükler; paket `VoiceOver.DataModules:Register` ile kaydolur.
-- `.toc` içindeki `## Interface: 100000` bilerek yüksek tutulmuştur: VoiceOver yüklerken "eski
-  eklentileri yükle" ayarını geçici olarak açıp kapatır. Eklenti listesinde "out of date" görünmesi
-  normaldir; paketi ayrıca etkinleştirmeye gerek yoktur.
-- `OptionalDeps: AI_VoiceOver_112, AI_VoiceOver` – `AI_VoiceOver_112` 1.12 sürümünün eski adıdır,
-  bulunmaması sorun değildir (VoiceOver eski klasör varsa onu kapatıp uyarı gösterir).
-- VoiceOver yüklü değilse tüm dosyalar ilk satırdaki kontrol sayesinde hiçbir şey yapmadan çıkar.
-- Aynı içerikte daha yüksek öncelikli paket (VanillaExtra, öncelik 101) varsa önce o kullanılır.
+**Version** 0.1 · **By** the VoiceOver project (unchanged) · **Needs** AI_VoiceOver · **Saved** nothing
 
-## Diğer eklentilerle ilişki
-Yalnızca AI_VoiceOver ile konuşur; global olarak sadece `AI_VoiceOverData_Vanilla` tablosunu tanımlar.
+## How it works
+- A `LoadOnDemand` pack. AI_VoiceOver finds it at start-up through its `X-VoiceOver-DataModule-*` lines
+  and loads it; the pack registers with `VoiceOver.DataModules:Register`.
+- `## Interface: 100000` in the `.toc` is high on purpose: VoiceOver turns "load out of date addons"
+  on and off while loading it. "Out of date" in the addon list is normal; you need not enable it
+  separately.
+- `OptionalDeps: AI_VoiceOver_112, AI_VoiceOver`: `AI_VoiceOver_112` is the old name of the 1.12 build;
+  it need not exist (if the old folder is there, VoiceOver turns it off and warns).
+- Without VoiceOver every file exits at its first line, doing nothing.
+- If a pack with higher priority has the same line (VanillaExtra, priority 101), that one is used.
 
-## Bu kurulumda yapılan değişiklikler
-Değişiklik yok (veri ve ses yolları olduğu gibi bırakıldı).
+## With other addons
+It talks only to AI_VoiceOver; its one global is the `AI_VoiceOverData_Vanilla` table.
+
+## Changes
+None in this install (data and sound paths as they came).

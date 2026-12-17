@@ -1,30 +1,40 @@
-# Pet Mood 1.0
+# Pet Mood
 
-Feed-O-Matic'in yerine geçen sade eklenti. **Peti hiç beslemez**, besleme senin işin.
+Your pet's happiness icon pulses softly when the pet should eat. It never feeds the pet: that is up to
+you. It replaces Feed-O-Matic.
 
-## Ne yapar
-- Pet çerçevesindeki mutluluk simgesi oyunun kendi simgesi: yeşil mutlu, sarı idare eder (content), kırmızı mutsuz.
-  Üstüne gelince oyunun kendi ipucu çıkar (mutluluk, hasar yüzdesi, sadakat kazanıyor/kaybediyor).
-- Pet Mood yalnızca bu simgeyi **yavaşça yanıp söndürür**, şu üç koşulun hepsi varken:
-  1. pet mutlu değil (sarı ya da kırmızı; `/petmood red` ile yalnızca kırmızı),
-  2. savaşta değilsin (savaşta besleyemezsin),
-  3. pet zaten yemiyor (Feed Pet Effect yokken).
-- Beslediğin anda durur; yemek bitince pet hâlâ yeşil değilse yeniden başlar.
+**Version** 1.0 · **By** epico-dw-792 (written for this install) · **Needs** a hunter's pet · **Saved** `PetMood_Config`
 
-## Komutlar
-- `/petmood` ne durumda olduğunu yazar
-- `/petmood on` / `off` yanıp sönme açık / kapalı
-- `/petmood yellow` sarı ya da kırmızıyken (varsayılan)
-- `/petmood red` yalnızca kırmızıyken
-- `/petmood test` simge birkaç saniye yanıp söner (görmek için)
+## What it does
+- The happiness icon on the pet frame is the game's own: green happy, yellow content, red unhappy.
+  Hovering it shows the game's own tooltip (happiness, damage done, loyalty going up or down).
+- Pet Mood only makes that icon **pulse slowly**, while all three are true:
+  1. the pet is not happy (yellow or red; with `/petmood red` only red),
+  2. you are out of combat (a pet cannot be fed in a fight),
+  3. the pet is not already eating (no Feed Pet Effect).
+- It stops the moment you feed the pet; if the pet is still not green when the meal ends, it starts
+  again.
 
-## Kurulum
-1. `GFW_FeedOMatic` klasörünü sil (Pet Mood onun yerine geçiyor).
-2. `PetMood` klasörünü `Interface\AddOns` içine koy.
+## Commands
+| Command | What it does |
+|---|---|
+| `/petmood` | What it is doing now |
+| `/petmood on` · `off` | Pulsing on or off |
+| `/petmood yellow` | Pulse when yellow or red (default) |
+| `/petmood red` | Pulse only when red |
+| `/petmood test` | Pulse for a few seconds, to see it |
 
-## Not
-- Sade Ekran savaş dışında pet çerçevesini gizliyor; simge o sırada ancak arayüz görünürken (Alt vb.) görülür.
-  "Pet mutsuzken pet çerçevesini göster" Sade Ekran'ın akıllı gösterme işinde.
-- Feed-O-Matic'in yemek ipucu satırları ("pet bunu yer") ve simgeye tıklayınca besleme artık yok.
-- Genel adlar: `PetMood_Config`, `PetMoodFrame`, `PetMoodTip`, `/petmood`. Yalnızca `PetFrameHappiness`'in
-  saydamlığını değiştirir; durunca 1'e döndürür.
+## How to install
+1. Delete the `GFW_FeedOMatic` folder (Pet Mood takes its place).
+2. Put the `PetMood` folder into `Interface\AddOns`.
+
+## With other addons
+- Sade Ekran hides the pet frame out of combat, so you see the icon only while the interface shows
+  (Alt and the like). Showing the pet frame while the pet is unhappy is Sade Ekran's smart-show job.
+- Feed-O-Matic's food lines in tooltips ("your pet will eat this") and feeding by clicking the icon
+  are gone.
+- It only changes the transparency of `PetFrameHappiness`, and sets it back to full when it stops.
+- Its global names: `PetMood_Config`, `PetMoodFrame`, `PetMoodTip`, `/petmood`.
+
+## Changes
+None since 1.0.

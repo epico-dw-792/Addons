@@ -1,274 +1,180 @@
-# Innkeeper Rumors (RPG İlan Panosu)
+# Innkeeper Rumors
 
-Hanların ve uçuş ustalarının sana bölgedeki işleri "söylenti" olarak anlattığı bir görev panosu.
-Görev verisini **pfQuest**'ten alır ama haritaya canavar/NPC işareti basmaz. Amaç, görevleri bir
-RPG oyunundaki gibi "kulaktan dolma" öğrenmek.
+A quest board where innkeepers and flight masters tell you about the work in the land as "rumors".
+It takes its quest data from **pfQuest** but puts no creature or NPC marks on the map: the point is to
+learn about quests by word of mouth, as in an RPG.
 
-Sürüm: 3.0.5 · Gereken: pfQuest, Folio · İsteğe bağlı: pfQuest-vanillaplus, ImmersiveDialogUI, WIIIUI, SadeEkran, AI_VoiceOver, AdventurersJournal
+**Version** 3.2.0 · **By** epico-dw-792 (written for this install) · **Needs** pfQuest, Folio · **Works with** pfQuest-vanillaplus, ImmersiveDialogUI, WIIIUI, SadeEkran, AI_VoiceOver, Adventurer's Journal · **Saved** `InnkeeperRumors_DB`, `InnkeeperRumors_LastZone` (per character), `InnkeeperRumors_Lore` (account-wide)
 
-## Söylentiler nasıl duyulur
-- Bir **hancıyla** ya da **uçuş ustasıyla** konuş. Konuşma penceresinde
-  "I am an adventurer looking for work..." seçeneği çıkar. Seçince pencere Rumors sekmesinde açılır.
-  - ImmersiveDialogUI açıksa seçenek onun diyalog listesine eklenir; kapalıysa Blizzard'ın
-    konuşma penceresine bir düğme gelir.
-  - Uçuş haritası (TaxiFrame) açıkken alttaki düğmeyle de sorabilirsin.
-- Söylentiler yalnızca **yerel** görevlerdir: o bölgede başlayan ve işi o bölgede geçen görevler.
-  Uzak bölgelerin görevleri ve PvP/savaş alanı görevleri gizlidir (Filter menüsünden açılabilir).
-- **Shift+L** Adventurer's Journal'ı açar (L görev kaydını açtığı için). Bu tuş bir kereliğine,
-  boşsa ya da eskiden bu addon'a aitse ona verilir; başka bir şeye bağladıysan dokunulmaz.
+## How you hear rumors
+- Talk to an **innkeeper** or a **flight master**. The conversation has an "I am an adventurer
+  looking for work..." option; choose it and the window opens on the Rumors tab.
+  - With ImmersiveDialogUI on, the option is added to its dialog list; otherwise a button appears on
+    Blizzard's conversation window.
+  - With the flight map (TaxiFrame) open you can ask with the button at the bottom too.
+- Rumors are **local** quests only: ones that start in the land and are done in it. Quests far away and
+  PvP or battleground quests are hidden (the Filter menu shows them).
+- **Shift+L** opens Adventurer's Journal (L opens the quest log). The key is given once, if it is free
+  or used to be this addon's; if you bound it to something else it is left alone.
 
-## Pencere
-Her şey ekranın ortasında açılan **tek bir açık kitapta**. 3.0'dan beri görünüşü **Folio**'dan
-geliyor (Artisan's Ledger ile aynı): koyu metal çerçeve, sol üstte altın halka içinde sekmenin resmi
-(Quests: mavi görev kitabı, Rumors: bira kupası, Journal: kitap, Adventurer's Journal: deri günlük),
-metal başlık çubuğunda sekmenin adı, sağ üstte kırmızı X. İçeride yeni arayüzün büyü kitabı:
-üstte ahşap bir şerit, iki parşömen sayfa, ortadaki kıvrımda kurdele.
-- **Ahşap şerit:** solda arama kutusu ve *Filter*, sol sayfanın ucunda sayılar ("Quests: 12/20"),
-  sağ sayfanın üstünde kısa bir bilgi satırı; VoiceOver düğmesi şeridin sağ ucunda.
-- **Sol sayfa:** ikonlu bir başlık, altında kıvrık uçlu çizgi, sonra liste. Fareyle üstüne gelinen
-  satırın altına yumuşak bir ışık düşer; seçili satırın altında ince altın bir çizgi var. Katlanan
-  başlıklarda altın + / −.
-- **Sağ sayfa:** seçtiğin şeyin metni; başlığının altında yine kıvrık çizgi. Altta kırmızı düğmeler.
-- İnce kaydırma çubukları. Sekmeler pencerenin altından sarkar; açık olan uzun ve beyaz yazılı.
-- Bütün yazılar oyunun kendi yazı tiplerinde, gölgesiz koyu mürekkeple: başlıklar Morpheus,
-  metin Friz Quadrata 13. Sekmeler: **Quests · Rumors · Journal · Adventurer's Journal** (sonuncusu
-  Adventurer's Journal kuruluysa).
-Kitabı sürükleyerek taşıyabilirsin; yeri kaydedilir. ESC ya da sağ üst köşedeki X kapatır.
+## The window
+Everything is in **one open book** in the middle of the screen. Since 3.0 its look comes from **Folio**
+(the same as Artisan's Ledger): a dark metal frame, the tab's picture in a gold ring at the top left
+(Quests: a blue quest book, Rumors: an ale mug, Journal: a scroll, Adventurer's Journal: a leather
+diary), the tab's name on the metal title bar, a red X at the top right. Inside, the modern spellbook:
+a wooden strip on top, two parchment pages, a ribbon in the fold.
+- **Wooden strip:** the search box and *Filter* on the left, counts at the end of the left page
+  ("Quests: 12/20"), a short info line over the right page; the VoiceOver button at the right end.
+- **Left page:** a heading with an icon, a curled rule, then the list. The row under the mouse gets a
+  soft glow; the selected row a thin gold line. Folding headings have a gold + / -.
+- **Right page:** the text of what you selected, under a curled rule. Red buttons at the bottom.
+- Thin scroll bars. The tabs hang below the window; the open one is long, with white text.
+- All text is in the game's own fonts, dark ink with no shadow: Morpheus headings, Friz Quadrata 13
+  text. Tabs: **Quests · Rumors · Journal · Adventurer's Journal** (the last with Adventurer's Journal
+  installed).
 
-- **Ctrl + fare tekerleği** kitabın üstündeyken onu büyütür/küçültür (0.6–1.5); yeri ve boyu
-  kaydedilir. `/rumors reset window` ikisini de sıfırlar.
-- Folio yeni bir addon olduğu için oyunu bir kez **tamamen kapatıp açmak** gerekir; `/reload` yetmez.
+Drag the book to move it; the place is saved. Esc or the X closes it.
+- **Ctrl + mouse wheel** over the book makes it bigger or smaller (0.6-1.5); place and size are saved.
+  `/rumors reset window` resets both.
+- Folio is an addon with new textures: **quit the game and start it again** once; `/reload` is not
+  enough.
+- **L** (and the quest log button on the menu bar) opens and closes the window on **Quests**.
+- The minimap button, `/rumors` and asking an innkeeper open it on **Rumors**.
+- Clicking a quest in the tracker opens the window at that quest.
+- If another addon tries to open Blizzard's quest log, this window opens instead, at the same quest.
 
-- **L** (ve menüdeki görev kaydı düğmesi) bu pencereyi **Quests** sekmesinde açar/kapatır.
-- Minimap düğmesi, `/rumors` ve hancıya sormak **Rumors** sekmesinde açar.
-- Takipçide bir göreve tıklamak pencereyi o görevde açar.
-- Başka bir addon Blizzard'ın görev kaydını açmaya çalışırsa onun yerine bu pencere, aynı görevde açılır.
-
-### Quests: Blizzard'ın görev kaydının yerine
-Blizzard'ın penceresinde olan her şey:
-- Bölge başlıkları altında görevler (başlığa tıkla: katla/aç), seviye renkleri, *Complete / Failed /
-  Elite* etiketleri, grupta o görevde olanların sayısı (satırın üstüne gelince isimleri).
-- Seçili görevin hedef metni, ilerleme sayıları, süreli görevlerde kalan süre, gereken para,
-  açıklaması ve **ödülleri**: seçmeli ve verilen eşyalar Blizzard'ın kendi ödül düğmeleriyle
-  (üstüne gel: eşya bilgisi, Shift+tık: sohbete link, Ctrl+tık: deneme kabini), para ve öğretilen büyü.
-- Düğmeler: **Show on Map** (pfQuest haritası), **Pin / Unpin** (takipçinin en üstüne sabitle),
-  **Share** (grupta), **Abandon** (Blizzard'ın onay penceresiyle; görev eşyalarını da söyler).
-- Fazlası: görev metninin altında **sıradaki adımın yeri**, karakterin döndükçe ve yürüdükçe güncellenir
-  (`Next: ~290 yd ahead, right - Melenas`, hazır görevde `Turn in: ...`). Görevi bir hancıdan
-  duyduysan *"You first heard of it from Innkeeper Keldamyr"*. Ödülü olmayan görevde bunu açıkça
-  yazar. AI_VoiceOver'da sesi olan görevlerde oynatma düğmesi. Arama kutusu. Görevde sağ tık:
-  sabitle/çöz. Shift+tık: sohbete link.
-- Oyunun kendi görev kaydında kapatılmış başlıklar otomatik açılır; böylece takipçiden ve bu
-  listeden hiçbir görev saklanmaz.
+### Quests: in place of Blizzard's quest log
+Everything Blizzard's window has:
+- Quests under land headings (click a heading to fold it), level colours, *Complete / Failed / Elite*
+  tags, how many in your group are on the quest (hover for names).
+- The selected quest's objective, progress counts, the time left on timed quests, money needed, the
+  description and **rewards**: choice and given items as Blizzard's own reward buttons (hover for the
+  item, Shift-click to link, Ctrl-click for the dressing room), money and a taught spell.
+- Buttons: **Show on Map** (pfQuest's map), **Pin / Unpin** (to the top of the tracker), **Share** (in a
+  group), **Abandon** (with Blizzard's confirmation, which names the quest items too).
+- More: under the quest text, **where the next step is**, updated as you turn and walk (`Next: ~290 yd
+  ahead, right - Melenas`, or `Turn in: ...` when ready). If an innkeeper told you of it: *"You first
+  heard of it from Innkeeper Keldamyr"*. A quest with no reward says so. A play button on quests with an
+  AI_VoiceOver voice. A search box. Right-click a quest to pin or unpin it; Shift-click to link it.
+- Headings folded in the game's own quest log are opened, so no quest is hidden from the tracker or
+  this list.
 
 ### Rumors
-Hancının anlattıkları. Satırda seviye, başlık ve sana olan canlı mesafe.
-- Tıklayınca parşömende, bir söylenti gibi: hancının ağzından bir cümle (*"Word is that Moon
-  Priestess Amara in Dolanaar is looking for someone to slay 6 Gnarlpine Ambushers."*), kimin
-  anlattığı, **ne ödediği**, kimi nerede bulacağın, **senden canlı yön** (`From here: ~300 yd
-  ahead, right`), iş bitince kime gidileceği, hangi görevin devamı olduğu, görevi verenin kendi
-  sözleri (*In their own words*) ve yapılacak iş.
-- **Ödül:** pfQuest'in verisinde ödül yok. Bu yüzden ödülü, bir görevi senin karakterlerinden biri
-  bir NPC'nin penceresinde görünce (teklif ya da teslim) ya da görev kaydında görev açıkken öğrenir
-  ve bütün karakterlerin için hatırlar. O zamana kadar *"What it pays, nobody could say"* yazar.
-- VoiceOver yok: henüz tanışmadığın birinin sesini duymak olmaz. Ses yalnızca Quests sekmesinde,
-  görevi aldıktan sonra.
-- Düğmeler: **Show on Map**, **Hide Rumor / Restore**, **Mark as Done** (addon yokken bitirdiğin görev).
-- Satırda: Shift+tık link, Ctrl+tık "zaten yaptım", sağ tık gizle.
-- **Filter** menüsü: uzak işler, düşük seviye söylentiler, gizlenenler (ayrı başlık altında),
-  sıralama (seviye / mesafe / isim).
-- Hiç hancıya sormadıysan kimden sorman gerektiğini söyler.
+What the innkeepers told you. Each row has the level, the title and your live distance.
+- Click one and the parchment tells it like a rumor: a line in the innkeeper's voice (*"You didn't hear
+  it from me, but Moon Priestess Amara in Dolanaar wants someone to slay six Gnarlpine Ambushers."*;
+  each rumor has its own way of being said, and keeps it), who told it, **what it pays**, who to find
+  and where, a **live direction from you** (`From here: ~300 yd ahead, right`), who to go to when it is
+  done, which quest it follows, the quest giver's own words (*In their own words*) and the task.
+- **Pay:** pfQuest's data has no rewards. So the reward is learned when one of your characters sees the
+  quest in an NPC's window (offered or handed in) or opens it in the quest log, and it is remembered for
+  all your characters. Until then: *"What it pays, nobody could say"*.
+- No VoiceOver here: you do not hear the voice of someone you have not met. Voices are on the Quests tab
+  only, once you have taken the quest.
+- Buttons: **Show on Map**, **Hide Rumor / Restore**, **Mark as Done** (a quest you finished before this
+  addon).
+- On a row: Shift-click to link, Ctrl-click for "already done", right-click to hide.
+- **Filter** menu: far work, low-level rumors, hidden ones (under their own heading), sorting (level /
+  distance / name).
+- If you have asked no innkeeper yet, it tells you whom to ask.
 
 ### Journal
-Bitirdiğin görevler, aldığın bölgenin başlığı altında (en son bölge üstte).
-- Parşömende bir günlük gibi anlatılır: *"Innkeeper Keldamyr had told me someone needed help. I went
-  to Moon Priestess Amara in Dolanaar, who needed someone to slay 6 Gnarlpine Ambushers. When it
-  was done I went to Moon Priestess Amara in Dolanaar. For my trouble I was given [Shimmering
-  Boots] and 15 silver."* Ardından onun son sözleri, görevin başlangıcı ve yapılan iş.
-  (Ödül ve "kim anlattı" bilgisi 2.6'dan sonra teslim edilen görevlerde var.)
-- **Read the Day:** Adventurer's Journal'ı görevin bittiği günün sayfasında açar.
-- **Forget** kaydı siler (pfQuest'in kaydettiği eski görevler pfQuest'ten silinir).
+The quests you finished, under the land where you took them (the latest land on top).
+- The parchment tells each like a diary page, in words chosen for that quest, so two pages side by side
+  do not read alike: *"I first heard of it from Innkeeper Keldamyr, over a drink. Moon Priestess Amara
+  in Dolanaar asked me to slay six Gnarlpine Ambushers. Then I returned to Moon Priestess Amara with the
+  news. I came away with [Shimmering Boots] and 15 silver."* Then the giver's last words, how the quest
+  began and the task. (Rewards and "who told it" exist for quests handed in after 2.6.)
+- **Read the Day:** opens Adventurer's Journal at the day the quest ended.
+- **Forget** deletes the entry (old quests saved by pfQuest are deleted from pfQuest).
 
-## Blizzard'ın görev kaydı
-Penceresine dokunulmuyor. `/rumors classic` ile bir kereliğine, `/rumors questlog` ile kalıcı olarak
-L tuşuna geri verilebilir. Açıkken görev metninin altında yine sıradaki adımın yeri yazar ve
-"Track Quest" yazısı "Pin to tracker" olur.
+## Blizzard's quest log
+Its window is not changed. `/rumors classic` opens it once; `/rumors questlog` gives L back to it for
+good. When open, the next step's place is written under the quest text there too, and "Track Quest"
+reads "Pin to tracker".
 
-## Görev takipçisi
-Ekranın **sağ kenarına sabit**, üstünde taşıdığın **bütün** görevler. 3.0: yeni arayüzün
-takipçisi gibi, "Quests" altın bir çubuğun üstünde (ucunda katlama düğmesi), "Pinned" / bölge adı /
-"Elsewhere" koyu çubuklarda, her görevin önünde yuvarlak bir işaret: üzerinde çalıştığın görevde
-noktalar, teslime hazır görevde altın "?". Başlığından sürükleyince
-yalnızca yukarı-aşağı gider, ekrandan çıkmaz. **Kısa düzen**: görev başlığı, altında yalnızca kalan
-işler, sığdıkça yan yana (`Raven Claw Talisman 0/1,  Black Feather Quill 0/1`); uzun metinler
-kesilmez, alt satıra geçer. Biten hedefler yazılmaz, diğer bölgeler kapalı gelir. Yön ve mesafe
-takipçide yok, görev kaydında. Eski uzun düzen: `/rumors tracker full` (geri: `compact`).
-- En üstte **sabitlediklerin** ("Pinned"), sonra bulunduğun bölgenin görevleri, hedefleri ve
-  ilerleme sayılarıyla. Teslime hazır görevler en başta ve kime teslim edileceği yazıyor.
-- Diğer bölgelerin görevleri "Elsewhere" altında tek satır. Tıklayınca açılır/kapanır.
-- Göreve tıkla: pencerede açılır. Shift+tık: sohbete link. **Sağ tık: en üste sabitle / çöz.**
-- Başlığa tıkla: katla. Başlığı sürükle: yukarı-aşağı taşı; bıraktığın anda yerinde kalır.
-  Tutarken solmaz; bir şekilde fareden ayrılmazsa ekranda herhangi bir yere bir kez tıklamak onu
-  bırakır (20 saniyeden uzun tutulursa kendiliğinden de bırakır). **Başlıkta fare tekerleği: yazı boyutu**
-  (9–16, varsayılan 11). Başlığa sağ tık: görev kaydı.
-- SadeEkran kuruluysa arayüzle birlikte solar. Bir görev ilerleyince 6 saniye görünür, fare
-  üstüne gelince ve görev kaydı (L) açıkken geri gelir. Çantalar (B), büyü kitabı ya da imleçteki
-  bir eşya çubukları geri getirir ama takipçiyi getirmez. Solukken tıklamalar altındaki dünyaya geçer.
-- Blizzard'ın kendi takipçisi bu açıkken gizlenir. pfQuest'in takipçisi zaten kapalı.
+## The quest tracker
+On the **right edge of the screen**, with **every** quest you carry. Like the modern tracker: "Quests"
+on a gold bar (with a fold button at its end), "Pinned" / the land's name / "Elsewhere" on dark bars, a
+round mark before each quest (dots on one you are working on, a gold "?" on one ready to hand in). All
+text is right-aligned against the screen edge (3.1). The tracker is as wide as its longest line (at
+least 150, at most 300, `/rumors tracker width`); longer lines wrap. Dragging its title moves it only
+up and down, and it never leaves the screen. **Compact layout:** the quest title, then only the work
+left, side by side as it fits (`Raven Claw Talisman 0/1,  Black Feather Quill 0/1`). Finished
+objectives are not shown; other lands start folded. Direction and distance are in the quest log, not
+here. The old long layout: `/rumors tracker full` (back: `compact`).
+- **Pinned** quests on top, then the quests of the land you are in, with objectives and counts. Quests
+  ready to hand in come first and say to whom.
+- Other lands' quests are one line under "Elsewhere"; click to open or close.
+- Click a quest to open it in the window. Shift-click to link. **Right-click to pin or unpin.**
+- Click the title to fold. Drag the title to move it up or down; it stays where you let go. It does not
+  fade while held; if it ever sticks to the mouse, one click anywhere lets go (or by itself after 20
+  seconds). **Mouse wheel on the title: text size** (9-16, default 11). Right-click the title: the quest
+  log.
+- With SadeEkran it fades with the interface. It shows for 6 seconds when a quest moves on, and comes
+  back on mouse-over and while the quest log (L) is open. Bags (B), the spellbook or an item on the
+  cursor bring the action bars back but not the tracker. While faded, clicks go through to the world.
+- Blizzard's own tracker is hidden while this one is on. pfQuest's tracker is already off.
 
-## Komutlar
-| Komut | Ne yapar |
+## Commands
+| Command | What it does |
 |---|---|
-| `/rumors` | Pencereyi Rumors sekmesinde aç/kapat |
-| `/rumors quests` · `/rumors journal` | Pencereyi o sekmede aç |
-| `/rumors classic` | Blizzard'ın görev kaydını bir kereliğine aç |
-| `/rumors questlog` | L tuşu: bu pencere ↔ Blizzard'ın görev kaydı |
-| `/rumors scale <0.5-1.6>` | Pencere boyutu (Ctrl + fare tekerleği de olur) |
-| `/rumors reset window` | Kitabı ekranın ortasına ve varsayılan boyuna geri koy |
-| `/rumors board` | Eski ayrı pano ↔ yeni pencere |
-| `/rumors sort level\|distance\|name` | Söylenti sıralaması |
-| `/rumors radius <10-100>` | Söylentilerin ne kadar uzağa ulaşacağı |
-| `/rumors tracker` | Görev takipçisini aç/kapat |
-| `/rumors tracker size <9-16>` | Takipçinin yazı boyutu (başlıkta fare tekerleği de olur) |
-| `/rumors tracker compass` | Görev kaydındaki yönler karaktere göre (ahead/left) ya da pusulaya göre (N/E) |
-| `/rumors tracker full` · `compact` | Her hedef ayrı satırda / görev başına iki satır |
-| `/rumors tracker unpin` | Bütün sabitlemeleri kaldır |
-| `/rumors tracker reset` | Takipçiyi yerine, boyutuna ve yazı boyutuna döndür |
-| `/rumors tracker scale <0.6-1.8>` | Takipçinin bütün boyutu |
-| `/rumors minimap` | Minimap düğmesini göster/gizle |
-| `/rumors unhide` | Gizlenen bütün söylentileri geri getir |
-| `/rumors clearjournal` | Günlüğü boşalt |
-| `/rumors forget` | Hancıların anlattığı her şeyi unut |
+| `/rumors` | Opens or closes the window on Rumors |
+| `/rumors quests` · `/rumors journal` | Opens it on that tab |
+| `/rumors adventure` | Opens it on Adventurer's Journal |
+| `/rumors classic` | Opens Blizzard's quest log once |
+| `/rumors questlog` | The L key: this window or Blizzard's quest log |
+| `/rumors scale <0.5-1.6>` | Window size (Ctrl + mouse wheel too) |
+| `/rumors reset window` | Book back to the middle, default size |
+| `/rumors board` | The old separate board or the new window |
+| `/rumors sort level\|distance\|name` | Rumor sorting |
+| `/rumors radius <10-100>` | How far rumors reach |
+| `/rumors tracker` | Tracker on or off |
+| `/rumors tracker size <9-16>` | Tracker text size (mouse wheel on its title too) |
+| `/rumors tracker width <200-420>` | How wide it may grow for long lines (default 300) |
+| `/rumors tracker compass` | Directions in the quest log by your facing (ahead/left) or the compass (N/E) |
+| `/rumors tracker full` · `compact` | Every objective on its own line, or two lines per quest |
+| `/rumors tracker unpin` | Removes all pins |
+| `/rumors tracker reset` | Tracker back to its place, size, text size and width |
+| `/rumors tracker scale <0.6-1.8>` | The tracker's whole size |
+| `/rumors minimap` | Shows or hides the minimap button |
+| `/rumors unhide` | Brings back every hidden rumor |
+| `/rumors clearjournal` | Empties the Journal |
+| `/rumors forget` | Forgets everything the innkeepers told you |
 
-`/rumours` da çalışır.
+`/rumours` works too.
 
-## Bu kurulumdaki diğer addon'larla uyumu
-- **pfQuest / pfQuest-vanillaplus:** görev, NPC ve bölge verisi buradan gelir. Vanilla Plus'ın özel
-  görevleri de dahil.
-- **ImmersiveDialogUI:** "söylenti" seçeneği onun diyalog listesine eklenir.
-- **CinematicTravel:** kamp ateşi dinlenmesinde kitabı açar (eski pano adıyla, `InnkeeperRumorBoard`;
-  3.0.5'ten beri pano, yeni pencere açıkken onun yerine cevap verir).
-- **WIIIUI:** sohbet pencerelerini DIALOG katmanına taşır. Eski pano da DIALOG katmanında açılır.
-  Takipçi ve görev kaydı oyuncunun yerini dünya haritasını oynatmadan okur; haritanın her
-  değişiminde WIIIUI aksiyon çubuklarını yeniden dizdiği için bu önemli.
-- **AI_VoiceOver:** Quests sekmesinde sesi olan görevlerin önünde ve sağ sayfanın başında oynatma
-  düğmesi (VoiceOver'ın kendi ses kuyruğu ve NPC portresiyle). Blizzard'ın görev kaydındaki düğmeleri de durur.
-- **pfQuest:** haritası "Show on Map" ile açılır. Blizzard'ın görev kaydındaki düğmeleri ve çeviri
-  özelliği bozulmaz; çeviri açıksa o pencerede görev metnine yön satırı eklenmez.
-- **MinimapButtonFrame:** minimap düğmesini toplayabilir. Toplarsa düğmeyi sürükleyerek konumlamak
-  yerine MBF'nin kutusundan açarsın.
-- Görev teslimini kaydetmek için `GetQuestReward` fonksiyonuna zincirli bir kanca takar; diğer
-  addon'ların teslim düğmeleri de çalışmaya devam eder.
+## With other addons
+- **pfQuest / pfQuest-vanillaplus:** quest, NPC and land data come from here, including Vanilla Plus's
+  own quests.
+- **ImmersiveDialogUI:** the "rumor" option is added to its dialog list.
+- **Cinematic Travel:** opens the book at the campfire rest (by the old board's name,
+  `InnkeeperRumorBoard`; since 3.0.5 the board answers for the new window when it is open).
+- **WIIIUI:** moves the chat windows to the DIALOG layer; the old board opens in DIALOG too. The
+  tracker and the quest log read your position without moving the world map; this matters because
+  WIIIUI re-lays its action bars on every map change.
+- **AI_VoiceOver:** a play button before quests with a voice on the Quests tab and at the top of the
+  right page (with VoiceOver's own queue and NPC portrait). Its buttons in Blizzard's quest log stay.
+- **pfQuest:** its map opens with "Show on Map". Its buttons and translation in Blizzard's quest log
+  keep working; with translation on, no direction line is added there.
+- **MinimapButtonFrame:** may collect the minimap button; then open it from MBF's box.
+- To record hand-ins it chains a hook on `GetQuestReward`; other addons' hand-in buttons keep working.
 
-## Adventurer's Journal ile bağlantı
-İkisi de kuruluysa:
-- Günlük kitabın **4. sekmesi**: *Adventurer's Journal*. Solda günler (en yenisi üstte, yanında o
-  günün bölgesi), sağda o günün sayfası paragraf paragraf. Arama kutusu sayfaların içini de arar.
-  Altta **Today** (en yeni gün), **Add Note** (kendi satırını yaz: Enter yazar, Esc vazgeçer),
-  **Older / Newer**.
-- **Shift+L** ve `/rumors adventure` kitabı bu sekmede açar; açıkken Shift+L kapatır.
-- Günlüğün kendi penceresini istersen: `/journal window` (geri almak için tekrar).
-- Hancıya iş sorduğunda günlüğe yazılır: *"Over a drink, Innkeeper Keldamyr shared the talk of
-  Teldrassil. 5 tasks, by the sound of it."*
-- Bir hancının anlattığı görevi aldığında günlük kimden duyduğunu yazar: *"It was Innkeeper
-  Keldamyr who had put me onto it."*
-- Teslimde günlük aldığın ödülü yazar: *"For my trouble I was given [Shimmering Boots]."*
-- Journal sekmesindeki **Read the Day** 4. sekmeye o günün sayfasında geçer.
+## With Adventurer's Journal
+With both installed:
+- The journal is the book's **4th tab**, *Adventurer's Journal*: days on the left (newest on top, with
+  that day's land), the day's page on the right, paragraph by paragraph. The search box reads inside
+  the pages. At the bottom **Today**, **Add Note** (Enter writes, Esc cancels), **Older / Newer**.
+- **Shift+L** and `/rumors adventure` open the book on this tab; Shift+L closes it when open.
+- For the journal's own window: `/journal window` (again to switch back).
+- Asking an innkeeper for work goes in the journal: *"Over a drink, Innkeeper Keldamyr shared the talk
+  of Teldrassil."*
+- Taking a quest an innkeeper told of, the journal writes who told it; handing in, the reward.
+- **Read the Day** on the Journal tab goes to the 4th tab at that day's page.
 
-## Kayıtlı veriler
-`InnkeeperRumors_DB` ve `InnkeeperRumors_LastZone` (karakter başına), `InnkeeperRumors_Lore`
-(hesap geneli: görevlerin ödülleri, bütün karakterlerin için). 1.x sürümünden kalan veriler ilk
-açılışta otomatik taşınır.
+## Saved data
+`InnkeeperRumors_DB` and `InnkeeperRumors_LastZone` per character; `InnkeeperRumors_Lore` account-wide
+(quest rewards, for all your characters). Data left from 1.x is moved over at the first start.
 
-## Bu kurulumda yapılan değişiklikler
-- 2.0–2.2: baştan yazıldı. Yerel görev filtresi, PvP filtresi, "yapıldı" işaretleme, gizlenenler
-  sekmesi, pfQuest geçmişinin günlükte görünmesi, Vanilla Plus verisi, hız iyileştirmeleri eklendi.
-- 2.2.1: pano DIALOG katmanına alındı. WIIIUI'nin sohbet pencereleri artık panonun üstüne binmiyor.
-- 2.2.2: ImmersiveDialogUI açıkken ekranın solunda çıkan fazladan "Ask about rumors" düğmesi
-  kaldırıldı; söylenti seçeneği yalnızca diyalog listesinde. Başkentteki görev verenlerin yeri artık
-  boş kalmıyor (örnek: Dolanaar'dan bakınca Sister Aquinne için "Darnassus" yazıyor).
-- 2.3.0: Ekran görev takipçisi (`Tracker.lua`). Görev kaydı listesi 6 yerine 16 satır (`QuestLog.lua`). Pano daha büyük: yazılar 2 punto büyüdü, satırlar
-  genişledi, varsayılan boyut 1.1 (`/rumors scale` ile 1.6'ya kadar). Shift+L kısayolu.
-- 2.4.0: Söylentiler ve günlük görev kaydının (L) içinde: Quests / Rumors / Journal sekmeleri, aynı
-  sanatla. Hancının ağzından söylenti metni, canlı mesafe ve yön. AI_VoiceOver düğmeleri Rumors ve
-  Journal'da. Günlük teslim anını hatırlıyor (kime, nerede, son sözleri). Quests sekmesinde görev
-  metninin altında sıradaki adımın yeri; "Track Quest" → "Pin to tracker". Takipçi: yazı bir boy
-  küçüldü ve ayarlanabilir, sabitleme, karaktere göre dönen canlı yön. Takipçi artık dünya haritasını
-  1,5 saniyede bir yeniden ayarlamıyor (her ayar WORLD_MAP_UPDATE tetikleyebiliyor, WIIIUI de bu olayda
-  aksiyon çubuklarını yeniden diziyor). Eski pano `/rumors board` ile duruyor.
-- 2.4.1: Geri adım. Pano yine ekranın ortasında açılıyor (Shift+L, minimap, hancı). Blizzard'ın görev
-  kaydına dokunulmuyor: sekmeler ve uzatılmış liste varsayılan olarak kapalı. Takipçi, günlükteki
-  teslim hatırası ve görev metnindeki yön satırı kaldı.
-- 2.5.0: Tek pencere. Söylentiler, görev kaydı ve günlük ekranın ortasında aynı pencerede; sağda
-  Blizzard'ın görev kaydı parşömeni. L tuşu bu pencerenin Quests sekmesini açıyor ve Blizzard'ın
-  görev kaydının yaptığı her şeyi yapıyor (ödüller, süre, grup, Share, Abandon). 2.4'teki
-  görev kaydı sekmeleri ve uzatılmış liste kaldırıldı.
-- 2.6.0: Quests sekmesi ilk sırada. Parşömenin üstündeki örümcek ağlı koyu kısım kesildi, metin
-  sayfanın içinde ve cildin sağında başlıyor; pencere biraz büyüdü. VoiceOver düğmeleri boş satırlarda
-  kalmıyor ve söylentilerde yok. Ödülsüz görevde bunu yazıyor. Söylentiler ve günlük hikâye gibi
-  yazılıyor; ödüller öğreniliyor ve hatırlanıyor; görevi kimden duyduğun görev kaydına ve günlüğe
-  taşınıyor. Takipçi kısa düzende. Shift+L Adventurer's Journal'a geçti, iki addon birbirine bağlandı.
-- 2.7.0: Pencere baştan çizildi: yan yana iki kitap sayfası, Blizzard'ın kitap/mektup sanatı kendi
-  boyutunda, şeffaf yer yok; liste de metin de parşömen üstünde koyu mürekkeple. VoiceOver yalnızca
-  Quests'te. Takipçi ekranın sağ kenarına sabit (yukarı-aşağı taşınır), uzun metinleri alt satıra
-  geçiriyor, yön ve mesafe artık yalnızca görev kaydında. Oyunun yazı tipinde olmayan "·" işareti
-  kaldırıldı.
-- 2.8.0: Pencere tek bir açık kitap: deri cilt, sol ve sağ yaprak, ortada cilt yeri; resmi addon'un
-  kendi çizimi, bulanıklaşmadan. Çift portre ve çift başlık kalktı. Bütün yazılar gölgesiz koyu
-  mürekkeple, kalın ya da silik yazı yok (Adventurer's Journal 1.3'te de aynısı). Ctrl + fare
-  tekerleği kitabı büyütüp küçültüyor; kitap öncekinden büyük. Takipçiyi sürüklerken bazen fareye
-  yapışıp bırakınca da peşinden gelmesi düzeltildi.
-- 2.9.0: Adventurer's Journal kitabın 4. sekmesi oldu (Shift+L oraya açar, Read the Day oraya geçer,
-  Add Note ile kendi satırını yazarsın). Takipçinin fareye yapışmasının asıl sebebi bulundu:
-  sürüklerken imleç takipçiden kayınca SadeEkran onu soldururdu, solan takipçi fareyi dinlemeyi
-  bırakır ve tuşun bırakıldığını hiç duymazdı. Artık tutulurken solmuyor, fareyi dinlemeyi
-  bırakmıyor; yine de takılırsa bir tık bırakıyor.
-- 3.0.0: Yeni görünüş, **Folio** ile (yeni ortak addon; Artisan's Ledger ve Adventurer's Journal da
-  aynısını giyiyor): metal çerçeve, portre halkası ve sekmeye göre değişen resmi, kırmızı kapatma
-  düğmesi, alttan sarkan sekmeler, büyü kitabının sayfaları ve kurdelesi, ahşap şeritte arama ve
-  filtre, kıvrık çizgili başlıklar, kırmızı düğmeler, ince kaydırma çubukları. Takipçide altın başlık
-  çubuğu, grup çubukları ve görev işaretleri. Eski ayrı pano da metal çerçevede. Pencere 1000x560.
-  `/rumors tabs` artık gerekmiyor.
-- 3.0.4: Çantaları açınca (B) SadeEkran çubukları geri getiriyordu, sağdaki görev takipçisi de onlarla
-  geliyordu. Artık takipçi gizli kalıyor; fareyle üstüne gelince ya da görev kaydı (L) açıkken görünüyor.
-  Savaş, hedef, büyü yapma ve Alt tuşu onu eskisi gibi getirir. SadeEkran 1.0.6 gerekir (eskisiyle eski davranış).
-- 3.0.3: Oyun bir ödül eşyasını henüz yüklememişken adı boş geliyordu ve "[]" olarak kaydediliyordu; söylenti de
-  "They say it pays [] or [], your pick" diyordu. Artık adı gelmeyen eşya kaydedilmiyor; eksik bir kayıt,
-  adlarıyla kaydedilmiş eskisinin üstüne yazılmıyor. Eski sürümlerden kalan adsız kayıtlar "your pick of two things"
-  diye anlatılıyor, eşyalar görüldüğünde adları geliyor.
-- 3.0.2: Halkadaki resimler aynı boyda (Rumors'un kupası ve Journal'ın resmi artık büyük durmuyor).
-  Journal'ın resmi bir parşömen rulosu, Adventurer's Journal'ın deri kitabından ayrı. Listede bölge
-  başlıkları ince bir şeridin üstünde.
-- 3.0.1: Ortadaki kurdele düzgün (Folio 1.1). Sol sayfanın başlığındaki resim her sekmede halkadaki
-  resimle aynı: Quests mavi görev kitabı, Rumors kupa, Journal kitap, Adventurer's Journal deri günlük.
-
-## 11 Aralık 2026 incelemesi
-- **Kamp ateşi (CinematicTravel):** CinematicTravel kitabı hâlâ eski panonun adıyla açıp kapatıyor ve
-  "pano açık mı" diye bakıyor. 2.5'ten beri söylentiler yeni pencerede açıldığı için pano hep kapalı
-  görünüyordu: ateşin başına oturunca arayüz bir an gizlenip hemen geri geliyor, huzur modu hiç
-  başlamıyordu. Artık yeni pencere açıkken pano "açık" diyor, CinematicTravel'ın kapatma isteği
-  pencereyi kapatıyor; söylenti duyulmamış bir bölgede kitap Quests sekmesinde açılıyor. Eski pano
-  (`/rumors board`) kullanılıyorsa davranış aynı.
-- **Görev alma:** bir görevi aldığında "bunu hangi hancı anlatmıştı" araması korumasızdı; orada bir
-  hata çıksaydı görev hiç alınamazdı. Artık arama `pcall` içinde, oyunun `AcceptQuest`'i her zaman çağrılıyor.
-- **Reddedilen teslim:** görevi kimden duyduğun bilgisi teslim düğmesine basıldığı anda siliniyordu.
-  Oyun teslimi kabul etmezse (çanta dolu) bu bilgi kayboluyordu: görev kaydındaki "You first heard of it
-  from ..." satırı ve günlükteki "... had told me" cümlesi gidiyordu. Artık görev gerçekten görev
-  kaydından çıkınca siliniyor.
-- **Sürüm:** `/rumors` yardımı sürümü "v2.9.0" yazıyordu; artık .toc ile aynı (3.0.5).
-
-## 12 Aralık 2026 (3.0.6)
-- Görev penceresi açıkken bir NPC ile konuşunca ImmersiveDialogUI pencereyi gizliyor. O sırada alınan ya da teslim
-  edilen görev için pencere yenilenmiyordu; konuşma bitince eski listeyle geri geliyordu (yeni görev yok, teslim
-  edilen hâlâ listede) ve bir sonraki görev değişikliğine kadar öyle kalıyordu. Uçuş ve Alt+Z için de aynısı.
-  Artık pencere gizliyken gelen değişiklik not ediliyor, pencere geri gelince bir kez yenileniyor.
-
-## 12 Aralık 2026 (3.1.0): görev takipçisi sağa yaslı
-- Takipçideki bütün yazılar sağa yaslı; ekranın sağ kenarına dayanıyorlar. Görev işaretleri ve başlıktaki katlama
-  düğmesi sağda tek bir sütunda. Başlık çubuğu aynalandı, süslemesi boş tarafta kalıyor.
-- Takipçi artık en uzun satırı kadar geniş: kısa görevlerde daralıyor (en az 150), uzun bir satırda genişliyor ama
-  en çok 300'e kadar; daha uzun satırlar eskisi gibi alt satıra geçiyor. Sağ kenara bağlı olduğu için hep sola
-  doğru büyüyüp küçülüyor; yeri değişmiyor.
-- `/rumors tracker width <200-420>`: uzun satırlar için en çok ne kadar genişleyeceği (varsayılan 300).
-  `/rumors tracker reset` bunu da varsayılana döndürür.
-
+## Changes
+See [CHANGELOG.md](CHANGELOG.md).

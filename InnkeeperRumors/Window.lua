@@ -127,6 +127,24 @@ for w in string.gfind("bring collect kill slay gather find speak deliver take tr
     VERBS[w] = true
 end
 
+-- 3.2: small numbers in words ("kill seven Young Nightsabers"), as people say them
+local NUMWORDS = { "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve" }
+local function Spoken(o)
+    o = sgsub(" " .. o .. " ", " (%d+) ", function(d)
+        local n = tonumber(d)
+        if n and NUMWORDS[n] then return " " .. NUMWORDS[n] .. " " end
+        return " " .. d .. " "
+    end)
+    return ssub(o, 2, -2)
+end
+-- 3.2: an objective written to the reader ("use your Bundle of Seeds", "who you will find") does not
+-- read well in someone else's mouth: such a task is left unsaid
+local function ToReader(o)
+    local w = slower(" " .. o .. " ")
+    return sfind(w, "[^%a]you[^%a]") or sfind(w, "[^%a]your[^%a]") or sfind(w, "[^%a]yours[^%a]")
+        or sfind(w, "[^%a]yourself[^%a]") or sfind(w, "[^%a]you'")
+end
+
 -- "kill 7 Young Nightsabers", from the quest's objective text
 local function Task(qid)
     local loc = qid and A.QuestLoc(qid)
@@ -143,19 +161,35 @@ local function Task(qid)
     o = sgsub(o, "^%s+", "")
     o = sgsub(o, "[%s,]+$", "")
     local _, _, first = sfind(o, "^(%a+)")
-    if not first or not VERBS[slower(first)] or slen(o) > 110 then return nil end
-    return slower(ssub(o, 1, 1)) .. ssub(o, 2)
+    if not first or not VERBS[slower(first)] or slen(o) > 110 or ToReader(o) then return nil end
+    return Spoken(slower(ssub(o, 1, 1)) .. ssub(o, 2))
 end
 
+-- 3.2: more ways of saying it, so a board of rumors does not read like a list (one is picked by the
+-- quest, so a rumor is always told the same way)
 local SAY_TASK = {
     "Word is that %s in %s is looking for someone to %s.",
     "%s has been asking around %s for a capable hand. Something about needing someone to %s.",
     "If it's work you're after, look for %s in %s. They need someone to %s.",
+    "%s, over in %s? Mentioned needing someone to %s. I'd ask for half up front.",
+    "You didn't hear it from me, but %s in %s wants someone to %s.",
+    "There's talk that %s in %s needs someone willing to %s.",
 }
 local SAY_PLAIN = {
     "Word is that %s in %s could use a capable hand.",
     "%s has been asking around %s for help. Best ask them yourself.",
     "If it's work you're after, %s in %s might have some.",
+    "%s in %s had a worried look last I saw them. Could be work in it for you.",
+    "Go and see %s in %s. Something's troubling them, and they won't say what over a drink.",
+    "%s, in %s, was asking after adventurers. That's all I know.",
+}
+local SAY_NOTICE_TASK = {
+    "There's a notice, %s, in %s. Someone wants help to %s.",
+    "Somebody nailed up a notice, %s, in %s. They need someone to %s.",
+}
+local SAY_NOTICE = {
+    "There's a notice, %s, in %s. Worth a look.",
+    "Somebody nailed up a notice, %s, in %s. Go and read it yourself.",
 }
 
 -- what the innkeeper said about it
@@ -163,10 +197,10 @@ local function Voice(q)
     local place = q.sub or q.zoneName or "these parts"
     local who = q.npc or "Someone"
     local task = Task(q.qid)
-    local pick = mmod(q.qid or 0, 3) + 1
+    local pick = mmod(q.qid or 0, tgetn(SAY_TASK)) + 1
     if q.startKind == "object" then
-        if task then return sformat("There's a notice, %s, in %s. Someone wants help to %s.", who, place, task) end
-        return sformat("There's a notice, %s, in %s. Worth a look.", who, place)
+        if task then return sformat(SAY_NOTICE_TASK[mmod(q.qid or 0, 2) + 1], who, place, task) end
+        return sformat(SAY_NOTICE[mmod(q.qid or 0, 2) + 1], who, place)
     elseif q.startKind == "item_drop" then
         return sformat("They say %s carries %s around %s, and that there is a tale behind it.",
             who, q.itemName or "something odd", place)
@@ -1173,6 +1207,28 @@ local function RumorDetail(q)
     end
 end
 
+-- 3.2: the sentences of a finished quest's tale, in more than one way (one is picked by the quest,
+-- each part with its own turn, so two tales side by side do not read alike)
+local TALE = {
+    heard = { "%s had told me someone needed help.", "I first heard of it from %s, over a drink.",
+        "%s had mentioned it, and I went to see." },
+    task = { "I went to %s%s, who needed someone to %s.", "%s%s needed someone to %s, and I took the job.",
+        "%s%s asked me to %s.", "It was %s%s who wanted someone to %s. I said I would." },
+    plain = { "It was %s%s who asked for my help.", "%s%s needed a hand, and I gave it.",
+        "The work came from %s%s." },
+    back = { "When it was done I went back to %s.", "Then I returned to %s with the news.",
+        "With the work done, I went back to %s." },
+    other = { "When it was done I went to %s%s.", "The work done, it was %s%s I had to see.",
+        "I took the news to %s%s." },
+    got = { "For my trouble I was given %s.", "The reward was %s.", "I came away with %s." },
+    none = { "There was no reward but the thanks, and what I learned along the way.",
+        "There was no pay, only thanks. That was enough.", "Nothing but thanks for it, and that was fine." },
+}
+local function TaleLine(kind, qid, turn)
+    local list = TALE[kind]
+    return list[mmod((qid or 0) + turn, tgetn(list)) + 1]
+end
+
 -- the page of a finished quest, as you would write it down
 local function JournalDetail(q)
     local loc = q.qid and A.QuestLoc(q.qid)
@@ -1185,27 +1241,29 @@ local function JournalDetail(q)
     Add("QuestFontNormalSmall", line, 2)
 
     local story = {}
-    if q.heardFrom then tinsert(story, q.heardFrom .. " had told me someone needed help.") end
+    local id = q.qid or 0
+    if q.heardFrom then tinsert(story, sformat(TaleLine("heard", id, 0), q.heardFrom)) end
     local task = Task(q.qid)
     local place = q.sub and q.zoneName and (q.sub .. ", " .. q.zoneName) or q.sub or q.zoneName
+    local inPlace = place and (" in " .. place) or ""
     if q.npc and task then
-        tinsert(story, "I went to " .. q.npc .. (place and (" in " .. place) or "") .. ", who needed someone to " .. task .. ".")
+        tinsert(story, sformat(TaleLine("task", id, 1), q.npc, inPlace, task))
     elseif q.npc then
-        tinsert(story, "It was " .. q.npc .. (place and (" in " .. place) or "") .. " who asked for my help.")
+        tinsert(story, sformat(TaleLine("plain", id, 1), q.npc, inPlace))
     end
     if q.ender and q.ender == q.npc then
-        tinsert(story, "When it was done I went back to " .. q.ender .. ".")
+        tinsert(story, sformat(TaleLine("back", id, 2), q.ender))
     elseif q.ender then
-        tinsert(story, "When it was done I went to " .. q.ender .. (q.endPlace and (" in " .. q.endPlace) or "") .. ".")
+        tinsert(story, sformat(TaleLine("other", id, 2), q.ender, q.endPlace and (" in " .. q.endPlace) or ""))
     end
     local got = {}
     for i = 1, tgetn(q.got or {}) do tinsert(got, q.got[i]) end
     local coin = MoneyWords(q.money)
     if coin then tinsert(got, coin) end
     if tgetn(got) > 0 then
-        tinsert(story, "For my trouble I was given " .. ListWords(got, "and") .. ".")
+        tinsert(story, sformat(TaleLine("got", id, 3), ListWords(got, "and")))
     elseif q.ender then
-        tinsert(story, "There was no reward but the thanks, and what I learned along the way.")
+        tinsert(story, TaleLine("none", id, 3))
     end
     if tgetn(story) > 0 then Add("QuestFont", table.concat(story, " "), 8) end
     local tale = Tokens(q.tale)

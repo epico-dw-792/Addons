@@ -541,7 +541,8 @@ L.races.Tauren = {
 L.races.Scourge = {
 	city = "Undercity",
 	-- the dead do not sleep: for these, only the lines below are used
-	only = { wakeRested = true, wakeRough = true, nap = true, wakeDungeon = true, alive = true, firstLogin = true },
+	only = { wakeRested = true, wakeRough = true, nap = true, wakeDungeon = true, alive = true, firstLogin = true,
+		meal = true, drink = true },   -- 1.4: no taste left: their own meal lines only
 	wakeRested = {
 		"I don't sleep anymore. But I sat in the dark, and my mind was still.",
 		"The dead don't need rest. Still, it was good to stop for a while.",
@@ -865,3 +866,77 @@ more("Scourge", "wakeRough", {
 	"I heard whispers in the dark. Were they mine?",
 	"I thought of the Scarlet Crusade and their fires. They burn our kind. They will pay.",
 })
+
+-- ============================================================
+-- 1.4: A MEAL (sitting down to eat; "drink" when only drinking)
+-- ============================================================
+
+G.meal = {
+	"Warm food after a long road. Small mercies.",
+	"I should eat slower. Nobody is going to steal it out here. Probably.",
+	"Bread, a bit of meat, a quiet moment. Enough to keep going.",
+	"Funny how good plain food tastes after a fight.",
+	"I eat with one eye on the trees. Old habit.",
+	"Crumbs on my boots and a full belly. The world can wait a moment.",
+	"Whoever cooked this deserves a medal. Or at least a thank you.",
+	"A meal on the road always tastes of smoke and dust. I don't mind.",
+	"Eat while you can. The road never asks if you're hungry.",
+	"My hands are still shaking a little. The food helps.",
+	"Sitting down feels better than it has any right to.",
+	"One more bite, then back to it.",
+}
+G.drink = {
+	"Cool water. I didn't know how thirsty I was.",
+	"A long drink, a deep breath. Better.",
+	"The water tastes of the flask. Still the best thing I've had all day.",
+	"Slowly. Let it settle the head.",
+	"A few quiet sips, and the world stops spinning.",
+	"My mind clears with every swallow.",
+}
+
+L.races.Human.meal = {
+	"Not quite Goldshire's stew, but it'll do.",
+	"Mother always said to sit down when you eat. I'm sitting, Mother.",
+}
+L.races.Human.drink = { "Better than the ale in Goldshire, and that's not saying much." }
+L.races.Dwarf.meal = {
+	"Needs an ale to wash it down. Everything does.",
+	"A dwarf on an empty belly is a sad sight. Not today.",
+}
+L.races.Dwarf.drink = { "Water? I suppose it'll have to do. Don't tell anyone in Ironforge." }
+L.races.Gnome.meal = {
+	"Food is fuel. Very tasty fuel, in this case.",
+	"I'd build a machine to cook this faster, if I had the parts.",
+}
+L.races.Gnome.drink = { "Hydration: essential for clear thinking. And for not falling over." }
+L.races.NightElf.meal = {
+	"The forest gives, and I give thanks to Elune for it.",
+	"Moonberries would be nice. This will do.",
+}
+L.races.NightElf.drink = { "Clear as moonwell water. Almost." }
+L.races.Orc.meal = {
+	"Meat. Good. Strength for the next fight.",
+	"In the camps we ate worse. I never forget it.",
+}
+L.races.Orc.drink = { "Water, not grog. Pity." }
+L.races.Troll.meal = {
+	"Dis be good eatin', mon.",
+	"A full belly makes a happy troll, mon.",
+}
+L.races.Troll.drink = { "Cool drink, cool head, mon." }
+L.races.Tauren.meal = {
+	"The Earth Mother provides. I eat slowly, and give thanks.",
+	"A tauren's meal is never rushed.",
+}
+L.races.Tauren.drink = { "Fresh water, like the springs of Mulgore. The Earth Mother is kind." }
+L.races.Scourge.meal = {
+	"I chew out of habit. The taste left me long ago.",
+	"Food. A ritual of the living I still keep.",
+	"The body still asks to be fed. I humor it.",
+	"Bread turns to ash in my mouth. I eat it anyway.",
+}
+L.races.Scourge.drink = {
+	"Do I even need this? The body seems to think so.",
+	"Water. It probably runs straight out through the cracks.",
+	"I drink, and feel nothing. Still, it steadies the hands.",
+}

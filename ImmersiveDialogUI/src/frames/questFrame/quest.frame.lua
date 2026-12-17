@@ -708,9 +708,11 @@ function DQuestRewardItem_OnClick()
             
             DQuestRewardItemHighlight:SetWidth(targetWidth)
             
+            -- 17 Dec: as wide as the hover highlight (the button's own, set in OnEnter with the same
+            -- width); 10 narrower before, so a picked reward under the mouse showed two boxes
             local highlightTex = DQuestRewardItemHighlight:GetRegions()
             if highlightTex then
-                highlightTex:SetWidth(targetWidth - 10)
+                highlightTex:SetWidth(targetWidth)
             end
             
             DQuestRewardItemHighlight:Show()

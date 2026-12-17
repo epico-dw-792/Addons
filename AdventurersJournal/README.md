@@ -1,142 +1,99 @@
-# Adventurer's Journal (Maceracı Günlüğü)
+# Adventurer's Journal
 
-Sen oynarken kendini kendisi yazan bir günlük. Gün sonunda açıp okuduğunda kuru bir kayıt listesi
-değil, karakterinin ağzından kısa bir hikâye görürsün. Dil İngilizce ve bilerek basit tutuldu.
+A diary that writes itself while you play. Open it at the end of the day and you read not a dry log
+but a short story in your character's own words. The English is kept simple on purpose.
 
-Örnek bir sayfa:
+**Version** 1.8.0 · **By** epico-dw-792 (written for this install) · **Needs** Folio · **Works with** Innkeeper Rumors, Inner Voice, Artisan's Ledger · **Saved** `AdventurersJournalDB` (per character)
 
-> *This is where it all started: Teldrassil. I was young, and the world was wide. I came upon
-> Aldrassil, a place I did not know. Conservator Ilthalaine gave me a task: "The Balance of Nature".*
+A page (1.8):
+
+> *This is where it all started: Teldrassil. I was young, and the world was very wide. I came upon
+> Aldrassil, a place I did not know. Conservator Ilthalaine asked me to kill seven Young Nightsabers
+> and four Young Thistle Boars.*
 >
-> *Now I can fly to Astranaar. From Auberdine I took to the air. I landed in Rut'theran Village.*
+> *"You have done well, Naisra," Conservator Ilthalaine said when I came back. That was the end of
+> "The Balance of Nature". Tenaron Stormgrip thanked me for "Tenaron's Summons", then asked me to fill
+> the Jade Phial at the Moonwell. I learned new tricks to teach Cat: a stronger Growl.*
+>
+> *I fell in Darkshore. A Thistle Bear was too strong for me. I came back from death, weak and cold
+> but alive. The hippogryph carried me from Auberdine to Rut'theran Village.*
 
-## Günlüğe neler yazılır
-- **Gün:** her takvim günü tek bir gün sayfasıdır. O gün kaç kez girip çıkarsan çık, yazılanlar aynı
-  günün altında devam eder; uzun bir aradan sonra dönünce sayfaya *"Later that day I took up the road
-  again in Darkshore."* gibi bir satır düşer ve yeni paragraf başlar. Gece yarısını geçince yeni gün
-  başlar. Gün, saatine göre sabah, öğle, akşam ya da gece cümlesiyle açılır. Inner Voice da kuruluysa
-  sayfa, karakterinin o sabahki uyanma düşüncesiyle başlar.
-- **Yolculuk:** yeni bölgeye ilk giriş, eski bir bölgeye dönüş, keşfedilen yerler, zindanlar.
-  45 kadar vanilla bölgesi ve 24 zindan için ayrı bir tasvir cümlesi var.
-- **Görevler:** kimden ne aldın, neyi teslim ettin, neyi bıraktın.
-- **Savaş:** ölümün (seni kim, ya da düşmek, boğulmak, ateş öldürdüyse ona göre), dirilişin,
-  nadir (rare), elit ve world boss düşmanlar (her biri ilk kez öldürülünce).
-- **Ganimet:** mavi ve üstü eşyalar, rengiyle birlikte.
-- **İlerleme:** seviye (10, 20, 30, 40, 50, 60 için özel cümleler), yeni uçuş noktaları ve uçuşlar,
-  itibar seviyesi değişimleri, yeni ev hanı, yeni öğrenilen büyüler, meslekte 75/150/225/300,
-  ilk 1, 10, 50, 100, 250, 500, 1000 ve 5000 altın.
-- **Yoldaş (1.7):** avcının petleri. Kurulumda zaten olan pete bir kez "geriye dönük" bir sayfa satırı,
-  yeni evcilleştirilen her pete (adı, türü, bölge) bir satır, petin her düşüşüne (yeriyle) bir satır.
-- **Senin notların:** kitaptaki *Add note* düğmesiyle ya da `/journal note ...` ile kendi satırını yazarsın.
+## What gets written
+- **Days:** each calendar date is one page. However often you log in and out, the date goes on in the
+  same day; after a long break a line such as *"Later that day I took up the road again in
+  Darkshore."* starts a new paragraph. Past midnight a new day begins. A day opens with a morning,
+  midday, evening or night line by the hour; with Inner Voice it opens with your character's waking
+  thought.
+- **Travel:** a land's first visit, going back to a land, places discovered, dungeons. About 45 vanilla
+  lands and 24 dungeons have their own short description.
+- **Quests:** what you took from whom, what you handed in, what you gave up. Since 1.8 the quest's own
+  objective is kept and told as *"X asked me to kill seven ..."* (when it would not read well, the
+  quest's name is used); the quest giver's first words when you hand in, if short, are quoted.
+- **Fights:** your deaths (by whom, or a fall, drowning, fire), coming back, and rare, elite and world
+  boss enemies (each the first time it is killed).
+- **Loot:** blue and better items, in their colour.
+- **Progress:** levels (special lines for 10, 20, 30, 40, 50, 60), new flight points and flights,
+  reputation standings, a new home inn, new spells, trades at 75/150/225/300, your first 1, 10, 50, 100,
+  250, 500, 1000 and 5000 gold.
+- **Companion (1.7):** a hunter's pets. One looking-back line for the pet you already had, a line for
+  every newly tamed pet (name, kind, land) and a line for each time your pet falls (with the place).
+- **Your own notes:** the *Add note* button in the book, or `/journal note ...`.
 
-Paragraflar bölge değişince, dört cümleden sonra ve ölümden önce bölünür; böylece sayfa
-blok metin gibi değil, kısa hikâye paragrafları gibi okunur.
+## How it is told (1.8)
+The journal keeps what happened as data and tells it when you read it, so every old page reads the new
+way too. Before a day is told it is tidied: a break with nothing after it, a land you only passed
+through, "discovering" the land you just entered, and a hand-in written twice are left out (nothing is
+removed from the save). Then each entry is told with an eye on the one before and after: handing in a
+quest and taking the next from the same person is one sentence (with the reward); a chain that goes on
+under the same name says so; tasks taken one after another get "Before I could leave ..." and
+"Nearby ..."; hand-ins one after another "Then I went to ..."; a quest done right away "It did not take
+long ...". Lessons at the same trainer visit are one sentence, without ranks ("a stronger Raptor
+Strike"); a new trade comes with its first recipes; a hunter's pet lessons name the pet. Numbers are in
+words ("five tasks"), creatures get an article where they should ("a Thistle Bear", but "Mother Fang"),
+a land is "in Darkshore" and a place "at Gnarlpine Hold", and a flight names the land's beast (Alliance:
+hippogryph in Kalimdor, gryphon in the Eastern Kingdoms; Horde: wind rider, bat around Tirisfal).
 
-## Kitap
-- **Innkeeper Rumors 2.9 kuruluysa günlük onun kitabının 4. sekmesidir** (*Adventurer's Journal*):
-  solda günler (en yenisi üstte, yanında o günün bölgesi), sağda o günün sayfası. Shift+L, `/journal`
-  ve Rumors'un *Read the Day* düğmesi o sekmeyi açar. Arama kutusu sayfaların içini de okur. Altta
-  *Today · Add Note · Older · Newer*. Bu addon'un kendi penceresini istersen: `/journal window`.
-- Innkeeper Rumors yoksa (ya da `/journal window` ile) kendi penceresi açılır: Folio'nun metal
-  çerçevesi, koyu taşın üstünde yırtık kenarlı bir parşömen. Sayfalar arasında üstteki iki okla
-  gezersin, aralarında *Page 3 of 7* gibi sayfa sayacı durur; *Today* düğmesi bugüne döner.
-- Kâğıdın üstünde: gün başlığı (Morpheus), altında küçük bir seviye/bölge satırı, ince bir çizgi,
-  sonra hikâye (düz, koyu mürekkep; gölgesiz).
-- Sürükleyerek taşıyabilirsin, yeri hatırlanır. ESC ile kapanır.
-- Tuş ataması: *Key Bindings → Adventurer's Journal → Günlüğü aç/kapat*.
+Paragraphs break when the land changes, after four sentences and before a death, so a page reads like
+short paragraphs, not a block of text.
 
-## Komutlar
-| Komut | Ne yapar |
+## The book
+- **With Innkeeper Rumors the journal is the 4th tab of its book** (*Adventurer's Journal*): days on
+  the left (newest on top, with that day's land), the day's page on the right. Shift+L, `/journal` and
+  Rumors' *Read the Day* button open that tab. The search box reads inside the pages too. At the bottom
+  *Today · Add Note · Older · Newer*. For this addon's own window: `/journal window`.
+- Without Innkeeper Rumors (or with `/journal window`) its own window opens: Folio's metal frame, a
+  torn-edged parchment on dark stone. The two arrows at the top turn pages, with a *Page 3 of 7* counter
+  between them; *Today* goes back to today.
+- On the paper: the day's title (Morpheus), a small level and land line, a thin rule, then the story
+  (plain dark ink, no shadow).
+- Drag it to move it; the place is remembered. Esc closes it.
+- Key binding: Key Bindings, "Adventurer's Journal", "Open / close the journal".
+
+## Commands
+| Command | What it does |
 |---|---|
-| `/journal` ya da `/aj` | Kitabı açar/kapatır |
-| `/journal note <metin>` | Bugünün sayfasına kendi satırını ekler |
-| `/journal day <sayı>` | O günün sayfasını açar |
-| `/journal scale <0.6-1.4>` | Kitabın boyutu |
-| `/journal window` | Kendi penceresi ↔ Innkeeper Rumors kitabının sekmesi |
-| `/journal clear confirm` | Bütün sayfaları siler (geri alınamaz) |
+| `/journal` (or `/aj`) | Opens or closes the book |
+| `/journal note <text>` | Adds your own line to today's page |
+| `/journal day <number>` | Opens that day's page |
+| `/journal scale <0.6-1.4>` | The book's size |
+| `/journal window` | Its own window, or the Innkeeper Rumors tab |
+| `/journal clear confirm` | Deletes every page (cannot be undone) |
 
-Kayıtlar karakter başına tutulur (`AdventurersJournalDB`).
+## With other addons
+- **Inner Voice** gives the waking thought through `AdventurersJournal_SetWakeLine`. Either works alone.
+- **ImmersiveDialogUI:** the quest accept and hand-in functions are wrapped in a chain; Immersive's own
+  buttons call the same functions, so quests reach the journal either way, and the game's own function
+  is always called.
+- **Artisan's Ledger (1.8):** if installed, it tells whether a learned spell is a recipe (it has a
+  remark for every 1.12 recipe), so the journal writes "I learned to make ...". Without it the journal
+  still works.
+- **Innkeeper Rumors, pfQuest, Cinematic Travel:** no shared globals or frame names; flights are followed
+  through `TakeTaxiNode`, independently of Cinematic Travel.
+- **pfQuest, AI_VoiceOver, Innkeeper Rumors** wrap `AbandonQuest` / `GetQuestReward` too. The journal
+  puts its wrapper outermost after the game loads (`VARIABLES_LOADED`) and always calls the previous one;
+  the chain does not break.
+- In chat it writes only its own short "Journal:" notes (e.g. "written down."); it sends nothing to
+  anyone.
 
-## Diğer addon'larla uyumu
-- **Inner Voice:** uyanma düşüncesini `AdventurersJournal_SetWakeLine` ile günlüğe verir. Biri
-  kurulu değilse öteki tek başına sorunsuz çalışır.
-- **ImmersiveDialogUI:** görev kabul ve teslim işlevleri zincirleme sarıldı; Immersive'in kendi
-  düğmeleri de aynı işlevleri çağırdığı için görevler iki yoldan da günlüğe düşer, oyunun asıl işlevi
-  her zaman çağrılır.
-- **InnkeeperRumors, pfQuest, CinematicTravel:** ortak global ya da çerçeve adı yok; uçuşu
-  CinematicTravel'dan bağımsız olarak `TakeTaxiNode` üzerinden izler.
-- **pfQuest, AI_VoiceOver, InnkeeperRumors:** onlar da `AbandonQuest` / `GetQuestReward` işlevlerini
-  sarıyor. Günlük kendi sarmalayıcısını oyun yüklendikten sonra (VARIABLES_LOADED) en dışa koyar ve
-  hep bir öncekini çağırır; zincir kopmaz.
-- Sohbete sadece kendi kısa "Journal:" bilgilerini yazar (ör. "written down."), başkasına hiçbir şey göndermez.
-
-## Bu kurulumda yapılan değişiklikler
-**1.7** - Yoldaş
-- Petin günlüğe giriyor (yukarıda "Yoldaş"). Kayıtlı ayarlara `pets` ve `petsSeen` eklendi.
-
-**1.6** - Kendi penceresi Folio görünüşünde
-- Günlüğün kendi penceresi (Innkeeper Rumors yokken ya da `/journal window` ile) artık metal
-  çerçeveli: halkada deri günlük resmi, kırmızı X; koyu taşın üstünde yırtık kenarlı bir parşömen,
-  üstte sayfa sayacı iki ok düğmesinin arasında, altta kırmızı *Today* ve *Add note* düğmeleri.
-- Folio gerekiyor (zip'te var).
-
-**1.5** - Aynı tarih, aynı gün
-- Artık her oturum değil, her takvim günü bir gün sayfası. Aynı gün içinde tekrar girdiğinde yazılanlar
-  aynı günün altında devam ediyor. 20 dakikadan uzun bir aradan sonra "Later that day..." türünden bir
-  dönüş satırı ve yeni paragraf geliyor. Gece yarısını geçerek oynarsan yeni tarih yeni gün oluyor.
-- Eski günlükler bir kereliğine düzeltiliyor: aynı tarihli günler ilkinin altında birleşiyor, araya dönüş
-  satırı giriyor. İçinde hiçbir şey olmayan (sadece uyanma düşüncesi olan) fazladan günler siliniyor.
-  Kayıtlarından hiçbir satır kaybolmuyor.
-
-**1.4** - Innkeeper Rumors kitabının 4. sekmesi
-- Innkeeper Rumors 2.9 kuruluysa günlük kendi penceresi yerine o kitabın *Adventurer's Journal*
-  sekmesinde açılıyor (Shift+L, `/journal`, *Read the Day*). Kayıtlar aynı yerde, aynı biçimde.
-- Kitap için okuma işlevleri: `AdventurersJournal_NumDays`, `_DayInfo`, `_DayText`, `_DayAt`.
-  Yeni bir satır yazılınca kitap hemen güncellenir.
-- `/journal window`: istersen yine kendi penceresi.
-
-**1.3** - Okunabilirlik (Innkeeper Rumors 2.8 ile aynı yazı düzeni)
-- Hikâye artık süslü Morpheus yerine düz Friz 13 ile, koyu mürekkep renginde ve gölgesiz yazılıyor.
-- Gün başlığı kâğıdın üstüne taşındı (Morpheus 18, koyu kahve); soluk kalan "Level 8 - Teldrassil"
-  satırı kendi satırına geçti (Friz 12, daha koyu) ve altına ince bir ayraç çizgisi geldi.
-- Koyu zemin için yapılmış açık renkler kâğıtta koyulaştırılıyor: beyaz eşya adları mürekkep rengine,
-  yeşil eşyalar koyu yeşile döner. Mavi ve mor eşyalar kendi rengini korur. Kayıtlar değişmez,
-  sadece sayfada böyle görünür.
-- Başlığın eski yerinde (koyu bant) artık *Page 3 of 7* sayacı var.
-
-**1.2** - Innkeeper Rumors ile bağlantı
-- **Shift+L** artık bu günlüğü açar (Innkeeper Rumors 2.6, L tuşu görev kaydına geçince Shift+L'yi
-  bir kereliğine buraya verir; tuş boşsa ya da Rumors'a aitse).
-- Hancıya iş sorduğunda günlüğe yazılır: *"Over a drink, Innkeeper Keldamyr shared the talk of
-  Teldrassil. 5 tasks, by the sound of it."*
-- Bir hancının anlattığı görevi aldığında kimden duyduğun da yazılır: *"It was Innkeeper Keldamyr
-  who had put me onto it."*
-- Görev teslim edince aldığın ödül yazılır: *"For my trouble I was given [Gnarled Staff] and
-  15 silver."* (Bu kısım Innkeeper Rumors olmadan da çalışır.)
-- Innkeeper Rumors'un Journal sekmesindeki **Read the Day** düğmesi bu günlüğü görevin bittiği
-  günün sayfasında açar.
-
-**1.1**
-- Oyuna girişte bölge adı bir an boş geldiği için gün boş bölgeyle başlıyordu. Bu yüzden başlık
-  "Level 7 - , Teldrassil" gibi görünüyor, uyandığın yer de "I traveled back to Teldrassil." diye
-  yolculuk gibi yazılıyordu. Artık gün, bölge adı gelince sessizce tamamlanıyor.
-- İçine hiçbir şey yazılmamış bir gün (sadece uyanma düşüncesi), sonraki girişte yenisini açmak
-  yerine yeniden kullanılıyor. Kısa girip çıkmalar boş gün biriktirmiyor.
-- "Yeni karakter mi?" kararı, seviyenin henüz 0 okunabildiği yükleme anında değil, oyuna girişte
-  veriliyor. Önceden addon sonradan kurulan her karakteri yeni sanıp ilk gidilen bölgeleri
-  "ilk kez" diye yazıyordu.
-- Kayıtlı günlük ilk açılışta kendiliğinden onarılır: boş bölgeler doldurulur, hatalı "döndüm"
-  satırları ve boş günler silinir (en son gün kalır). Görev, keşif gibi gerçek kayıtlara dokunulmaz.
-
-**1.0** - İlk sürüm, bu kurulum için yazıldı.
-
-## 11 Aralık 2026 incelemesi
-- **Oyunun işlevi her zaman çağrılıyor:** görev alma, teslim, bırakma ve uçuş kancaları günlüğe yazmayı
-  korumasız yapıyordu; günlükte bir hata çıksaydı oyunun kendi işlevi (görevi almak, teslim etmek,
-  bırakmak, uçmak) hiç çağrılmazdı. Artık günlüğün işi `pcall` içinde, oyunun işlevi her zaman çağrılıyor.
-- **"[]" yok:** teslimde oyun bir ödül eşyasını henüz yüklememişse adı boş geliyor ve sayfaya "[]"
-  yazılıyordu ("paid me with [], 2 [Healing Potion]..."). Artık adı gelmeyen eşya yazılmıyor
-  (Innkeeper Rumors 3.0.3'teki düzeltmenin aynısı).
-- **"an owl":** pet satırlarında türün adı sesli harfle başlayınca "a owl" yazıyordu (Teldrassil'de
-  bir avcının ilk evcilleştirdiği hayvan çoğu zaman Strigid Owl). Artık "an owl" / "An owl". Kayıtlar
-  değişmedi; eski satırlar da doğru okunuyor.
+## Changes
+See [CHANGELOG.md](CHANGELOG.md).

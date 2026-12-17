@@ -446,10 +446,14 @@ local function RecipeItems(words)
                 if ok then
                     shownUnder = shownUnder + 1
                     if not (headerItem and AL.Collapsed(headerItem.ckey)) then
+                        -- 1.2: the dot says how much it teaches; the name is faded when you lack
+                        -- the reagents, and [n] (in green) is how many you can make
+                        local can = (num or 0) > 0
                         tinsert(items, {
                             key = "r:" .. name, index = i, text = name, kind = kind, num = num or 0,
-                            color = INK[kind] or INK.trivial, indent = headerItem and 6 or 0,
-                            tag = (num or 0) > 0 and ("[" .. num .. "]") or "",
+                            dot = AL.DOT[kind] or AL.DOT.trivial, dim = not can,
+                            indent = headerItem and 6 or 0,
+                            tag = can and ("[" .. num .. "]") or "", tagColor = can and INK.good or nil,
                         })
                     end
                 end
@@ -461,12 +465,17 @@ local function RecipeItems(words)
     return items
 end
 
+-- 1.2: in the recipe's tooltip, in the game's colours (the page shows the dot)
 local CHANCE = {
-    optimal = "Making it will always teach you something.",
-    medium  = "Making it will often teach you something.",
-    easy    = "Making it will now and then teach you something.",
-    trivial = "It has nothing left to teach you.",
+    optimal = "Always teaches you something",
+    medium  = "Often teaches you something",
+    easy    = "Sometimes teaches you something",
+    trivial = "Nothing left to teach you",
 }
+local function ChanceLine(kind)
+    local c = AL.DOT[kind or ""]
+    if c and CHANCE[kind] then GameTooltip:AddLine(CHANCE[kind], c[1], c[2], c[3]) end
+end
 
 -- the tools a recipe needs, red if you do not have them: name, have, name, have...
 local function Tools(i)
@@ -492,20 +501,23 @@ local function RecipeDetail(q)
         local lo, hi = GetTradeSkillNumMade(i)
         if hi and hi > 1 then made = (lo == hi) and tostring(lo) or (lo .. "-" .. hi) end
     end
-    local sub
+    local cooldown
     if T.mode == "trade" and GetTradeSkillCooldown then
         local cd = GetTradeSkillCooldown(i)
-        if cd and cd > 0 then sub = "Ready again in " .. SecondsToTime(cd) end
+        if cd and cd > 0 then cooldown = "Ready again in " .. SecondsToTime(cd) end
     end
     local kind = q.kind or "trivial"
-    local c = INK[kind] or INK.trivial
+    -- 1.2: the dot before the name, and a line of talk under it (Lines.lua)
     AL.Icon({ size = 40, texture = call(a.icon, i), count = made, text = q.text, style = "Title",
-        sub = sub or CHANCE[kind], sr = (not sub) and c[1] or nil, sg = c[2], sb = c[3],
+        dot = AL.DOT[kind] or AL.DOT.trivial,
+        sub = AL.RecipeLine and AL.RecipeLine((call(a.line)), q.text) or nil, subStyle = "Talk",
         tip = function()
             if T.mode == "craft" then GameTooltip:SetCraftSpell(i) else GameTooltip:SetTradeSkillItem(i) end
+            ChanceLine(kind)
         end,
         link = function() return call(a.link, i) end }, 0)
     AL.Rule()
+    if cooldown then AL.Add("Meta", cooldown, 6, INK.red[1], INK.red[2], INK.red[3]) end
     local tools = Tools(i)
     if tools then AL.Add("Meta", "Requires: " .. tools, 8) end
     local desc = call(a.desc, i)
@@ -602,6 +614,7 @@ end
 function page.RowTip(q)
     if T.mode and q.index then
         if T.mode == "craft" then GameTooltip:SetCraftSpell(q.index) else GameTooltip:SetTradeSkillItem(q.index) end
+        ChanceLine(q.kind)
         return true
     end
     return false

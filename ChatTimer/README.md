@@ -1,38 +1,32 @@
 # ChatTimer
 
-Sohbet pencerelerindeki yazıların ekranda kalma süresini ayarlar.
+How long chat lines stay on screen before they fade.
 
-## Ne yapar?
+**Version** 1.1 · **By** author not given (changed for this install) · **Needs** nothing · **Saved** `ChatTimerDB` (account-wide)
 
-- Girişte ChatFrame1–7 için yazıların görünür kalma süresini ayarlar. Varsayılan **15 saniye**
-  (Blizzard'ın varsayılanı 120 saniye). Süre dolunca eski satırlar solar; fare tekerleğiyle yukarı
-  kaydırınca geri gelir.
-- Süreyi oyun içinden değiştirebilirsin; ayar kaydedilir ve bütün karakterlerinde geçerli olur.
-- İsmine rağmen sohbete **zaman damgası eklemez**.
+## What it does
+- At login it sets how long lines stay visible in every chat window. The default here is
+  **15 seconds** (Blizzard's is 120). Faded lines come back when you scroll up with the mouse wheel.
+- You can change the time in game; it is saved and used by all your characters.
+- Despite its name it adds **no** timestamps.
 
-## Komutlar
-
-| Komut | Ne yapar |
+## Commands
+| Command | What it does |
 |---|---|
-| `/chattime` ya da `/chattimer` | Şu anki süreyi ve yardımı gösterir |
-| `/chattime delay <saniye>` | Satırların kaç saniye sonra solacağı (1–3600). Örnek: `/chattime delay 10` |
-| `/chattime <saniye>` | Kısa yazım, aynı iş: `/chattime 10` |
-| `/chattime reset` | 15 saniyeye döner |
+| `/chattime` or `/chattimer` | Shows the current time and help |
+| `/chattime delay <seconds>` | Seconds before lines fade (1-3600), e.g. `/chattime delay 10` |
+| `/chattime <seconds>` | The same, shorter: `/chattime 10` |
+| `/chattime reset` | Back to 15 seconds |
 
-Değişiklik hemen bütün sohbet pencerelerine uygulanır, `/reload` gerekmez.
+A change applies to every chat window at once; no `/reload` needed.
 
-## Diğer eklentilerle birlikte
+## With other addons
+- WIIIUI places the chat windows, sets their layer and the mouse-wheel scrolling; ChatTimer only sets
+  the fade time. No conflict.
+- ShaguTweaks' "Chat Timestamps" and "Chat History" add timestamps and history; they do a different
+  job and work alongside.
+- Inner Voice's thoughts are chat lines too, so they stay as long as you set here.
+- No other addon changes the fade time or uses `/chattime` or `ChatTimerDB`.
 
-- **WIIIUI** sohbet pencerelerini yerleştirir, katmanını DIALOG yapar ve fare tekerleğiyle kaydırmayı
-  ayarlar; ChatTimer sadece solma süresini değiştirir, çakışma yok.
-- **ShaguTweaks-extras / ShaguTweaks-mods "Chat Timestamps"** ve **"Chat History"** modülleri zaman
-  damgası ve geçmiş ekler; ChatTimer'la aynı işi yapmazlar, birlikte kullanılabilir.
-- **Inner Voice:** düşünceler de sohbet satırı olduğu için burada seçtiğin süre kadar görünür kalır.
-- Başka hiçbir eklenti sohbetin solma süresini değiştirmiyor; `/chattime` komutunu ve `ChatTimerDB`
-  adını kullanan başka eklenti yok.
-
-## Bu kurulumda yapılan değişiklikler
-
-- 1.1: `/chattime delay <saniye>` komutu eklendi; süre `ChatTimerDB` içinde kaydediliyor.
-  Bozuk ya da aralık dışı bir kayıt 15 saniyeye döner. Pencere sayısı sabit 7 yerine oyunun
-  `NUM_CHAT_WINDOWS` değerinden alınıyor (1.12'de o da 7).
+## Changes
+See [CHANGELOG.md](CHANGELOG.md).

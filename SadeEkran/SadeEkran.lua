@@ -13,6 +13,8 @@
 --   InnkeeperRumors' quest tracker for a few seconds when a quest moves on ("Wolf Pelt: 3/10")
 -- "/sade why" tells why the interface (or one of these pieces) is visible right now.
 --
+-- 1.0.11: a buff with a timer (food, potion) fades too; before, its icon stayed and only its time faded.
+--
 -- 1.0.10: the portrait panel's top right corner stays whole when the beam over the action grid
 -- fades: the leaf (night elf theme) and the skull (undead theme); see UpdateCorner.
 --
@@ -107,6 +109,11 @@ local NUMBERED = {
 	{ "ShapeshiftButton", 10 },
 }
 local BUFF_FRAMES = { "BuffFrame", "TemporaryEnchantFrame" }
+-- 1.0.11: the buff buttons set their own alpha. The game's BuffButton_OnUpdate calls SetAlpha on a buff
+-- with a timer (food, potions, elixirs) every frame (1, or the flash before it runs out), and so do the
+-- weapon enchant buttons; in 1.12 that undoes the fade they get from BuffFrame. The icon stayed while
+-- its time text (a piece of BuffFrame itself) faded. They are faded themselves too, with the buffs.
+local BUFF_BUTTONS = { { "BuffButton", 0, 23 }, { "TempEnchant", 1, 2 } }
 local TARGET_FRAMES = { "TargetFrame", "TargetofTargetFrame" }
 -- WIIIUI's buttons on the tree beside the minimap (UIParent children) and MinimapButtonFrame's panel
 local MINIMAP_SIDE = { "ActionButton_Custom1", "ActionButton_Custom2", "ActionButton_Custom3", "MinimapButtonFrame" }
@@ -214,10 +221,12 @@ local function ApplyAlpha(obj)
 	end
 end
 
-local function Wrap(obj)
+-- ownGroup (1.0.11): a frame that sets its own alpha all the time; it is wrapped even inside a
+-- faded parent, in that reveal group
+local function Wrap(obj, ownGroup)
 	if not obj or wrapped[obj] or type(obj) ~= "table" then return end
 	if not obj.SetAlpha or not obj.GetAlpha then return end
-	if IsKept(obj) or AncestorWrapped(obj) then return end
+	if IsKept(obj) or (not ownGroup and AncestorWrapped(obj)) then return end
 	local origSet, origGet = obj.SetAlpha, obj.GetAlpha
 	obj.sadeSetAlpha = origSet
 	obj.sadeBase = origGet(obj) or 1
@@ -230,7 +239,7 @@ local function Wrap(obj)
 	end
 	obj.sadeModel = IsModel(obj) or nil
 	local name = obj.GetName and obj:GetName()
-	obj.sadeGroup = name and GROUP_OF[name] or nil
+	obj.sadeGroup = ownGroup or (name and GROUP_OF[name]) or nil
 	wrapped[obj] = true
 	tinsert(objects, obj)
 	ApplyAlpha(obj)
@@ -269,6 +278,10 @@ local function Scan()
 	end
 	if DB.buffs then
 		for i = 1, getn(BUFF_FRAMES) do Wrap(getglobal(BUFF_FRAMES[i])) end
+		for i = 1, getn(BUFF_BUTTONS) do
+			local b = BUFF_BUTTONS[i]
+			for j = b[2], b[3] do Wrap(getglobal(b[1] .. j), "buffs") end
+		end
 	end
 	if DB.targetFrame then
 		for i = 1, getn(TARGET_FRAMES) do Wrap(getglobal(TARGET_FRAMES[i])) end

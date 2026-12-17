@@ -1,212 +1,134 @@
-# RPG Camera (RPG Kamerası)
+# RPG Camera
 
-Tek oyunculu RPG'lerdeki (Skyrim gibi) kamera, WoW 1.12'de:
+The camera of a single-player RPG (Skyrim and the like) in WoW 1.12.
 
-- **Hiçbir şey seçili değilken** kamera sağ omzunun üstünde ve alçakta durur; karakter ekranın
-  solunda, önün ve sağın açık.
-- **Bir şey seçince** (bir düşman, bir NPC, konuştuğun biri ya da okuduğun bir görev panosu) ya da
-  **savaş başlayınca** kamera yarım saniyede kayarak arkana, ortaya gelir, biraz yükselir ve fare
-  tekerleğinin iki tıkı kadar geri çekilir. Bitince **tıklamadan önceki
-  kamerana** döner: açısı ve uzaklığı tam olarak (görüş 4'te saklanır). Tavşan, sincap gibi küçük
-  hayvanları seçmek kamerayı oynatmaz.
-- **Kamera yalnızca arkandayken saklanır** (1.20): yüzüne bakarken ya da kamera dönerken bir şey seçersen,
-  hana girersen ya da uçuşa binersen o açı saklanmaz; böylece kamera sonradan kendi kendine önüne dönmez.
-- **Savaştan sonra** kamera 5 saniye daha savaş görünümünde kalır (yağmalarken ya da hemen ardından
-  ikinci düşmanı çekerken gidip gelmesin diye). Bir NPC'den ayrılınca yine 1 saniye bekler.
-- **Handa ya da şehirde** (dinlenme alanında) kamera iki buçuk tık yaklaşır ve biraz alçalır; 4 yardadan
-  yakına hiç gelmez. Girerken kameran saklanır, çıkınca **tam o uzaklığa** döner ve kamera arkana gelir
-  (kapıda dönmekte olan açı geri gelmez; tıklayarak yürürken de kamera önüne geçmez).
-  İçeride bir hedef seçince kamera yükselir ama geri çekilmez; handaki kameran kıpırdamaz.
-- **Konuşurken** kamera tamamen ImmersiveDialogUI'nindir: diyalog kamerası tam kaydettiğin gibi açılır,
-  konuşma bitince varsayılan kameran gelir ve konuştuğun kişiden ayrılana kadar RPG Camera uzaklığa
-  dokunmaz.
-- **Seçim kalkıp savaş bitince** bir saniye bekler (Tab ile bir düşmandan ötekine geçerken sağa sola
-  sallanmasın diye), sonra omzunun üstüne geri süzülür. Ölüp yerde kalan, yağmalamak için seçili
-  tuttuğun düşman kamerayı ortada tutmaz.
-- **Binekteyken** (binek hızında bir süre gidince) kamera ortaya yaklaşır, biraz yükselir ve üç tık
-  geri çekilir. İnince o tıklar geri alınır, açı senin bıraktığın gibi kalır.
-- **Uçuş yolunda** ortada ve sabit kalır (Cinematic Travel'ın siyah bantlarıyla birlikte sinematik).
-- **Ölünce** omuz üstüne döner.
+**Version** 1.24 · **By** epico-dw-792 (written for this install) · **Needs** the UnitXP SP3 client mod · **Works with** SuperWoW, ImmersiveDialogUI, Cinematic Travel · **Saved** `RPGCameraDB` (per character), `RPGCameraSetup` (account)
 
-## Seninle birlikte hareket (The Witcher, Skyrim gibi)
-- **Yürürken ve koşarken** kamera adımlarınla sallanır: her adımda hafifçe yukarı-aşağı, her iki
-  adımda bir sağa-sola, başı da adımla azıcık eğilir. Hızlandıkça ritim de genişlik de artar;
-  yürürken daha yumuşaktır. Başlarken ve dururken sallanma yavaşça girer ve söner.
-- **Binekte** dörtnalın daha ağır ritmi.
-- **Dururken** (savaş ve hedef yokken) çok yavaş bir nefes alıp verme.
-- **Sert bir darbe** (canının en az %6'sı; kritik ve ezici vuruşlar daha çok) kamerayı bir an sarsar.
-- **Yüksekten düşünce** (ya da zıplayınca, daha az) inişte kamera hafifçe çöker ve yaylanarak
-  yerine oturur.
-- Bunların hepsi **çok hafif** tutuldu ve kare hızından bağımsız. Fazla gelirse azalt, az gelirse
-  artır: `/rpgcam sway 0.5` ya da `/rpgcam sway 1.5`. Hiç istemezsen `/rpgcam calm`.
-- Hızın ve düşüşlerin ölçülmesi için **SuperWoW** (`UnitPosition`) kullanılır. SuperWoW yoksa
-  yürüme tuşlarına bakılır (iki fare tuşuyla yürüme ve düşüşler o zaman algılanmaz).
+## What it does
+- **With nothing selected** the camera sits low over your right shoulder; your character is on the left
+  of the screen, with the way ahead and to the right open.
+- **Select something** (an enemy, an NPC you talk to, a quest board you read) or **start a fight**, and
+  in half a second the camera glides behind you to the middle, rises a little and draws back two
+  mouse-wheel steps. When it is over it goes back to **the camera you had before**: its angle and
+  distance exactly (kept in view 4). Selecting critters (rabbits, squirrels) does not move it.
+- **A camera is kept only while it is behind you** (1.20): if it looks at your face or is still
+  swinging round when you select something, enter an inn or take a flight, that angle is not kept, so
+  the camera never turns to your face by itself later.
+- **After a fight** the fight camera stays 5 more seconds (so it does not swing back and forth while you
+  loot or pull the next one). Leaving an NPC it waits 1 second.
+- **In an inn or a city** (a resting area) the camera comes a little lower; it does **not** come nearer
+  (1.22): the distance is always the one you set with the wheel. `/rpgcam restzoom 2` brings the
+  nearer inn camera back: then it never comes closer than 4 yards, your camera is kept at the door and
+  put back **exactly** when you leave, behind you; a target inside lifts it but does not draw it back.
+- **In a conversation** the camera belongs to ImmersiveDialogUI: its dialog camera opens exactly as you
+  saved it, your default camera comes back when the conversation ends, and RPG Camera does not touch
+  the distance until you leave the person you talked to.
+- **Target gone and fight over:** it waits a second (so tabbing from enemy to enemy does not sway it),
+  then drifts back over your shoulder. A dead enemy you keep selected to loot does not hold the camera
+  in the middle.
+- **Riding** (moving at mount speed for a while) it comes nearer the middle, a little higher and three
+  steps back. Dismounting undoes the steps; the angle stays as you left it.
+- **On a flight path** it stays in the middle and still (cinematic, with Cinematic Travel's bands),
+  and draws back slowly for a wide view of the land; when you land your take-off camera comes back,
+  behind you. A route flown once is timed, and the next time the camera comes back in before you land.
+- **When you die** it goes back over your shoulder.
+- **Gathering** a herb, mining a vein or skinning a beast (1.23), the camera comes down to the height
+  of your hands; when the work and its loot window are done, it rises again after a moment. Mining the
+  same vein again it does not go up and down in between; cut it short by moving and it rises at once.
+  Skinning right after a fight it does not wait for the fight camera's 5 seconds. During a fight the
+  fight camera stays.
+- **Eating or drinking** (1.24) you sit down, and the camera comes down with you, breathing slowly as
+  when you stand still. When you stand up (or walk) it goes back. Also with something selected.
+- These two **never zoom or tilt**: only the height changes. As they leave the distance alone, the
+  put-back problems fixed in 1.22 cannot happen with them.
 
-**Gerekenler:** UnitXP SP3 istemci modu (`UnitXP_SP3.dll`). Kamerayı yana, yukarı ve açıya o
-kaydırıyor. Mod yoksa addon hiçbir şey yapmaz ve hata vermez.
+## It moves with you (as in The Witcher or Skyrim)
+- **Walking and running** it sways with your steps: a little up and down every step, side to side
+  every second step, the head nodding slightly. Faster means a quicker, wider beat; walking is softer.
+  It eases in when you start and out when you stop.
+- **On a mount** the slower beat of a gallop.
+- **Standing still** (no fight, no target) a very slow breathing.
+- **A hard hit** (at least 6% of your health; crits and crushing blows more) shakes it for a moment.
+- **Landing from a fall** (or a jump, less) it dips and springs back.
+- All of it is kept **very light** and does not depend on your frame rate. Too much or too little:
+  `/rpgcam sway 0.5` or `/rpgcam sway 1.5`. None at all: `/rpgcam calm`.
+- Speed and falls are measured with **SuperWoW** (`UnitPosition`). Without SuperWoW the movement keys
+  are watched instead (then walking with both mouse buttons and falls are not felt).
 
-## Ayarlamak
-Kameranın üç duruşu var ve hepsini **UnitXP'nin kendi düğmeleriyle** ayarlarsın (`/unitxp`
-penceresindeki *Left Player / Right Player, Raise / Lower Camera, CamPitch Up / Down* ya da
-Tuş Atamaları'ndaki UnitXP kamera tuşları):
+**Needs** the UnitXP SP3 client mod (`UnitXP_SP3.dll`), which moves the camera sideways, up and down
+and tilts it. Without it the addon does nothing and gives no error.
 
-- **Hiçbir şey seçili değilken** düğmelere basarsan **omuz kamerasını** ayarlamış olursun.
-- **Bir şey seçiliyken** basarsan **hedef kamerasını** ayarlamış olursun.
-- **Binekte giderken** basarsan **binek kamerasını** ayarlamış olursun.
-- UnitXP'nin **Reset Camera** düğmesi o anki kamerayı **RPG Camera'nın ilk ayarına** döndürür
-  (omuz üstü, hedef ya da binek kamerası; seçtiğin omuz korunur). Kamerayı ortaya almak istersen
-  Left/Right Player ile ortala.
+## Tuning it
+The camera has several poses, and you tune each with **UnitXP's own buttons** (in the `/unitxp`
+window: *Left Player / Right Player, Raise / Lower Camera, CamPitch Up / Down*, or UnitXP's camera keys
+in Key Bindings):
+- Press them **with nothing selected** and you tune the **shoulder camera**.
+- **With something selected**: the **target camera**.
+- **Riding**: the **riding camera**.
+- **While eating**, or **while gathering** (with the loot window open): **that camera** (1.23/1.24).
+  Their first values are my estimate: if it comes down too much or too little, use *Raise / Lower
+  Camera*.
+- UnitXP's **Reset Camera** button puts the camera of the moment back to **RPG Camera's first setting**
+  (your chosen shoulder is kept). To centre the camera, use Left/Right Player.
 
-Ayarlar karakter başına kaydedilir (gnome ile tauren'in omzu aynı yerde değil). İlk açılışta (1.21'den
-beri Naisra'da ayarlanan değerler) omuz kaydırması 0.88 (UnitXP'nin "Left Player" düğmesine 8 basış),
-hedef kamerası ortada ve 0.33 daha yüksek, binek kamerası 0.308 yanda ve omuz hizasında, han kamerası
-0.12 daha alçaktır; hedefte 3 tık geri çekilir ve yalnızca saldırabileceğin bir şey seçince ortalar.
-Yükseklik ve açı UnitXP'de daha önce ayarladığın değerlerden başlar. Oyunda kendine göre ayarlayabilirsin.
+Settings are saved per character (a gnome's shoulder is not where a tauren's is). The first values
+(tuned on Naisra since 1.21): shoulder offset 0.88 (eight presses of UnitXP's "Left Player"), target
+camera in the middle and 0.33 higher, riding camera 0.308 to the side at shoulder height, inn camera
+0.12 lower, gathering 0.44 lower, meals 0.55 lower; three steps back at a target, and centring only on
+something you can attack. Height and tilt start from what you had set in UnitXP.
 
-**Yeni bilgisayar (1.21):** Yalnızca AddOns klasörünü ve DLL'leri taşıyıp WTF'yi boş başlatırsan,
-ilk girişte RPG Camera ayarlanmış kamerayı bir kez yazar: görüş alanı (FoV 2.1, SuperWoW), diyalog
-kamerası (görüş 2: 2.6 uzaklık, 2 eğim, 335 açı), varsayılan kamera (görüş 5: 8.5 uzaklık, 11 eğim)
-ve kamera hızları/sınırları. Oyun kayıtlı görüşleri yalnızca açılırken okuduğu için oyunu bir kez
-kapatıp açman gerekir (sohbette yazar). Kamerası zaten ayarlı bir kurulumda (RPG Camera ayarı olan bir
-karakter ya da UnitXP'de omuzu kaydırılmış bir hesap) hiçbir şeye dokunmaz; her kurulumda yalnızca bir kez
-çalışır (`RPGCameraSetup`).
+**A new computer (1.21):** if you move only the AddOns folder and the DLLs and start with an empty WTF
+folder, RPG Camera writes the tuned camera once at the first login: field of view (FoV 2.1, SuperWoW),
+the dialog camera (view 2: distance 2.6, pitch 2, yaw 335), the default camera (view 5: distance 8.5,
+pitch 11) and the camera speeds and limits. The game reads saved views only at start-up, so quit and
+start the game once (chat says so). Where the camera is already set up (a character with RPG Camera
+settings, or an account with UnitXP's shoulder moved) nothing is touched; it runs once per install
+(`RPGCameraSetup`).
 
-## Komutlar
-| Komut | Ne yapar |
+## Commands
+| Command | What it does |
 |---|---|
-| `/rpgcam` | Ayarları ve yardımı yazar |
-| `/rpgcam on` · `off` | Aç / kapat (kapalıyken kamera omuz üstünde kalır) |
-| `/rpgcam swap` | Omuz değiştir: sağ ↔ sol (Tuş Atamaları'nda da var: *RPG Camera → Swap shoulder*) |
-| `/rpgcam enemy` | Yalnızca saldırabileceğin bir şey seçince ortala (1.21'den beri varsayılan) |
-| `/rpgcam all` | Ne seçersen seç ortala |
-| `/rpgcam speed <0.2-3>` | Ortaya gelme süresi (saniye; geri dönüş bunun 1.6 katı) |
-| `/rpgcam wait <0-5>` | Seçim kalkınca omuza dönmeden önce beklenen süre (varsayılan 1) |
-| `/rpgcam sway <0-2>` | Adımlarla sallanmanın gücü (varsayılan 1; 0 kapalı) |
-| `/rpgcam breathe on` · `off` | Dururken nefes |
-| `/rpgcam shake on` · `off` | Darbe sarsıntısı ve iniş çökmesi |
-| `/rpgcam zoom <0-5>` | Hedefe bakarken kaç tekerlek tıkı geri çekileceği (varsayılan 3, 0 kapalı) |
-| `/rpgcam ridezoom <0-8>` | Binekte kaç tık geri çekileceği (varsayılan 3) |
-| `/rpgcam restzoom <0-3>` | Handa ve şehirde kaç tık yaklaşacağı (varsayılan 2.5) |
-| `/rpgcam inn on` · `off` | Han ve şehir kamerası (yakın ve alçak) |
-| `/rpgcam hold <0-15>` | Savaştan sonra kaç saniye beklenecek (varsayılan 5) |
-| `/rpgcam calm` | Hiç hareket yok: yalnızca omuz ve orta |
-| `/rpgcam panic` | Kamera bir yerde takılı kaldıysa: hemen varsayılan görünümüne (ImmersiveDialogUI'nin "Set Default Camera"sı) döner, RPG Camera'nın sonradan geri vereceği her şey unutulur. Tuş Atamaları'nda: *Camera back to default (panic)* |
-| `/rpgcam routes` | Süresi öğrenilmiş uçuş rotaları |
-| `/rpgcam reset` | İlk ayarlara dön |
+| `/rpgcam` | Settings and help |
+| `/rpgcam on` · `off` | On or off (off: the camera stays over your shoulder, still) |
+| `/rpgcam swap` | Switch shoulders, right and left (also a key: *RPG Camera, Swap shoulder*) |
+| `/rpgcam enemy` | Centre only on something you can attack (the default since 1.21) |
+| `/rpgcam all` | Centre on anything you select |
+| `/rpgcam speed <0.2-3>` | Seconds to reach the middle (going back takes 1.6 times as long) |
+| `/rpgcam wait <0-5>` | Seconds to wait before going back over the shoulder (default 1) |
+| `/rpgcam sway <0-2>` | How much it sways with your steps (default 1; 0 off) |
+| `/rpgcam breathe on` · `off` | Breathing when you stand still |
+| `/rpgcam shake on` · `off` | Shaking on hard hits, dipping on landings |
+| `/rpgcam zoom <0-5>` | Mouse-wheel steps back at a target (default 3; 0 off) |
+| `/rpgcam ridezoom <0-8>` | Steps back on a mount (default 3) |
+| `/rpgcam restzoom <0-3>` | Steps nearer in an inn or a city (default 0: not nearer) |
+| `/rpgcam inn on` · `off` | The inn and city camera (lower) |
+| `/rpgcam gather on` · `off` | Gathering: down to your hands (1.23, on by default) |
+| `/rpgcam meal on` · `off` | Eating or drinking: down with you (1.24, on by default) |
+| `/rpgcam flight <0-15>` · `off` | Steps back on a flight (default 8) |
+| `/rpgcam hold <0-15>` | Seconds the fight camera stays after a fight (default 5) |
+| `/rpgcam calm` | No motion at all: only the shoulder and the middle |
+| `/rpgcam panic` | When the camera is stuck: back to your default view at once (ImmersiveDialogUI's "Set Default Camera"), and everything RPG Camera meant to put back later is forgotten. Also a key: *Camera back to default (panic)* |
+| `/rpgcam routes` | The flight routes timed so far |
+| `/rpgcam reset` | Back to the first settings |
 
-## Diğer addon'larla uyumu
-- **UnitXP_SP3_Addon:** Onun düğmeleri ve tuşları kancalanır; bastığında o anki duruş kaydedilir.
-  Kameranın şu anki değerleri onun ayar tablosuna da yazılır, böylece düğmeleri hep doğru yerden
-  başlar. Girişte kendi kayıtlı kamerasını geri koyar; RPG Camera yarım saniye sonra devralır. Her
-  yükleme ekranından sonra kamera yeniden yerine konur.
-- **ImmersiveDialogUI:** "Set Dialog Camera" görüş 2'ye, "Set Default Camera" görüş 5'e kaydeder.
-  RPG Camera bu ikisine hiç dokunmaz: yalnızca kendi görüşünde (3) yakınlaşıp uzaklaşır; adım atmadan
-  önce kamerayı olduğu gibi görüş 3'e kopyalar ve ona geçer (kamera kıpırdamaz). Böylece oyun açık
-  olan görüşü kameranın hareketiyle güncelliyor olsa bile senin iki ayarın değişmez. Tıklamadan
-  önceki kamera görüş 4'te saklanır (Home ve End tuşları görüşler arasında gezerken 3 ve 4'te
-  RPG Camera'nınkileri görürsün). Konuşmada ve ImmersiveDialogUI'nin (ya da Home/End'in) bir görüşe
-  geçmesinden sonra, hedefin kamerası bitene kadar RPG Camera uzaklığa karışmaz. Geri çekilmişken
-  "Set Default Camera"ya basma: o uzaklığı varsayılan diye kaydeder.
-- **CinematicTravel:** Uçuşta kamera ortada kalır, bantlar ve gizlenen arayüz onda.
-- 1.12'de yapılamayanlar: görüş açısı (FOV), duvara göre omuz değiştirme, hedefe kendiliğinden dönen
-  kamera.
+## With other addons
+- **UnitXP_SP3_Addon:** its buttons and keys are hooked; when you press one, the pose of the moment is
+  saved. The camera's current values are written into its settings too, so its buttons always start
+  from the right place. At login it puts back its own saved camera; RPG Camera takes over half a second
+  later. After every loading screen the camera is set back in place.
+- **ImmersiveDialogUI:** "Set Dialog Camera" saves to view 2, "Set Default Camera" to view 5. RPG Camera
+  never touches those two: it zooms only in a view of its own (3). Before a step it copies the camera
+  as it is into view 3 and switches to it (nothing moves), so even if the game updates the open view
+  as the camera moves, your two saved cameras do not change. The camera from before you clicked is kept
+  in view 4 (paging through views with Home and End you see RPG Camera's in 3 and 4). In a
+  conversation, and after ImmersiveDialogUI (or Home/End) switches to a view, RPG Camera leaves the
+  distance alone until the target's camera is over. Do not press "Set Default Camera" while drawn back:
+  it would save that distance as the default.
+- **Cinematic Travel:** in flight the camera stays in the middle; the bands and the hidden interface
+  are Cinematic Travel's.
+- **Inner Voice:** a thought comes when you sit down to eat, with the meal camera.
+- Not possible in 1.12: changing the field of view live (SuperWoW's FoV needs a `/reload`), switching
+  shoulders by the walls, a camera that turns to the target by itself.
 
-## Sürümler
-- 1.21: Yeni bilgisayara yalnızca addon'lar ve DLL'ler taşındığında kamera ayarları da gelir. Varsayılanlar
-  artık Naisra'da ayarlanan değerler (omuz 0.88, binek omuz hizasında, hedefte 3 tık, yalnızca düşmanda
-  ortala) ve boş bir WTF ile ilk girişte görüş alanı, diyalog/varsayılan kamera ve kamera hızları bir kez
-  yazılır (yukarıda "Yeni bilgisayar"). Bu bilgisayardaki karakterlerin ayarlarına ve `Config.wtf`'e
-  dokunulmaz.
-- 1.20: Kamera artık kendi kendine karakterin önüne dönmüyor (WASD ile yürürken de). Neden: RPG Camera
-  kameranı saklarken (hedef seçince, savaş başlayınca, hana girerken, uçuşa binerken) o anki açıyı da
-  saklıyordu. Kamera o an yüzüne bakıyorsa ya da dönmekteyse, bu açı sonra geri geliyordu ve oyunun takip
-  kamerası ("smart") yürüdükçe kamerayı o açıya, yani önüne çeviriyordu. 1.16 bunu, geçmeden önce
-  açının ayarını (CVar) sıfırlayarak çözmeye çalıştı; ama oyun saklanan görüşleri kendi içinde tutuyor,
-  o ayar yalnızca bir sonraki oturum için yazılan kopya. Artık RPG Camera, kaydettiği açıyı hemen geri
-  okuyor ve kamera arkandan 15 dereceden fazla dönükse saklamıyor: hedefte geri çekilme adımlarla geri
-  alınır, handa ve uçuşta kamera arkana gelince saklanır. Uzaklıklar, süreler ve hareketler aynı.
-- 1.19: Handa ya da şehirde biri seçiliyken `/reload` yapınca (ya da bir yükleme ekranından sonra), seçim kalkınca kamera
-  artık kapıda saklanan dış kameraya atlamıyor; handaki yakın kamera kalıyor. `/rpgcam reset`ten sonraki ilk girişte kamera
-  artık bir kereliğine varsayılan görünüme (görüş 5) geçmiyor. Uzaklıklar, süreler ve hareketler aynı.
-- 1.18: `/rpgcam panic` (ve tuşu): kamera hemen varsayılan görünümüne döner, borç kalmaz; uçuştaysan o uçuşun
-  kalanında geniş çekim tekrar yapılmaz. Uçuş haritasından seçtiğin bir rota bir kez uçulunca süresi öğreniliyor
-  (15 saniyeden kısa uçuşlar hariç); aynı rotada kamera inişten yaklaşık 5 saniye önce yavaşça geri yaklaşır,
-  inince yine kalkıştaki kameran tam olarak geri gelir. Güvenlik ağı: anlamsız bir adım sayısı (sayı değil ya da
-  çok uzak) unutulur, 10 saniyeden uzun kalmış bir zoom hızı ayarı geri alınır.
-- 1.17: Uçuşta geniş çekim. Kalkınca kamera 4 saniyede yavaşça 8 tekerlek adımı uzaklaşıyor (oyunun en uzak
-  noktasında durur). Kalkıştaki kameran RPG Camera'nın açık olmayan görünümünde saklanıyor; inince olduğu gibi,
-  arkana dönük geri geliyor. İniş yerindeki duvar ve ağaçlar mesafeyi değiştirmiyor. Şehirden şehre uçarken önce
-  şehrin kamerası geri veriliyor, inince yine şehrin yakın kamerası geliyor. IDUI'nin görünümlerine (2 ve 5)
-  dokunulmaz. `/rpgcam flight <0-15>` uzaklığı ayarlar, `/rpgcam flight off` kapatır. Uçuşta /reload yapılırsa
-  yeniden uzaklaşmaz, inince yine kameran gelir.
-- 1.16: Kamera artık kendi kendine yana ya da yüzüne dönmüyor. Oyunun Smart takibi, tıklayarak
-  yürürken kamerayı hep arkana değil, açık olan kamera görünümünde saklı açıya döndürüyor. RPG Camera
-  kameranı saklayıp geri koyarken o anki açıyı da saklıyordu (handa birine bakarken, kapıda kamera
-  dönerken). Bu açı geri gelince kamera her tıklamada oraya dönüyordu; WASD ile yürüyüp sonra hedef
-  seçince kamera arkanda saklandığı için düzeliyordu. Artık RPG Camera'nın geçtiği her görünüm önce
-  "arkanda" yapılıyor; uzaklık ve yükseklik aynı kalıyor. Hedef bitince kamera arkana dönüyor.
-  IDUI'nin görünümlerine dokunulmaz. (1.15'teki ek adım kaldırıldı; yanlış tahmindi.)
-- 1.15 (yerine 1.16): takibin durduğunu sanıp kamerayı yeniden görünüme alıyordu.
-- 1.14 (sebep 1.16'da bulundu): Hana tıklayarak girince kamera artık takibi bırakmıyor. Oyunun kamera takibi (smart,
-  tıklayarak yürüme) o an açık olan kamera görünümü kaydedilince duruyor ve başka bir görünüme
-  geçilene kadar durmuş kalıyor. 1.10-1.13 handa ne kadar yaklaşılabileceğini ölçmek için açık olan
-  görünümü kaydediyordu; karakter dönünce kamera arkasına gelmiyor, yüzüne bakıyordun. Artık uzaklık,
-  kapıda zaten saklanan (açık olmayan) görünümden okunuyor. Uzaklıklar ve yaklaşma aynı.
-- 1.13: Handan her çıkışta kamera biraz daha uzaklaşmıyor. 1.12 çıkarken uzaklığı ölçüp farkı
-  kapatıyordu, ama dışarı çıkarken arkandaki kamera bir an hâlâ içeride; duvarlar o ölçümü kısaltıyor ve
-  her ziyaret kamerayı biraz daha uzağa atıyordu. 1.13 girişteki kamerayı (1.11 gibi) saklar ve
-  çıkarken tam onu geri koyar; ama önce onun açısını "arkanda" yapar, böylece kapıda dönmekte olan açı
-  geri gelip kamerayı önüne koymaz. Kapıda biten bir savaş ve savaşırken dışarı çıkma da girişteki
-  (dışarıdaki) kamerayı kullanır.
-- 1.12 (yerine 1.13): çıkarken uzaklığı ölçüp farkı kapatmayı denedi.
-- 1.12: Handan çıkınca kamera artık önüne dönmüyor. 1.11 girişteki kamerayı açısıyla birlikte geri
-  koyuyordu; tıklayarak yürürken kapıda kamera daha arkana dönüyor olduğundan o yarım açı geri geliyor
-  ve kamera karakterin önüne geçiyordu. Artık sadece uzaklık not edilip geri getirilir (oyunun sakladığı
-  uzaklık okunur, aradaki fark kadar zoom yapılır); hiçbir görüşe geçilmez, açın ve oyunun kamera
-  takibi olduğu gibi kalır. Oyun uzaklığı söylemezse aynı tık sayısıyla geri çıkılır. `/rpgcam`
-  durum satırında uzaklığın okunup okunmadığı görünür.
-- 1.11: Handan çıkınca kamera girdiğin andaki kamerana tam olarak döner. Önceden aynı sayıda tıkla
-  geri çıkılıyordu, ama içeride duvarlar kamerayı içeri itiyor ve oyunun zoom'u oradan çalışıyor:
-  dönüş her seferinde başka yere düşüyordu. Artık girerken kameran RPG Camera'nın boştaki görüşünde
-  saklanır, çıkarken o görüş geri konur. İçeride hedef seçmek kamerayı yükseltir ama geri çekmez
-  (handaki kamera kaymasın diye). Savaşın tam kapıda bitmesi, içeride konuşma, savaşırken dışarı
-  çıkma ve /reload da tam dönüşle çalışır.
-- 1.10: Geri çekilme ve yaklaşma artık yükselme/alçalmayla aynı anda başlar, gecikip sert gelmez, handan
-  çıkınca kamera girmeden önceki yerine döner (önceden ötesine gidiyordu). Sebep: 1.7'den beri her
-  adımdan hemen önce kamera RPG Camera'nın görüşüne geçiriliyordu; oyun bir görüşe geçerken kısa bir
-  geçiş yapıyor ve o sırada verilen zoom gecikiyor ya da kayboluyordu. Artık bu geçiş sessiz bir anda
-  yapılır (konuşmadan ya da girişten bir saniye sonra), hedef kamerası senin kameranı 3 ve 4'ten boşta
-  olanında saklar; adım başlarken hiçbir görüşe geçilmez. RPG Camera'nın kendi geçişinden hemen sonra
-  bir adım gerekirse geçiş bitene kadar bekler. Dost hedeflerdeki yarım saniyelik bekleme kaldırıldı.
-- 1.9: 1.8 geri alındı; uzaklık yine 1.7'deki gibi. 1.8 yumuşaklık için zoom'u her karede küçük
-  parçalarla yapıyordu, ama oyun her çağrıyı en az bir tam adım saydı: kamera hedefte en uzağa, handa
-  karakterin içine gidiyordu. 1.9 ilk girişte bir kereliğine kamerayı varsayılan görüşüne (görüş 5)
-  koyar ve 1.8'in bıraktığı yanlış bilgiyi siler.
-- 1.8 (geri alındı): zoom'u her karede küçük adımlarla yapmayı denedi.
-- 1.7: ImmersiveDialogUI'nin iki kamerası (diyalog ve varsayılan) artık hiç değişmez. 1.6 konuşmada,
-  konuşmadan sonra ve handa onların görüşü açıkken yakınlaşıp uzaklaşıyordu; oyun açık görüşü
-  kameranın hareketiyle güncellerse bu, kaydettiğin uzaklıkları kaydırıyordu (çıkışta da öyle
-  kaydediliyordu). Artık RPG Camera yalnızca kendi görüşünde (3) adım atar, konuşmada ve ondan sonra
-  hedefin kamerası bitene kadar karışmaz; tıklamadan önceki kamera görüş 4'te saklanır.
-- 1.6: Han ve şehir kamerası iki buçuk tık yaklaşır (1.5'in bir tıkı belli olmuyordu), yine 4
-  yardadan yakına gelmez. Konuşmada diyalog kamerası da iki tık geri çekilir; önce seçip konuşmak ile
-  doğrudan sağ tıklamak artık aynı görünür (dost bir hedefte geri çekilme yarım saniye bekler, diyalog
-  kamerasının üstüne denk gelsin diye). 1.5'in bir tık ayarı bir kereliğine 2.5'e çekilir.
-- 1.5: Hedefe bakarken iki tık geri çekilir ve bitince tıklamadan önceki kameraya döner (açı da;
-  1.4 açıyı ImmersiveDialogUI'nin varsayılan görüşünden alıyordu, dar yerlerde çirkin duruyordu).
-  Savaştan sonra 5 saniye bekleme, küçük hayvanlar yok sayılır, geri çekilme yükselmeyle aynı sürede
-  (oyunun zoom hızı o an için ayarlanıp geri konur). Binekte üç tık geri, handa ve şehirde bir tık
-  yakın ve biraz alçak. 1.4'ün bir tık ayarı bir kereliğine ikiye çekilir.
-- 1.4: Geri çekilme fare tekerleğinin bir tıkına indi (1.3'te 2,5'ti, fazlaydı). Seçim bitince kamera
-  aynı miktarda yakınlaşmak yerine varsayılan görüşüne (görüş 5) döner; 1.3'te dönüş her seferinde biraz
-  kayıyordu. 1.3'ün 2,5 ayarı bir kereliğine 1'e çekilir.
-- 1.3: Hedefe bakarken (bir şey seçince ya da savaşta) kamera biraz yükselmenin yanında biraz da geri
-  çekilir; seçim kalkınca bıraktığın uzaklığa döner. 1.12 kameranın uzaklığını okuyamadığı için ne kadar
-  geri çekildiği kaydedilir (/reload ve çıkış-girişte de doğru döner). `/rpgcam zoom` ile ayarlanır.
-- 1.2: Sallanma yarıdan da aza indi (adımlar, nefes, darbe ve iniş daha hafif). UnitXP'nin Reset
-  Camera düğmesi artık kamerayı ortaya değil, RPG Camera'nın ilk ayarına döndürüyor; 1.1'de bu
-  düğmeyle ortaya alınmış omuz kamerası bir kereliğine geri konuyor.
-- 1.1: Adımlarla sallanma, binekte dörtnal ritmi, dururken nefes, sert darbede sarsıntı, düşüşte
-  yaylanan iniş; binek kamerası. Hareketin hepsi `/rpgcam sway | breathe | shake | calm` ile
-  ayarlanır.
-- 1.0: İlk sürüm.
+## Changes
+See [CHANGELOG.md](CHANGELOG.md).

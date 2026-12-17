@@ -1,33 +1,30 @@
 # NewLevelFrame
 
-Seviye atladığınızda ekranın üst ortasında süslü bir pencere içinde "You've Reached / Level N"
-yazısı gösterir (dil istemcinin diline göre: İngilizce, Rusça, Almanca, Fransızca, İspanyolca,
-Korece, Çince). 2 saniyede belirir, 5 saniye kalır, 2 saniyede kaybolur.
+When you level up, an ornate frame at the top of the screen says "You've Reached / Level N".
 
-## Kullanım
+**Version** 1.3 · **By** alchem1ster (changed for this install) · **Needs** nothing · **Saved** nothing
 
-- Kendiliğinden çalışır (`PLAYER_LEVEL_UP`).
-- `/lvltest`: pencereyi şu anki seviyenizle dener.
+## What it does
+- Shows on `PLAYER_LEVEL_UP`, in the client's language (English, Russian, German, French, Spanish,
+  Korean, Chinese). It fades in over 2 seconds, stays 5, fades out over 2.
+- While Cinematic Travel's or ImmersiveDialogUI's black bands are on screen (most often: a quest handed
+  in during a dialog makes you level), it is drawn above them; otherwise in the background layer, under
+  every other window, without catching the mouse.
 
-## Diğer eklentilerle uyum
+## Commands
+| Command | What it does |
+|---|---|
+| `/lvltest` | Shows the frame with your current level |
 
-- Pencere en alttaki BACKGROUND katmanındadır; diğer pencerelerin altında kalır, fareyi engellemez.
-- ElegantSubZones'un bölge yazısı da ekranın üstündedir; seviye atlama ve bölge değişimi aynı anda
-  olursa kısa bir süre üst üste gelebilir.
-- Eklenti global `print` fonksiyonunu tanımlar (mesajı sohbet penceresine yazar). Bu kurulumda
-  başka eklentiler de `print` kullandığı için olduğu gibi bırakıldı.
+## With other addons
+- ElegantSubZones' place name is at the top of the screen too; a level-up and a new place at the same
+  moment overlap for a short while.
+- The addon defines a global `print` (it writes to the chat frame). Other addons here use `print` as
+  well, so it is left as it is.
 
-## Bu kurulumda yapılan değişiklikler
-- 1.3 (11 Aralık 2026): Cinematic Travel'ın ya da ImmersiveDialogUI'nin siyah bantları ekrandayken
-  (en sık: diyalogda görev teslim edip seviye atlamak) pencere bantların üstünde (DIALOG) çizilir;
-  önceden "You've Reached" başlığı bandın arkasında kalıyordu. Bant yokken eskisi gibi BACKGROUND.
+## Notes
+This folder's `.gitignore` ignores `*.md` files. This README is already in git; a new `.md` file here
+must be added by force, e.g. `git add -f NewLevelFrame/CHANGELOG.md`.
 
-- `NewLevelFrame.toc` ve `main.lua` dosyalarının başındaki UTF-8 BOM kaldırıldı. BOM yüzünden
-  istemci ilk satırı (`## Interface: 11200`) okuyamıyor, onu yüklenecek bir dosya adı sanıyordu
-  (`.toc` "çözülemeyen dosya" sorunu buydu); eklenti "güncel değil" sayılabiliyordu ve `main.lua`
-  Lua tarafından hatalı bulunabiliyordu. Listelenen iki dosya (`localization.lua`, `main.lua`) mevcut.
-- Seviye sayısı `%d` biçimine sayı olarak veriliyor (`tonumber`).
-- Pencere kaybolduktan sonra gizleniyor (önceden saydam halde açık kalıyordu).
-
-Not (bakımcı için): bu klasördeki `.gitignore` `*.md` dosyalarını yok sayar; bu README'yi git'e
-eklemek için `git add -f NewLevelFrame/README.md` gerekir.
+## Changes
+See [CHANGELOG.md](CHANGELOG.md).

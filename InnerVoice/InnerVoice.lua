@@ -1,4 +1,4 @@
--- Inner Voice 1.0 (WoW 1.12.1)
+-- Inner Voice 1.4 (WoW 1.12.1)
 -- Your character's thoughts, written to your own chat frame. Nobody else sees them.
 -- Lines live in Lines.lua. Slash: /iv  or  /innervoice
 
@@ -16,6 +16,7 @@ local DEFAULTS = {
 	level = true, trainer = true, lowhp = true, armor = true, skull = true,
 	flight = true, sky = true, death = true,
 	companion = true,
+	meal = true,   -- 1.4
 }
 -- slash name -> setting, and a few words for the help text
 local TOGGLES = {
@@ -28,6 +29,7 @@ local TOGGLES = {
 	{ "sky", "dawn and dusk" },
 	{ "death", "death and coming back" },
 	{ "companion", "your pet and your ammunition" },
+	{ "meal", "sitting down to eat or drink" },
 }
 
 local IV = CreateFrame("Frame", "InnerVoiceFrame")
@@ -443,6 +445,40 @@ local function SkyHour()
 	return (GetGameTime())
 end
 
+-- ------------------------------------------------------------
+-- 1.4: a meal. The game's "Food" and "Drink" buffs (its own spell names) are on you while you sit and
+-- eat or drink; their names are read from a hidden tooltip. One thought as you sit down, at most every
+-- fifteen minutes; none on a /reload in the middle of a meal.
+-- ------------------------------------------------------------
+
+local scan
+local function MealNow()
+	if not GetPlayerBuff then return nil end
+	if not scan then scan = CreateFrame("GameTooltip", "InnerVoiceScanTip", nil, "GameTooltipTemplate") end
+	local line = getglobal("InnerVoiceScanTipTextLeft1")
+	local found, i
+	for i = 0, 31 do
+		local b = GetPlayerBuff(i, "HELPFUL")
+		if b and b >= 0 then
+			scan:SetOwner(WorldFrame, "ANCHOR_NONE")
+			scan:ClearLines()
+			scan:SetPlayerBuff(b)
+			local name = line and line:GetText()
+			if name == "Food" then return "meal" end   -- eating (drinking too, maybe): a meal
+			if name == "Drink" then found = "drink" end
+		end
+	end
+	return found
+end
+
+local function OnAuras()
+	local now = MealNow()
+	local was = IV.meal
+	IV.meal = now
+	if not DB.meal or not now or was then return end
+	if Ready("meal", 900) then Think(now, 2, true) end
+end
+
 local function Slow(now)
 	-- landing after a flight
 	local onTaxi = UnitOnTaxi("player") and true or false
@@ -489,7 +525,8 @@ end)
 
 local EVENTS = { "ADDON_LOADED", "VARIABLES_LOADED", "PLAYER_ENTERING_WORLD", "PLAYER_LOGOUT",
 	"PLAYER_LEVEL_UP", "TRAINER_SHOW", "ZONE_CHANGED_NEW_AREA", "UNIT_HEALTH", "UPDATE_INVENTORY_ALERTS",
-	"PLAYER_TARGET_CHANGED", "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST", "UNIT_PET", "UNIT_HAPPINESS" }
+	"PLAYER_TARGET_CHANGED", "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST", "UNIT_PET", "UNIT_HAPPINESS",
+	"PLAYER_AURAS_CHANGED" }
 local ei
 for ei = 1, getn(EVENTS) do IV:RegisterEvent(EVENTS[ei]) end
 
@@ -515,6 +552,7 @@ IV:SetScript("OnEvent", function()
 		end
 		IV.ready = true
 		OnPet(true)
+		IV.meal = MealNow()   -- 1.4: a meal going on through a /reload is not a new one
 	elseif event == "PLAYER_LOGOUT" then
 		Remember()
 		DB.logout = time()
@@ -542,6 +580,8 @@ IV:SetScript("OnEvent", function()
 		end
 	elseif event == "PLAYER_ALIVE" or event == "PLAYER_UNGHOST" then
 		IV.aliveAt = GetTime() + 1
+	elseif event == "PLAYER_AURAS_CHANGED" then
+		if IV.ready then OnAuras() end
 	end
 end)
 
@@ -552,7 +592,7 @@ end)
 local TEST_CATS = { "wakeRested", "wakeRough", "nap", "wakeGhost", "wakeDungeon", "firstLogin", "level", "trainer",
 	"trainerCity", "lowHealth", "death", "alive", "armorYellow", "armorRed", "skull", "landing", "dawn", "dusk",
 	"mount40", "mount60", "level10", "level60",
-	"petNew", "petHurt", "petDead", "petRevived", "petHungry", "ammoLow", "ammoOut" }
+	"petNew", "petHurt", "petDead", "petRevived", "petHungry", "ammoLow", "ammoOut", "meal", "drink" }
 
 local function OnOff(v) return v and "|cff40ff40on|r" or "|cffff4040off|r" end
 

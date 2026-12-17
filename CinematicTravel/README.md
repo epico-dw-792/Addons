@@ -1,107 +1,80 @@
 # Cinematic Travel
 
-Uçuş yollarında (gryphon/wyvern/hippogryph) bütün arayüzü gizler, ekranın üstüne ve altına
-sinematik siyah bantlar koyar; iniş yapınca arayüzü geri getirir. Ayrıca bir kamp ateşinin
-(**Cozy Fire** etkisi) yanında oturunca "huzur modu" açılır: arayüz gizlenir, siyah bantlar gelir
-ve InnkeeperRumors'un söylenti kitabı (notice board) açılır.
+On a flight path (gryphon, wind rider, hippogryph) the whole interface is hidden and black cinematic
+bands close in at the top and bottom of the screen; when you land it all comes back. Sitting down by a
+camp fire (the **Cozy Fire** effect) starts a "rest mode": the interface hides, the bands come, and
+Innkeeper Rumors' book opens.
 
-## Kullanım
+**Version** 1.1 · **By** Mert (changed for this install) · **Needs** nothing (Innkeeper Rumors for the camp fire) · **Saved** `CinematicTravelDB`
 
-- **Uçuş:** Hiçbir şey yapmanıza gerek yok. Uçuş başlayınca (`UnitOnTaxi`) mod kendiliğinden açılır,
-  inince kapanır. Uçuşun başında hedef temizlenir.
-- **Kamp ateşi:** Cozy Fire etkisi üzerinizdeyken `/sit` yazın ya da otur/kalk tuşuna (varsayılan **X**)
-  basın. Kitap açılır; bu bölgede hanciden söylenti dinlediyseniz "Rumors", dinlemediyseniz "Taken"
-  sekmesiyle açılır.
-  Mod şu durumlarda biter: kitabı kapatınca (Esc), `/stand` ya da X ile kalkınca, ateşten
-  uzaklaşınca (etki gidince), savaşa girince veya ölünce.
-- **Esc** (1.1): mod sürerken arayüzü geri getirir. Uçuşta o uçuş için (sonraki uçuş yine sinematik),
-  kamp ateşinde modu bitirir. Oyun menüsü açılmaz; ikinci Esc menüyü açar. Yalnızca gerçek Esc
-  (ya da menü düğmesi) sayılır: uçarken haritayı ya da bir pencereyi açmak, Alt+Z modu bitirmez.
-- **Ateşin başına otur düğmesi** (1.1): Cozy Fire etkisi varken ayaktaysan ekranın ortasının biraz
-  altında bir kamp ateşi simgesi çıkar; tıklayınca oturursun ve huzur modu başlar.
-  `/ctravel sitbutton off` gizler, `/ctravel sitbutton on` geri getirir.
-- **`/ctravel`** (ya da `/cinematictravel`): acil durum düğmesi. Uçuş sırasında arayüzü o uçuş için
-  geri getirir, tekrar yazınca yeniden gizler. Kamp ateşi modundaysa modu bitirir. Hiçbir mod
-  açık değilken yazılırsa arayüzün görünür olduğunu söyler (gizli kalmış bir şey varsa geri açar).
+## How to use
+- **Flights:** nothing to do. The mode starts when a flight starts (`UnitOnTaxi`) and ends when you
+  land. Your target is cleared at take-off.
+- **Camp fire:** with Cozy Fire on you, type `/sit` or press sit/stand (**X** by default). The book
+  opens: on "Rumors" if you heard an innkeeper in this land, otherwise on "Taken". The mode ends when
+  you close the book (Esc), stand up (`/stand` or X), walk away from the fire (the effect goes), a fight
+  starts, or you die.
+- **Esc** (1.1): brings the interface back while a mode is on: in flight for that flight only (the
+  next flight is cinematic again); at a camp fire it ends the mode. The game menu does not open; a
+  second Esc opens it. Only a real Esc (or the menu button) counts: opening the map or a window in
+  flight, or Alt+Z, does not end the mode.
+- **Sit-by-the-fire button** (1.1): with Cozy Fire on you and standing, a camp fire icon shows a little
+  below the middle of the screen; click it to sit and start the rest mode.
 
-## Neler gizlenir, neler gizlenmez
+## Commands
+| Command | What it does |
+|---|---|
+| `/ctravel` (or `/cinematictravel`) | The emergency button. In flight: the interface back for that flight; again: hidden again. At a camp fire: ends the mode. With no mode on: says the interface is visible (and shows anything left hidden) |
+| `/ctravel sitbutton off` · `on` | Hides or brings back the sit-by-the-fire button |
 
-- `UIParent`'in görünen bütün alt çerçeveleri (WIIIUI'nin çerçeveleri, eylem çubukları, minimap,
-  sohbet pencereleri, birim çerçeveleri, çantalar...) ve WIIIUI'nin UIParent'e taşıdığı simgeler
-  (dinlenme/savaş/PvP/lider simgeleri) gizlenir.
-- **Hiç gizlenmeyenler:** 3B dünya, hata yazıları, GameTooltip, onay pencereleri (StaticPopup:
-  grup daveti, diriltme, çağırma...), ImmersiveDialogUI'nin klavye dinleyicisi (`DGossipKeyFrame`),
-  söylenti kitabı (`InnkeeperRumorBoard`), bölge yazıları (ElegantSubZones, ZoneIntro ve oyunun
-  kendi yazısı - uçarken bölge adları sinematik olarak görünmeye devam eder), oyunun ara sahneleri,
-  ve hiçbir şey çizmeyen zamanlayıcı çerçeveleri (ör. WIIIUI'nin düşük can uyarısı; gizlenirse
-  zamanlayıcıları dururdu).
-- **AI_VoiceOver** çerçeveleri gizlenmez, sadece görünmez yapılır (alpha 0); böylece seslendirme
-  ve müzik sesi kaydırması çalışmaya devam eder. İnişte, AI_VoiceOver bu arada kendi saydamlığını
-  değiştirmediyse eski hali geri verilir.
-- Siyah bantlar (1.1) ekran yüksekliğinin **%18**'i: ImmersiveDialogUI'nin diyalog bantları ve ZoneIntro ile
-  aynı. 0,4 saniyede kayarak gelir ve gider.
-- Siyah bantlar **HIGH** katmanındadır: söylenti kitabı (DIALOG) ve ZoneIntro sahnesi (FULLSCREEN)
-  bantların üstünde görünür. WIIIUI sohbet pencerelerini DIALOG katmanına koyar; mod sürerken
-  sohbet pencereleri gizli olduğu için bantların üstüne taşmaz. Uçuşta Enter'a basıp yazarsanız
-  yazı kutusu görünür.
+## What is hidden, what is not
+- Hidden: every visible child frame of `UIParent` (WIIIUI's frames, action bars, minimap, chat windows,
+  unit frames, bags ...) and the icons WIIIUI moves onto UIParent (rest, combat, PvP, leader).
+- **Never hidden:** the 3D world, error texts, GameTooltip, confirmation pop-ups (StaticPopup: a group
+  invite, a resurrection, a summon ...), ImmersiveDialogUI's key listener (`DGossipKeyFrame`), the rumor
+  book (`InnkeeperRumorBoard`), place names (ElegantSubZones, ZoneIntro and the game's own: the lands
+  you fly over are still named, cinematically), the game's cut scenes, and timer frames that draw
+  nothing (e.g. WIIIUI's low-health warning; hidden, their timers would stop).
+- **AI_VoiceOver**'s frames are not hidden, only made invisible (alpha 0), so the voices and the music
+  ducking go on. On landing their old transparency comes back, unless AI_VoiceOver changed it meanwhile.
+- The bands (1.1) are **18%** of the screen's height, the same as ImmersiveDialogUI's dialog bands and
+  ZoneIntro's. They slide in and out in 0.4 seconds.
+- The bands are in the **HIGH** layer: the rumor book (DIALOG) and ZoneIntro's scene (FULLSCREEN) show
+  above them. WIIIUI puts chat windows in the DIALOG layer; they are hidden during a mode, so they do not
+  spill over the bands. Press Enter in flight to type and the edit box shows.
 
-## Geri getirme kuralları
+## What comes back
+- Only frames the mode hid come back. A frame closed before the flight (by you or another addon) stays
+  closed.
+- A frame its owner closed during the mode (e.g. someone left the group and a party frame closed) does
+  not come back on landing.
+- A frame opened during the mode (a bag or the character window opened in flight) stays visible.
+- NPC windows (gossip, quest, merchant, taxi, bank, mail, trainer, auction ..., ImmersiveDialogUI's D*
+  windows) do not come back: when hidden, the game ends the conversation, and reopened they would be
+  empty. Without a target the target frame stays closed too.
+- On logout, `/reload` or a lost connection (`PLAYER_LOGOUT`) with a mode on, the interface is brought
+  back first, so addons that save their visibility (e.g. pfQuest's tracker) do not save "hidden".
+- Every half second a safety check: with no mode on, nothing may stay hidden. An `OnShow` error in one
+  frame does not stop the others from coming back.
 
-- Sadece modun gizlediği çerçeveler geri açılır. Uçuştan önce kapalı olan (sizin ya da başka bir
-  eklentinin kapattığı) çerçeve kapalı kalır.
-- Mod sürerken sahibi tarafından kapatılan çerçeve (ör. gruptan biri ayrıldı, parti çerçevesi
-  kapandı) inişte açılmaz.
-- Mod sürerken açılan çerçeve (ör. uçarken açtığınız çanta veya karakter penceresi) görünür kalır,
-  inişte kaybolmaz.
-- NPC ile konuşma pencereleri (Gossip, Quest, Merchant, Taxi, Bank, Mail, Trainer, Auction...,
-  ImmersiveDialogUI'nin D* pencereleri) geri açılmaz: gizlendiklerinde oyun konuşmayı kapatır,
-  geri açılsalar boş kalırlardı. Hedefiniz yoksa hedef çerçevesi de açılmaz.
-- Çıkışta, `/reload`'da ya da bağlantı koparken (PLAYER_LOGOUT) mod açıksa arayüz önce geri
-  getirilir. Böylece görünürlüğünü kayıtlı ayarına yazan eklentiler (ör. pfQuest takip penceresi)
-  "gizli" diye kaydetmez; bir sonraki girişte arayüz eksik kalmaz.
-- Her 0,5 saniyede bir emniyet kontrolü yapılır: hiçbir mod açık değilse arayüz gizli kalamaz.
-  Bir çerçevenin `OnShow` hatası diğerlerinin geri açılmasını engellemez.
+## The camera
+Cinematic Travel never touches the camera: it hides the interface and draws the bands. In flight RPG
+Camera runs the camera (1.17): it centres it, draws back slowly after take-off for a wide shot, and on
+landing puts back the take-off camera, behind you. One camera, one owner: two addons moving it at once
+would spoil the settings. Neither touches ImmersiveDialogUI's saved cameras (views 2 and 5). With RPG
+Camera off, or `/rpgcam flight off`, the camera stays as it is in flight.
 
-## Kamera
+## With other addons
+- **Innkeeper Rumors** (unchanged by this addon): uses `InnkeeperRumors:ShowBoard(zone, silent, fromNpc)`,
+  `InnkeeperRumorBoard.tab` (1 Rumors, 2 Taken, 3 Journal, 4 Hidden) and `InnkeeperRumors_DB.heard[zone]`.
+  Without Innkeeper Rumors the camp fire mode never starts (the interface is not hidden for nothing).
+- **ShaguTweaks** (auto-dismount) calls `SitOrStand()` on "You must be standing to do that" to stand you
+  up. Cinematic Travel sees that error, knows you were sitting, and that stand-up does not start the
+  mode. The `SitOrStand` and `DoEmote` hooks are chained: the previous function gets all arguments and
+  its return values are passed back.
+- **ZoneIntro / ElegantSubZones:** a new land in flight shows its intro and name above the bands.
+- **WIIIUI:** WIIIUI's own show and hide chains (e.g. `WIIIUI_dummyFrame`) are kept; on landing the
+  portrait and bar texts come back.
 
-Cinematic Travel kameraya hiç dokunmaz: arayüzü gizler ve bantları koyar. Uçuşta kamerayı RPG Camera yönetir
-(1.17): kamerayı ortalar, kalkışta yavaşça uzaklaştırıp geniş çekim yapar, inince kalkıştaki kamerayı arkana
-dönük geri getirir. İki eklenti aynı kamerayı aynı anda oynatırsa ayarlar bozulabileceği için kamera tek yerde.
-ImmersiveDialogUI'nin kayıtlı kameralarına (görünüm 2 ve 5) iki eklenti de dokunmaz. RPG Camera kapalıysa ya da
-`/rpgcam flight off` yazılırsa uçuşta kamera olduğu gibi kalır.
-
-## Diğer eklentilerle uyum
-
-- **InnkeeperRumors** (dokunulmadı): şu sözleşme kullanılır: `InnkeeperRumors:ShowBoard(zone, silent, fromNpc)`,
-  `InnkeeperRumorBoard.tab` (1 Rumors, 2 Taken, 3 Journal, 4 Hidden), `InnkeeperRumors_DB.heard[zone]`.
-  InnkeeperRumors yüklü değilse kamp ateşi modu hiç açılmaz (arayüz boşuna gizlenmez).
-- **ShaguTweaks** (auto-dismount): "ayakta olmalısınız" hatasında `SitOrStand()` çağırıp sizi kaldırır.
-  Cinematic Travel bu hatayı görüp oturduğunuzu anlar; o kalkış kamp ateşi modunu başlatmaz.
-  `SitOrStand` ve `DoEmote` kancaları zincirlidir: önceki fonksiyon bütün argümanlarla çağrılır,
-  dönüş değerleri aynen geri verilir.
-- **ZoneIntro / ElegantSubZones:** uçarken yeni bir bölgeye girerseniz giriş sahnesi ve bölge adı
-  siyah bantların üstünde görünür.
-- **WIIIUI:** WIIIUI'nin kendi gizle/göster zincirleri (ör. `WIIIUI_dummyFrame`) korunur; inişte
-  portre ve çubuk yazıları geri gelir.
-
-## Bu kurulumda yapılan değişiklikler
-
-- Uçuş ve kamp ateşi modu üst üste gelince (kamp ateşindeyken uçuşa binmek) gizlenen çerçevelerin
-  listesi sıfırlanıyordu; o çerçeveler bir daha açılmıyordu (görünmez arayüz). Artık tek bir liste
-  ve tek karar noktası var; iki mod da bitince her şey geri gelir.
-- Gizlenen her çerçeve kaydedilir: mod sürerken sahibi kapatırsa kapalı kalır, sahibi/kullanıcı
-  açarsa görünür kalır (yukarıdaki kurallar). Başka eklentilerin çerçeveye yazdığı `Show`/`Hide`
-  değiştirmeleri korunur.
-- Onay pencereleri, bölge yazıları ve zamanlayıcı çerçeveleri artık gizlenmiyor; NPC pencereleri
-  listesi genişletildi.
-- Çıkış/`/reload` sırasında arayüz geri getiriliyor; ölüm ve savaşa giriş kamp ateşi modunu
-  hemen bitiriyor; geri açarken bir hatanın diğerlerini durdurmaması sağlandı.
-- Kitap kapandıktan sonra X ile kalkınca mod yeniden başlıyordu (SitOrStand aç/kapa düğmesidir);
-  artık oturma durumu takip ediliyor (yürüyünce, `/stand` ile ya da "ayakta olmalısınız" hatasıyla
-  güncellenir).
-- InnkeeperRumors yokken ya da kitap açılamazken arayüz yarım saniyeliğine gizlenip geri geliyordu;
-  artık hiç gizlenmiyor. Mod sadece kendi açtığı kitabı kapatır.
-- Siyah bantlar ekranın iki kenarına bağlandı (UI ölçeği/çözünürlük değişse de tam genişlik).
-- Buff tarayıcı tooltip her taramada yeniden bağlanıyor (sahibini kaybedince boş dönüyordu).
-- `SitOrStand`/`DoEmote` kancaları tam zincirli hale getirildi.
-- Yeni: `/ctravel`, `/cinematictravel` (yeni global: `SLASH_CINEMATICTRAVEL1/2`, `SlashCmdList.CINEMATICTRAVEL`).
+## Changes
+See [CHANGELOG.md](CHANGELOG.md).

@@ -1,0 +1,5 @@
+## Interface: 11200
+## Title: AutoXP
+## Notes: Sends .xp 1.0 to the server when you enter the world, for original (vanilla) XP rates.
+## Version: 1.1
+AutoXP.lua

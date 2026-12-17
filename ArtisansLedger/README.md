@@ -1,98 +1,89 @@
-# Artisan's Ledger (Zanaatkârın Defteri)
+# Artisan's Ledger
 
-Mesleklerin, becerilerin (silah, zırh, dil) ve itibarın tek bir açık kitapta. Blizzard'ın meslek
-penceresinin, karakter penceresindeki Skills ve Reputation sekmelerinin yerine geçer.
+Your trades, skills (weapons, armour, languages) and reputation in one open book. It takes the place of
+Blizzard's trade-skill window and the Skills and Reputation tabs of the character window.
 
-Görünüşü **Folio**'dan (Innkeeper Rumors ile aynı): koyu metal çerçeve, sol üstte altın halkada
-sekmeye göre değişen resim (açık mesleğin resmi, sınıfının resmi, tarafının sancağı), metal başlık
-çubuğunda sekmenin adı, kırmızı X, alttan sarkan sekmeler; içeride büyü kitabının iki sayfası,
-ortada kurdele, üstte ahşap şerit (arama, filtre, sayılar, açık mesleğin rütbe çubuğu).
+**Version** 1.2.1 · **By** epico-dw-792 (written for this install) · **Needs** Folio · **Works with** Innkeeper Rumors · **Saved** `ArtisansLedgerDB` (per character)
 
-Kitabın altında üç sekme var: **Professions · Skills · Reputation**.
+## What it looks like
+The look comes from **Folio** (the same as Innkeeper Rumors): a dark metal frame, a picture in the gold
+ring at the top left that follows the tab (the open trade's picture, your class's picture, your
+faction's banner), the tab's name on the metal title bar, a red X, tabs hanging below; inside, the two
+pages of a spellbook with a ribbon in the fold, and a wooden strip on top (search, filter, counts, the
+open trade's rank bar).
 
-## Tuşlar
-| Tuş | Ne açar |
+Three tabs below the book: **Professions · Skills · Reputation**.
+
+## Keys
+| Key | Opens |
 |---|---|
-| **K** | Skills sekmesi (karakter penceresinin Skills sekmesi de buraya gelir) |
-| **U** | Reputation sekmesi (karakter penceresinin Reputation sekmesi de buraya gelir) |
-| **Shift+K** | Professions sekmesi (tuş boşsa ve mesleklere kendin tuş vermediysen) |
-| Bir mesleği açmak | Büyü kitabından Tailoring, Cooking, Enchanting... ya da kitaptan *Open* |
-| Ctrl + fare tekerleği | Kitabı büyütür/küçültür (yeri ve boyu hatırlanır) |
-| Esc | Kitabı kapatır |
+| **K** | Skills (the character window's Skills tab comes here too) |
+| **U** | Reputation (the character window's Reputation tab comes here too) |
+| **Shift+K** | Professions (if the key is free and you gave the trades no key yourself) |
+| Opening a trade | Tailoring, Cooking, Enchanting ... from the spellbook, or *Open* in the book |
+| Ctrl + mouse wheel | Makes the book bigger or smaller (place and size are remembered) |
+| Esc | Closes the book |
 
-Esc > Key Bindings > *Artisan's Ledger* altında üç sekmeye de istediğin tuşu verebilirsin.
-Shift+K sadece o oturum için verilir; kayıtlı tuşlarına dokunulmaz. Kalıcı olsun istersen Key
-Bindings'te kendin ata.
+Under Esc > Key Bindings > *Artisan's Ledger* you can give each tab any key. Shift+K is given for the
+session only; your saved keys are not touched. To make it permanent, bind it yourself.
 
 ## Professions
-- **Bir meslek açıkken:** solda tarifler, oyunun başlıklarıyla (Bags, Cloth...). Başlığa tıklayınca
-  katlanır, katlı başlıklar hatırlanır. Tarifin rengi ne kadar beceri vereceğini söyler (turuncu: her
-  seferinde, sarı: çoğu zaman, yeşil: arada bir, gri: artık vermez); kâğıtta okunsun diye renkler
-  koyulaştırıldı. Yanındaki **[2]** elindeki malzemeyle kaç tane yapabileceğin.
-- **Sağ sayfa:** tarifin ikonu (üstüne gelince eşyanın bilgisi, Shift+tık sohbete link), kaç tane
-  çıktığı, bekleme süresi, gereken alet (yoksa kırmızı), açıklama, malzemeler. Her malzemede
-  *"You have 1 of 2, 1 more needed"*; eksik olan kırmızı ve soluk ikonlu.
-- **Düğmeler:** `-` `[1]` `+` kaç tane, *Create*, *Create All*, *Your Trades* (mesleği kapatıp
-  listene döner). Enchanting'de *Enchant*.
-- **Filter:** *I have the reagents* (yapabildiklerin) ve *It still teaches me* (gri olmayanlar).
-  Hatırlanır.
-- Arama kutusu tarif adlarında arar. Çanta değiştikçe sayılar kendiliğinden yenilenir.
-- **Açık meslek yokken:** yeni arayüzün meslek kitabı gibi iki sayfaya yayılan şeritler. Solda iki
-  mesleğin: amblemi (bakır halkada resmi), adı, rütbesi ("Journeyman Tailoring"), çubuğu ve onu açan
-  büyüler (Tailoring; Enchanting'de Disenchant da; Mining'de Smelting ve Find Minerals). Sağda
-  ikincil beceriler: Cooking (Basic Campfire ile), Fishing, First Aid; öğrenmediysen nereden
-  öğreneceğin yazar. Amblem ya da büyü düğmesi o mesleği açar.
-- Diğer sekmelere geçince açık meslek kapanmaz; geri dönünce yerinde durur. Kitabı kapatınca kapanır.
-- Hunter'ın **Beast Training** penceresi Blizzard'ın kendi penceresi olarak kalır.
+- **With a trade open:** recipes on the left, under the game's own headings (Bags, Cloth ...). Click a
+  heading to fold it; folded headings are remembered. The **coloured dot** before each recipe tells how
+  much skill it gives, in the game's own colours: orange every time, yellow often, green now and then,
+  grey no longer (the tooltip says it in words too). A recipe you lack the reagents for is **faded**;
+  otherwise a green **[2]** after it: how many you can make with what you carry.
+- **Right page:** the recipe's icon (hover it for the item, Shift-click to link it), the same coloured
+  dot before its name, below it a short remark by someone who made it before (every recipe of every
+  trade in 1.12 has its own; a recipe the server added gets one of its trade's general lines), how many
+  it makes, its cooldown, the tool it needs (red if missing), a description and the reagents. Each
+  reagent says *"You have 1 of 2, 1 more needed"*; a missing one is red with a faded icon.
+- **Buttons:** `-` `[1]` `+` how many, *Create*, *Create All*, *Your Trades* (closes the trade and goes
+  back to your list). *Enchant* for Enchanting.
+- **Filter:** *I have the reagents* (what you can make) and *It still teaches me* (not grey).
+  Remembered.
+- The search box searches recipe names. Counts update by themselves when your bags change.
+- **With no trade open:** strips spread over both pages, like the modern trade book. On the left your
+  two trades: emblem (its picture in a copper ring), name, rank ("Journeyman Tailoring"), bar, and the
+  spells that open it (Tailoring; Enchanting also Disenchant; Mining also Smelting and Find Minerals).
+  On the right the secondary skills: Cooking (with Basic Campfire), Fishing, First Aid; not learned
+  yet, it says where to learn it. The emblem or a spell button opens that trade.
+- Switching tabs does not close an open trade; it is there when you come back. Closing the book closes
+  it.
+- The hunter's **Beast Training** window stays Blizzard's own.
 
 ## Skills
-Silah becerileri, sınıf becerileri, meslekler, ikincil meslekler, zırhlar, diller; her birinin
-yanında küçük resmi (kılıç, yay, zırh...). Sağ sayfada resmi altın çerçevede. Yanında rütbe /
-üst sınır ve ekipmandan gelen bonus (**40 / 45 +5**); tavana ulaşmış olanlar altın rengi. Sağ sayfada
-bar, açıklama ve kısa bir not. Meslekler için *Open* ve *Unlearn* (oyunun kendi onay sorusuyla).
+Weapon skills, class skills, trades, secondary trades, armour, languages, each with its small picture
+(sword, bow, armour ...), shown larger in a gold frame on the right page. Next to each its rank and cap
+and the bonus from gear (**40 / 45 +5**); skills at their cap are gold. On the right page a bar, a
+description and a short note. For trades *Open* and *Unlearn* (with the game's own confirmation).
 
 ## Reputation
-Her fraksiyonun yanında durumun (Friendly, Honored...) kendi renginde. Sağ sayfada bar, bir sonraki
-seviyeye ne kadar kaldığı, açıklama. Düğmeler: *Watch* (deneyim barının altında izle; izlediğin `*` ile
-işaretli), *At War / Make Peace* (savaşılabilen fraksiyonlarda), *Inactive / Active*.
+Every faction with its standing (Friendly, Honored ...) in its own colour. On the right page a bar, how
+far to the next standing, a description. Buttons: *Watch* (shown under the experience bar; the watched
+one is marked `*`), *At War / Make Peace* (for factions you can fight), *Inactive / Active*.
 
-## Komutlar
-| Komut | Ne yapar |
+## Commands
+| Command | What it does |
 |---|---|
-| `/ledger` | Professions sekmesi |
-| `/ledger skills`, `/ledger rep` | Diğer sekmeler |
-| `/ledger classic` | Blizzard'ın kendi pencerelerine döner (meslek, K, U). Tekrar yazınca deftere döner. |
-| `/ledger key` | Shift+K'yı mesleklere vermeyi açar/kapatır |
-| `/ledger reset` | Yer, boyut ve katlanmış başlıklar sıfırlanır |
+| `/ledger` | The Professions tab |
+| `/ledger skills`, `/ledger rep` | The other tabs |
+| `/ledger classic` | Back to Blizzard's own windows (trades, K, U). Type it again for the ledger |
+| `/ledger key` | Turns giving Shift+K to the trades on or off |
+| `/ledger reset` | Resets place, size and folded headings |
 
-## Diğer addon'larla uyumu
-- **Innkeeper Rumors:** aynı anda tek kitap açık durur; biri açılınca diğeri kapanır. İkisi de
-  DIALOG katmanında, WIIIUI'nin sohbet pencerelerinin üstünde.
-- Blizzard'ın meslek pencereleri yerine geçerken onların fonksiyonlarını zincirler, silmez.
-  `/ledger classic` her şeyi eski haline getirir.
-- K ve U için `ToggleCharacter` zincirlenir; karakter penceresinin diğer sekmeleri (Character, Pet,
-  Honor) Blizzard'da kalır.
-- Ayarlar karakter başına: `ArtisansLedgerDB`.
+## With other addons
+- **Innkeeper Rumors:** one book open at a time; opening one closes the other. Both are in the DIALOG
+  layer, above WIIIUI's chat windows.
+- Taking the place of Blizzard's trade windows, it chains their functions, it does not delete them.
+  `/ledger classic` puts everything back.
+- `ToggleCharacter` is chained for K and U; the character window's other tabs (Character, Pet, Honor)
+  stay Blizzard's.
+- **Adventurer's Journal** asks it whether a learned spell is a recipe, to write "I learned to make ...".
 
-## Kurulum
-Folio'yu da kur (zip'te var). Yeni addon ve yeni dokular olduğu için **oyunu tamamen kapatıp
-açman gerekir**; `/reload` yetmez.
+## How to install
+Install Folio too. A new addon with new textures: **quit the game and start it again**; `/reload` is
+not enough.
 
-## Sürümler
-**1.1.3** - Skills sekmesindeki *Unlearn* onayı kitabın arkasında kalmıyor (bkz. DEGISIKLIKLER.md).
-
-**1.1.2** - Meslek şeritleri temizlendi (yuvarlak köşeler, kenar, gölge); amblemler ince altın
-halkada. Bütün yuvarlak resimler aynı boyda. Tarif ve beceri sayfasındaki büyük ikon altın
-çerçevenin içine tam oturuyor. Listelerdeki başlıklar (Class Skills, Weapon Skills, Bags...) ince
-bir şeridin üstünde.
-
-**1.1.1** - Halkadaki resim ile sayfa başlıklarındaki resim her sekmede aynı (Professions: deri
-kitap, açık meslek: o mesleğin yuvarlak resmi, Skills: sınıfın resmi, Reputation: sancak). Şeritlerdeki
-amblemler de mesleğin aynı yuvarlak resmi. Büyük ikonların altın çerçevesi ikona oturuyor. Ortadaki
-kurdele düzgün (Folio 1.1).
-
-**1.1** - Folio görünüşü (metal çerçeve, portre, sarkan sekmeler, büyü kitabı sayfaları, kırmızı
-düğmeler, ince kaydırma çubukları). Meslek özeti şerit şerit, amblem ve büyü düğmeleriyle. Açık
-mesleğin rütbe çubuğu ahşap şeritte. Becerilerde küçük resimler. Kitap 1000x560.
-
-**1.0** - İlk sürüm: Professions, Skills ve Reputation tek kitapta.
+## Changes
+See [CHANGELOG.md](CHANGELOG.md).

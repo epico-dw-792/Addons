@@ -1,59 +1,47 @@
-# Atlas (Vanilla+ sürümü, Ace2)
+# Atlas (Vanilla+ build, Ace2)
 
-Atlas, oyun içinde zindan ve raid haritalarını gösteren bir **harita tarayıcısıdır**. Her harita için
-boss'ları, önemli NPC'leri, girişleri ve seviye aralığını listeler. Vanilla Plus için hazırlanmış bu
-sürümde zindan/raid haritalarının yanında giriş haritaları, dünya boss'ları (V+ boss'ları dahil),
-savaş alanları, zindan konumları, uçuş noktaları ve seviye rehberi haritaları da vardır.
+An in-game **map browser** for dungeons and raids. Each map lists its bosses, notable NPCs, entrances
+and level range. This Vanilla Plus build adds entrance maps, world bosses (V+ bosses too),
+battlegrounds, dungeon locations, flight paths and levelling-guide maps.
 
-## Kullanım
+**Version** 2.2.1 · **By** Dan Gilbert and the Atlas team, Vanilla+ build by Hawaiisa (changed for this install) · **Works with** AtlasLoot, ModernMapMarkers · **Saved** `AtlasOptions` (account-wide)
 
-- `/atlas` : Atlas penceresini açar / kapatır.
-- `/atlas options` (veya `/atlas opt`) : Seçenekler penceresini açar.
-- **Minimap düğmesi**: sol tık aç/kapa, orta tık seçenekler, sağ tıkla basılı tutup sürükleyerek
-  düğmeyi minimap çevresinde taşırsınız.
-- **Tuş atamaları** (Ana Menü > Tuş Ayarları > "Atlas Bindings"): Atlas'ı aç/kapa, Seçenekler,
-  Otomatik seçim (bulunduğunuz bölgenin haritasını açar).
-- Pencerede üstteki iki açılır menüden kategori ve harita seçilir; sağdaki listede arama yapılabilir.
-  Bir zindanın hem iç hem giriş haritası varsa "Giriş / Zindan" düğmesiyle aralarında geçilir.
+## How to use
+- **Minimap button:** left-click opens or closes, middle-click opens the options, hold right-click and
+  drag to move it around the minimap.
+- **Key bindings** (Main Menu > Key Bindings > "Atlas Bindings"): toggle Atlas, Options, Auto-select
+  (opens the map of where you are).
+- Pick a category and a map from the two drop-downs at the top; the list on the right can be searched.
+  If a dungeon has both an inside and an entrance map, the "Entrance / Dungeon" button switches between
+  them.
 
-### Seçenekler
+### Options
+Show the minimap button, auto-select (the map of the dungeon you are in when Atlas opens), right-click
+for the world map, show acronyms (e.g. [BRD]), keep the window on screen, map sorting (continent /
+group size / type / all / levelling guide), transparency, scale, the minimap button's position and
+radius.
 
-Minimap düğmesini göster, otomatik harita seçimi (Atlas açıldığında bulunduğunuz zindanın haritası),
-sağ tık ile dünya haritasına geç, kısaltmaları göster (ör. [BRD]), pencereyi ekran içinde tut,
-haritaları sıralama biçimi (kıta / grup boyutu / tür / tümü / seviye rehberi), şeffaflık, ölçek,
-minimap düğmesinin konumu ve yarıçapı. Ayarlar `AtlasOptions` içinde saklanır.
+When Atlas's version number changes, its settings go back to the defaults (the addon's own behaviour).
 
-Not: Atlas'ın sürüm numarası değiştiğinde ayarlar varsayılana döner (eklentinin özgün davranışı).
+## Commands
+| Command | What it does |
+|---|---|
+| `/atlas` | Opens or closes the Atlas window |
+| `/atlas options` (or `/atlas opt`) | Opens the options |
 
-## Bu kurulumdaki diğer eklentilerle ilişkisi
+## With other addons
+- **AtlasLoot** adds loot lists to the Atlas window. For that it replaces Atlas's `Atlas_Refresh`,
+  `Atlas_OnShow` and `AtlasScrollBar_Update` with its own (on purpose). Click a boss row with a bag icon
+  to open that boss's loot.
+- **ModernMapMarkers:** clicking a dungeon, raid or world boss mark on the world map opens the right map
+  in Atlas. The window is lifted to FULLSCREEN for that time so it shows over the world map, and goes
+  back to its layer when Atlas closes.
+- **MinimapButtonFrame / WIIIUI:** button-collecting addons may collect Atlas's minimap button; the
+  minimap and bottom bar layout belong to WIIIUI.
+- While loading (its own behaviour) Atlas sets `MultiBarBottomLeft/Right`, `MultiBarLeft/Right` and
+  `MainMenuBarOverlayFrame` to MEDIUM so the action bars do not cover its window. This happens at the
+  very start of the session; if WIIIUI or ShaguTweaks, loaded later, set those bars themselves, theirs
+  wins.
 
-- **AtlasLoot**: Atlas penceresine ganimet (loot) listelerini ekler. Bunun için Atlas'ın
-  `Atlas_Refresh`, `Atlas_OnShow` ve `AtlasScrollBar_Update` fonksiyonlarını kendi sürümleriyle
-  değiştirir (bilinçli ve beklenen bir durum). Yanında çanta simgesi olan boss satırına tıklayınca o
-  boss'un ganimeti açılır.
-- **ModernMapMarkers**: Dünya haritasındaki zindan/raid/dünya boss'u işaretine tıklayınca Atlas'ta
-  doğru haritayı açar. Pencere o sırada dünya haritasının üstünde görünsün diye geçici olarak üst
-  katmana (FULLSCREEN) alınır; Atlas kapanınca eski katmanına döner.
-- **MinimapButtonFrame / WIIIUI**: Atlas'ın minimap düğmesi minimap düğmesi toplayan eklentilerce
-  toplanabilir; minimap ve alt çubukların yerleşimi WIIIUI'ye aittir.
-- Atlas yüklenirken (özgün davranış) `MultiBarBottomLeft/Right`, `MultiBarLeft/Right` ve
-  `MainMenuBarOverlayFrame` çerçevelerinin katmanını MEDIUM yapar ki eylem çubukları Atlas
-  penceresinin üstüne çıkmasın. Bu, oturumun en başında olur; daha sonra yüklenen WIIIUI veya
-  ShaguTweaks bu çubuklar için kendi ayarını yaparsa onların ayarı geçerli olur.
-
-## Bu kurulumda yapılan değişiklikler
-
-- Kullanılan Lua dosyalarının başındaki UTF-8 BOM işareti kaldırıldı (AceAddon-2.0, Babble-Boss-2.2,
-  Babble-Zone-2.2 ve deDE/frFR/zhCN/zhTW/ruRU dil dosyaları). İçerik değişmedi.
-- `Atlas.lua`: `AtlasFrameDropDown_OnClick` içinde yanlışlıkla global olan `i` değişkeni yerel yapıldı
-  (başka eklentilerin `i` değişkenini ezmesin diye).
-- `Atlas.lua`: `Atlas_Refresh` artık geçersiz/eskimiş bir harita seçimiyle (ör. başka bir eklentinin
-  ayarladığı olmayan bir sıra numarası) çağrılırsa hata vermek yerine ilk haritaya döner.
-- `AtlasOptions.lua` ve `AtlasTitan.lua`: global `info` değişkeni yerel yapıldı.
-
-## 11 Aralık 2026 incelemesi
-
-- `Atlas.lua`: Atlas penceresindeki arama kutusu listeyi süzdüğünde, AtlasLoot boss satırlarının ganimetini
-  satırın ekrandaki sırasına göre buluyordu; bu yüzden aramadan sonra yanlış satırda çanta simgesi çıkıyor,
-  tıklayınca başka bir boss'un ganimeti açılıyordu. Artık her satırın asıl listedeki sırası da tutuluyor
-  (`ATLAS_SCROLL_INDEX`) ve AtlasLoot bunu kullanıyor. Arama ve görünüm aynı.
+## Changes
+See [CHANGELOG.md](CHANGELOG.md) for the changes made in this install.
