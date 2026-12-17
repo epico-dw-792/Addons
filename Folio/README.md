@@ -1,7 +1,8 @@
 # Folio
 
-The shared look of Innkeeper Rumors, Adventurer's Journal and Artisan's Ledger. On its own it shows
-nothing; those three use it (each has Folio in its `Dependencies` line and will not load without it).
+The shared look of Innkeeper Rumors, Adventurer's Journal, Artisan's Ledger and Looking Glass. On its
+own it shows nothing; those four use it (each has Folio in its `Dependencies` line and will not load
+without it).
 
 **Version** 1.2.4 · **By** epico-dw-792 (written for this install) · **Needs** nothing · **Saved** nothing
 

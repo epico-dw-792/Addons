@@ -1,5 +1,5 @@
 --[[
-    RPG Camera 1.24
+    RPG Camera 1.26
 
     The camera of a single-player RPG, on top of the UnitXP SP3 client mod:
     - with nothing selected it sits over your shoulder, low, and the world opens up beside you;
@@ -36,6 +36,8 @@
       hands; when the work (and its loot) is done it goes back;
     - 1.24: eating or drinking you sit down, and the camera comes down with you, as at a camp
       fire; when you get up it goes back. Neither of them zooms: only the height changes.
+    - 1.25: Looking Glass (the character screen) open, the camera turns round to your face, comes
+      nearer and puts you beside the screen; closed, the camera you had comes back whole, behind you.
 
     And it moves with you, as in The Witcher or Skyrim:
     - walking and running it sways with your steps: up and down once a step, side to side once
@@ -45,7 +47,8 @@
 
     The camera's place is moved with UnitXP SP3's own commands (side, height, pitch); without
     that mod this addon does nothing. How fast you move comes from SuperWoW's UnitPosition;
-    without SuperWoW the movement keys are watched instead (and falls are not felt).
+    without SuperWoW only whether you move is known, from your place on the map (and falls are
+    not felt).
     Tune the camera with UnitXP's buttons (/unitxp): with nothing selected you set the shoulder
     camera, with something selected the one that looks at it, on a mount the riding one.
 
@@ -76,6 +79,8 @@ local NEAREST = 4      -- yards: the inn camera never comes nearer than this
 local DROP = 0.12      -- 1.5: how much lower the inn camera is
 local GATHER_DROP = 0.44   -- 1.23: how much lower while gathering (four of UnitXP's height steps)
 local MEAL_DROP = 0.55     -- 1.24: how much lower at a meal, sitting (five steps)
+local MIRROR_SIDE = 0.55   -- 1.25: the mirror puts you this far right of the middle (five of UnitXP's side steps)
+local MIRROR_DIST = 4      -- 1.25: yards from you to the mirror camera
 local AFTER_FIGHT = 5  -- 1.5: seconds the fight camera stays after the fight
 -- camera views 3 and 4 are RPG Camera's (2 and 5 are ImmersiveDialogUI's)
 local QUIET = 1        -- 1.10: seconds after someone else's camera view before RPG Camera takes the camera into its own
@@ -117,7 +122,7 @@ local speed, vz = 0, 0
 local lastX, lastY, lastZ, sampleT = nil, nil, nil, 0
 local fastT, slowT, riding = 0, 0, false
 local zPeak, zPeakT, fallT, falling = nil, 0, 0, false
-local keys = { fwd = false, back = false, left = false, right = false, auto = false, walk = false }
+local mapX, mapY   -- 1.26: without SuperWoW, your place on the map at the last sample
 -- the motion itself
 local phase, stride, still, clock = 0, 0, 0, 0
 local shakeK, shakeT, shakeLeft = 0, 0, 0
@@ -164,6 +169,7 @@ local function Pose(m)
     if m == "rest" then return DB.rest end
     if m == "gather" then return DB.gather end   -- 1.23
     if m == "meal" then return DB.meal end       -- 1.24
+    if m == "mirror" then return DB.mirror end   -- 1.25
     if m == "travel" then return { h = 0, v = DB.idle.v, p = DB.idle.p } end
     return DB.idle
 end
@@ -190,10 +196,22 @@ end
 -- how fast you go, and falling
 -- ------------------------------------------------------------
 
-local function KeySpeed()
-    local moving = keys.fwd or keys.back or keys.left or keys.right or keys.auto
-    if not moving then return 0 end
-    return keys.walk and 2.5 or K.RUN
+-- 1.26: without SuperWoW. 1.0-1.25 wrapped the movement keys' functions (MoveForwardStart and the
+-- others) to know when you walk; those are the game's protected functions, and wrapped by an addon
+-- the key ends in "blocked from an action only available to the Blizzard UI" and you do not move
+-- (Looking Glass 1.0 met it on W). Now your place on the map tells whether you move (as the map was
+-- last set: a map turned to another zone gives no place, and the steps rest); how fast is not
+-- known there, so moving counts as running, as the keys did.
+local function MapSpeed()
+    if not GetPlayerMapPosition then return 0 end
+    local x, y = GetPlayerMapPosition("player")
+    if not x or not y or (x == 0 and y == 0) then
+        mapX, mapY = nil, nil
+        return 0
+    end
+    local moved = mapX and (x ~= mapX or y ~= mapY)
+    mapX, mapY = x, y
+    return moved and K.RUN or 0
 end
 
 local function Measure(dt)
@@ -227,7 +245,7 @@ local function Measure(dt)
             zPeak, zPeakT = z, now
         end
     else
-        s = KeySpeed()
+        s = MapSpeed()
     end
     if s then speed = speed + (s - speed) * mmin(1, sampleT * 8) end
     -- riding: mount speed for a while; it ends after a while slower
@@ -235,28 +253,6 @@ local function Measure(dt)
     if speed < 6 then slowT = slowT + sampleT else slowT = 0 end
     if fastT > 0.8 then riding = true elseif slowT > 1.5 then riding = false end
     sampleT = 0
-end
-
--- without SuperWoW: the movement keys
-local function HookMovement()
-    local function hook(name, fn)
-        local orig = getglobal(name)
-        if type(orig) ~= "function" then return end
-        setglobal(name, function(a1, a2, a3)
-            fn()
-            return orig(a1, a2, a3)
-        end)
-    end
-    hook("MoveForwardStart", function() keys.fwd = true keys.auto = false end)
-    hook("MoveForwardStop", function() keys.fwd = false end)
-    hook("MoveBackwardStart", function() keys.back = true keys.auto = false end)
-    hook("MoveBackwardStop", function() keys.back = false end)
-    hook("StrafeLeftStart", function() keys.left = true end)
-    hook("StrafeLeftStop", function() keys.left = false end)
-    hook("StrafeRightStart", function() keys.right = true end)
-    hook("StrafeRightStop", function() keys.right = false end)
-    hook("ToggleAutoRun", function() keys.auto = not keys.auto end)
-    hook("ToggleRun", function() keys.walk = not keys.walk end)
 end
 
 -- ------------------------------------------------------------
@@ -354,6 +350,9 @@ local quietAt = 0  -- 1.10: not before then is the camera taken into RPG Camera'
 local stepAt = 0   -- 1.10: RPG Camera turned to a view itself: no step before its blend is over
 local ours         -- RPG Camera itself is turning to or saving a view
 local held         -- someone else's camera view came: hands off until the target's camera ends
+-- 1.25: the mirror. want: Looking Glass is open; tried: the camera was taken into a view of RPG
+-- Camera's once already (a camera turned away cannot be; the mirror then only turns round)
+local mirror = { want = false, tried = false }
 -- 1.18: the flight being flown: when it began and its route ("from > to", from the flight map)
 local flightAt, flightKey, nextKey
 local noFlightShot   -- 1.18: /rpgcam panic on a flight: no wide shot for the rest of it
@@ -511,6 +510,51 @@ local function Resting()
     return IsResting and IsResting() and true or false
 end
 
+-- 1.25: the mirror (Looking Glass). The camera you have is kept whole in the one of RPG Camera's
+-- views that is not on, the way the flight camera keeps it (behind you: a camera turned away is
+-- not kept, 1.20); then the camera turns round to your face (the game's own FlipCameraYaw, which
+-- its key bindings use) and comes in to DB.mirrorDist yards, read from the camera just kept.
+-- false: not yet (the next look).
+local function MirrorStart()
+    if GetTime() < stepAt then return false end   -- a view just turned to: once its blend is over
+    if not Ours(activeView) and not mirror.tried then
+        mirror.tried = true
+        if TakeCamera() then return false end      -- into a view of its own first, the next look goes on
+    end
+    local kept
+    if Ours(activeView) then
+        local v = Other(activeView)
+        if MyView(v, true) then kept = v end
+    end
+    DB.mirrorView, DB.mirrorPre, DB.mirrorIn, DB.mirrorOn = kept, DB.zoomed or 0, 0, true
+    if FlipCameraYaw then FlipCameraYaw(180) end
+    local d = kept and LETTER[kept] and ReadDistance("cameraDistance" .. LETTER[kept])
+    local nearer = d and (d - (DB.mirrorDist or MIRROR_DIST)) or 0
+    if nearer > 0.5 and Step(-nearer, DB.inT) then DB.mirrorIn = nearer end
+    return true
+end
+
+-- the mirror is over: the camera turns round again, behind you, and the camera kept is put back
+-- (its distance and height); with none kept, the steps in are undone.
+-- 1.26: the turn round is undone first, always, by the game's own turn. 1.25 left it to the view
+-- put back, but a view brings back its distance and height at once and its angle only as you walk
+-- (the camera following turns to it, 1.16): closed standing still (with Esc), the camera went back
+-- out to its distance still looking at your face, until you walked or opened the screen again.
+-- Turned first, the camera is behind you whether the view turns it or not.
+local function MirrorBack()
+    if FlipCameraYaw then FlipCameraYaw(180) end
+    if DB.mirrorView then
+        local v = DB.mirrorView
+        MyView(v)
+        activeView = v
+        DB.zoomed = DB.mirrorPre or 0
+    else
+        if (DB.mirrorIn or 0) > 0 then Step(DB.mirrorIn, DB.outT) end
+    end
+    DB.mirrorOn, DB.mirrorView, DB.mirrorPre, DB.mirrorIn = nil, nil, nil, nil
+    mirror.tried = false
+end
+
 local function Zoom()
     -- 1.7: a conversation is ImmersiveDialogUI's (or yours): nothing moves while it lasts
     if UnitExists("npc") then return end
@@ -518,6 +562,9 @@ local function Zoom()
     -- in (an inn or a city, or anywhere else), so nothing is put back or stepped for them
     local zm = mode
     if zm == "gather" or zm == "meal" then zm = (DB.restCam and Resting()) and "rest" or "idle" end
+    -- 1.25: the mirror is not the inn's: an inn camera kept at the door comes back first (its view is
+    -- the one the mirror keeps yours in), and is kept again when the mirror is over
+    if zm == "mirror" then zm = "idle" end
     if held then
         if mode == "focus" then return end
         held = nil
@@ -592,6 +639,18 @@ local function Zoom()
         if not MyView(v, true) then return end
         DB.innView = v
         DB.innPre = DB.zoomed or 0
+    end
+    -- 1.25: the mirror (Looking Glass): after your own camera is back from a target's, before the
+    -- flight's. While it is up nothing else zooms; when it is over (also with RPG Camera turned off
+    -- meanwhile) your camera comes back, once a step still running is over (1.22).
+    local mirroring = DB.on and mode == "mirror"
+    if not mirroring and DB.mirrorOn then
+        if stepping then return end
+        MirrorBack()
+    end
+    if mirroring then
+        if not DB.mirrorOn then MirrorStart() end
+        return
     end
     -- 1.17: taking off (after the inn's camera, when you fly from a town, is back)
     if flying and not DB.flightView and (DB.flightZoom or 0) > 0 and not noFlightShot then
@@ -705,9 +764,14 @@ end
 local function Panic()
     held = nil
     anim = nil
+    -- 1.26: the mirror's turn round is undone too (a view put back does not turn the camera while
+    -- you stand, see MirrorBack)
+    if DB.mirrorOn and FlipCameraYaw then FlipCameraYaw(180) end
     DB.home, DB.homeView, DB.preZoom = nil, nil, nil
     DB.innView, DB.innPre, DB.restIn = nil, nil, nil
     DB.flightView, DB.flightPre = nil, nil
+    DB.mirrorOn, DB.mirrorView, DB.mirrorPre, DB.mirrorIn = nil, nil, nil, nil   -- 1.25
+    mirror.want, mirror.tried = false, false
     DB.zoomed = 0
     if mode == "travel" then noFlightShot = true end
     SpeedBack()
@@ -724,6 +788,7 @@ RPGCamera_Panic = function()
     Panic()
     Print("the camera is back on your default view; nothing is owed.")
 end
+
 
 -- ------------------------------------------------------------
 -- 1.23/1.24: gathering, and meals
@@ -822,6 +887,7 @@ end
 local function Wanted()
     if UnitOnTaxi and UnitOnTaxi("player") then return "travel" end
     if UnitIsDeadOrGhost("player") then return "idle" end
+    if mirror.want and DB.mirrorCam then return "mirror" end   -- 1.25: Looking Glass is open
     if UnitAffectingCombat("player") or UnitExists("npc") then return "focus" end
     -- 1.23/1.24: before a target (the beast you skin may still be selected, a friend may be)
     if DB.gatherCam and Gathering() then return "gather" end
@@ -843,7 +909,7 @@ local function Look()
     if speedUntil and now > speedUntil + 10 then SpeedBack() end
     if UnitAffectingCombat("player") then fightAt = now end
     -- 1.23/1.24: gathering and a meal begin at once, also in the moments after a fight (skinning)
-    local busy = want == "gather" or want == "meal"
+    local busy = want == "gather" or want == "meal" or want == "mirror"
     if want ~= "focus" and mode == "focus" and want ~= "travel" and not busy then
         -- wait a moment: the next enemy may be selected right away; after a fight a little
         -- longer (looting, the next pull)
@@ -854,7 +920,7 @@ local function Look()
         idleSince = nil
     end
     if want ~= mode then
-        Go(want, (want == "focus" or want == "gather") and DB.inT or DB.outT)
+        Go(want, (want == "focus" or want == "gather" or want == "mirror") and DB.inT or DB.outT)
     end
     Zoom()
     -- 1.10: a quiet moment (no conversation, nothing changing for a second, no target's camera
@@ -911,6 +977,7 @@ local function ResetPose()
         or m == "rest" and "the inn camera is back to its first setting."
         or m == "gather" and "the gathering camera is back to its first setting."
         or m == "meal" and "the meal camera is back to its first setting."
+        or m == "mirror" and "the character screen's camera is back to its first setting."
         or "the shoulder camera is back to its first setting.")
 end
 
@@ -939,6 +1006,9 @@ local function RestOf(idle) return { h = idle.h, v = idle.v - DROP, p = idle.p }
 -- 1.23/1.24: only lower, never nearer or tilted (UnitXP's height steps are 0.11 each)
 local function GatherOf(idle) return { h = idle.h, v = idle.v - GATHER_DROP, p = idle.p } end
 local function MealOf(idle) return { h = idle.h, v = idle.v - MEAL_DROP, p = idle.p } end
+-- 1.25: the mirror looks at your face, so you stand right of the middle whichever shoulder you chose
+-- (Looking Glass fills the left half of the screen); height and pitch are the shoulder camera's
+local function MirrorOf(idle) return { h = -MIRROR_SIDE, v = idle.v, p = idle.p } end
 
 -- the first camera of each moment, on the shoulder the player chose
 FirstPose = function(m)
@@ -949,6 +1019,7 @@ FirstPose = function(m)
     if m == "rest" then return RestOf(idle) end
     if m == "gather" then return GatherOf(idle) end
     if m == "meal" then return MealOf(idle) end
+    if m == "mirror" then return MirrorOf(idle) end
     return idle
 end
 
@@ -976,6 +1047,8 @@ local function Defaults()
         restCam = true,    -- 1.5: the inn camera (nearer and lower)
         gatherCam = true,  -- 1.23: down to your hands while gathering
         mealCam = true,    -- 1.24: down with you while eating or drinking
+        mirrorCam = true,  -- 1.25: Looking Glass turns the camera to your face
+        mirrorDist = MIRROR_DIST,   -- 1.25: yards from you
         afterFight = AFTER_FIGHT,   -- 1.5: seconds the fight camera stays after a fight
         zoomed = 0,        -- steps out (or in) right now
         idle = idle,
@@ -984,6 +1057,7 @@ local function Defaults()
         rest = RestOf(idle),
         gather = GatherOf(idle),
         meal = MealOf(idle),
+        mirror = MirrorOf(idle),
     }
 end
 
@@ -1030,6 +1104,7 @@ local function InitDB()
     if type(DB.rest) ~= "table" then DB.rest = RestOf(DB.idle) end   -- 1.5: the inn camera
     if type(DB.gather) ~= "table" then DB.gather = GatherOf(DB.idle) end   -- 1.23: from your shoulder camera
     if type(DB.meal) ~= "table" then DB.meal = MealOf(DB.idle) end         -- 1.24
+    if type(DB.mirror) ~= "table" then DB.mirror = MirrorOf(DB.idle) end   -- 1.25
     -- 1.2: UnitXP's Reset Camera used to leave a camera at 0 (in the middle); put those back once
     if not DB.fix12 then
         DB.fix12 = true
@@ -1095,6 +1170,8 @@ local function Status()
     DEFAULT_CHAT_FRAME:AddMessage("  in an inn or a city: " .. Show(DB.rest) .. (DB.restCam and "" or " (off)"))
     DEFAULT_CHAT_FRAME:AddMessage("  gathering: " .. Show(DB.gather) .. (DB.gatherCam and "" or " (off)"))
     DEFAULT_CHAT_FRAME:AddMessage("  eating or drinking: " .. Show(DB.meal) .. (DB.mealCam and "" or " (off)"))
+    DEFAULT_CHAT_FRAME:AddMessage(string.format("  the character screen (Looking Glass): %s, %.1f yards%s", Show(DB.mirror),
+        DB.mirrorDist or MIRROR_DIST, DB.mirrorCam and "" or " (off)"))
     DEFAULT_CHAT_FRAME:AddMessage(string.format("  wheel steps: %.1f back at a target, %.1f back on a mount, %.1f nearer at an inn,"
         .. " %.1f back on a flight; after a fight it waits %d seconds", DB.zoom or 0, DB.rideZoom or 0, DB.restZoom or 0,
         DB.flightZoom or 0, DB.afterFight or 0))
@@ -1122,6 +1199,22 @@ function RPGCamera_Toggle()
     if not DB.on then mode = nil end
     if ready then Zoom() end
     Print(DB.on and "on." or "off: the camera stays over the shoulder, and still.")
+end
+
+-- 1.25: Looking Glass (the character screen) opens (true) or closes (false). The answer: true when
+-- RPG Camera turns the camera (and turns it back); false when it does not (no UnitXP SP3, RPG
+-- Camera off, or /rpgcam mirror off), and the caller turns the camera itself.
+function RPGCamera_Mirror(on)
+    mirror.want = on and true or false
+    if not DB or noMod or not ready then return false end
+    if not on then
+        Look()
+        Zoom()   -- also with RPG Camera turned off meanwhile: your camera comes back
+        return true
+    end
+    if not DB.on or not DB.mirrorCam then return false end
+    Look()
+    return true
 end
 
 BINDING_HEADER_RPGCAMERA = "RPG Camera"
@@ -1199,6 +1292,11 @@ SlashCmdList["RPGCAMERA"] = function(msg)
         DB.mealCam = OnOff(rest, DB.mealCam)
         if ready then Look() end
         Print(DB.mealCam and "eating or drinking, the camera comes down with you." or "no meal camera.")
+    elseif cmd == "mirror" and (tonumber(rest) or rest == "on" or rest == "off" or rest == "") then
+        if tonumber(rest) then DB.mirrorDist = Clamp(tonumber(rest), 2, 12)
+        else DB.mirrorCam = OnOff(rest, DB.mirrorCam) end
+        Print(DB.mirrorCam and string.format("the character screen turns the camera to your face, %.1f yards from you.", DB.mirrorDist or MIRROR_DIST)
+            or "the character screen leaves the camera to the game (it only turns round).")
     elseif cmd == "hold" and tonumber(rest) then
         DB.afterFight = Clamp(tonumber(rest), 0, 15)
         Print(string.format("after a fight the camera waits %d seconds.", DB.afterFight))
@@ -1219,7 +1317,7 @@ SlashCmdList["RPGCAMERA"] = function(msg)
         Print("no motion at all: only the shoulder and the middle.")
     elseif cmd == "reset" then
         local keep = { DB.on, DB.zoomed, DB.home, DB.preZoom, DB.homeView, DB.innView, DB.innPre, DB.restIn,
-            DB.flightView, DB.flightPre, DB.routes }
+            DB.flightView, DB.flightPre, DB.routes, DB.mirrorOn, DB.mirrorView, DB.mirrorPre, DB.mirrorIn }
         RPGCameraDB = nil
         InitDB()
         -- the camera is still where it is, and RPG Camera's views still hold yours
@@ -1227,6 +1325,7 @@ SlashCmdList["RPGCAMERA"] = function(msg)
         DB.innView, DB.innPre, DB.restIn = keep[6], keep[7], keep[8]
         DB.flightView, DB.flightPre = keep[9], keep[10]
         DB.routes = keep[11]
+        DB.mirrorOn, DB.mirrorView, DB.mirrorPre, DB.mirrorIn = keep[12], keep[13], keep[14], keep[15]   -- 1.25
         DB.back5 = nil   -- a fresh table asks for 1.9's one-time turn to view 5; the camera stays as it is
         local keepOn = keep[1]
         DB.idle = { h = SHOULDER, v = 0, p = 0 }
@@ -1235,6 +1334,7 @@ SlashCmdList["RPGCAMERA"] = function(msg)
         DB.rest = RestOf(DB.idle)
         DB.gather = GatherOf(DB.idle)
         DB.meal = MealOf(DB.idle)
+        DB.mirror = MirrorOf(DB.idle)
         DB.on = keepOn
         DB.fix12 = true
         Go(mode or "idle", DB.inT)
@@ -1247,10 +1347,11 @@ SlashCmdList["RPGCAMERA"] = function(msg)
         DEFAULT_CHAT_FRAME:AddMessage("  /rpgcam zoom <0-5> | ridezoom <0-8> | restzoom <0-3> | flight <0-15> - mouse-wheel steps (0: off)")
         DEFAULT_CHAT_FRAME:AddMessage("  /rpgcam hold <0-15> - seconds after a fight | inn on|off - the inn camera")
         DEFAULT_CHAT_FRAME:AddMessage("  /rpgcam gather on|off - down to your hands while gathering | meal on|off - down with you at a meal")
+        DEFAULT_CHAT_FRAME:AddMessage("  /rpgcam mirror on|off | mirror <2-12> - the character screen's camera, yards from you")
         DEFAULT_CHAT_FRAME:AddMessage("  /rpgcam panic - camera back to your default view at once | routes - timed flights")
         DEFAULT_CHAT_FRAME:AddMessage("  Tune it with /unitxp: with nothing selected you set the shoulder camera,"
             .. " with something selected the one that looks at it, on a mount the riding one,"
-            .. " gathering or at a meal those.")
+            .. " gathering or at a meal those, with the character screen open its camera.")
     end
 end
 
@@ -1304,7 +1405,6 @@ f:SetScript("OnUpdate", function()
             HookUnitXP()
             HookViews()
             HookTaxi()
-            if not UnitPosition then HookMovement() end
             ready = true
         end
         Go(DB.on and Wanted() or "idle", 0.8)

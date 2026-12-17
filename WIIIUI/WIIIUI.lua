@@ -3133,6 +3133,8 @@ function WIIIUI_SceneUp()
 	if(DGossipFrame and DGossipFrame:IsVisible())then return true end
 	if(DQuestFrame and DQuestFrame:IsVisible())then return true end
 	if(TravelEscCatcher and TravelEscCatcher:IsShown())then return true end
+	-- epico-dw-792: Looking Glass, the character screen, puts the interface aside the same way
+	if(LookingGlassFrame and LookingGlassFrame:IsShown())then return true end
 	return false
 end
 

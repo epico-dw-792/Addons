@@ -1,0 +1,5 @@
+<Bindings>
+	<Binding name="LOOKINGGLASS_TOGGLE" header="LOOKINGGLASS">
+		LookingGlass_Key();
+	</Binding>
+</Bindings>

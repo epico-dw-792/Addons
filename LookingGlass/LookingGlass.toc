@@ -1,0 +1,13 @@
+## Interface: 11200
+## Title: Looking Glass
+## Notes: A character screen on the left half of the screen, in the look of the other books: your gear and every figure at once, with the camera turned to your face. C opens it.
+## Version: 1.1
+## Author: epico-dw-792
+## Dependencies: Folio
+## SavedVariablesPerCharacter: LookingGlassDB
+## OptionalDeps: ArtisansLedger, RPGCamera, WIIIUI, SadeEkran, ImmersiveDialogUI, CinematicTravel, AI_VoiceOver
+Core.lua
+Paper.lua
+Chart.lua
+Gear.lua
+Stats.lua

@@ -3,6 +3,11 @@
 Newest first. Original: Fiur's WIIIUI (GitHub master, 5 Nov 2026). Look and settings unchanged unless
 noted.
 
+## 18 Dec 2026: the character screen is a scene
+- `WIIIUI_SceneUp()` also answers true while Looking Glass (the character screen) is open: it puts
+  the interface aside as a conversation or a flight does, so WIIIUI's micro buttons, pet frame and
+  aspect bar wait and are placed once it closes. One line in `WIIIUI.lua`.
+
 ## 18 Dec 2026: more room between the pet frame and its buttons
 - **Asked for:** the pet's buffs and debuffs felt cramped against the pet's buttons.
 - **Why:** the aura rows sit beside the pet frame, the lower (debuff) row 8 units above the frame's

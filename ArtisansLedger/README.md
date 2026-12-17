@@ -78,7 +78,7 @@ one is marked `*`), *At War / Make Peace* (for factions you can fight), *Inactiv
 - Taking the place of Blizzard's trade windows, it chains their functions, it does not delete them.
   `/ledger classic` puts everything back.
 - `ToggleCharacter` is chained for K and U; the character window's other tabs (Character, Pet, Honor)
-  stay Blizzard's.
+  are Looking Glass's (or Blizzard's without it).
 - **Adventurer's Journal** asks it whether a learned spell is a recipe, to write "I learned to make ...".
 
 ## How to install

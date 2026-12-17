@@ -2,6 +2,50 @@
 
 Newest first. Written for this install.
 
+## 1.26 · 18 Dec 2026: the mirror turns back when closed standing still; no movement keys wrapped
+- **Reported:** the character screen closed with Esc, the camera went back out to its distance but
+  stayed at your face; pressing C again (and closing it walking away) put it behind you.
+- **Why:** 1.25 left the turn back to the camera view it put back (`SetView`). The game brings a view's
+  distance and height back at once, but its angle only as you walk: the camera following turns to it
+  (the same thing 1.16 met). Standing still, nothing turned the camera round again. It was not Esc as
+  such: C or the close button standing still did the same; walking away hid it.
+- **Fix:** `MirrorBack` turns the camera round first, always, with the game's own `FlipCameraYaw(180)`,
+  then puts the kept view back. Whether the view turns the camera or not, it ends behind you. Panic
+  with the screen open undoes the turn too.
+- **Without SuperWoW:** 1.0-1.25 wrapped the movement keys' functions (`MoveForwardStart` and the
+  others) to know when you walk. In 1.12 they are protected: wrapped by an addon, a key is blocked
+  ("blocked from an action only available to the Blizzard UI"; Looking Glass 1.0 met it on W). With
+  SuperWoW that code never ran. Now, without SuperWoW, your place on the map tells whether you move
+  (every pace counts as running, as the keys did).
+- Checked: new `test_rpgcamera_126.lua` 34/0. Its camera turns to a view's angle only when you walk,
+  as the game did in your video; on it 1.25 fails 10 (the camera left at your face, as you saw; the
+  keys wrapped). The old suites pass (163 + 25 + 21 + 23 + 15 + 36 + 29).
+
+## 1.25 · 18 Dec 2026: the character screen's camera (the mirror)
+- **Asked for:** a character screen with your real character in the world, as in a video of a retail
+  addon; the screen fills the left half (Looking Glass).
+- **How:** `RPGCamera_Mirror(on)`, called by Looking Glass. A new mode, "mirror", above a target's
+  camera and below a flight or death. On opening, the camera you have is kept whole in the one of RPG
+  Camera's views that is not on (as the flight camera keeps it; only a camera behind you, 1.20); then
+  the game's own `FlipCameraYaw(180)` (1.12's key bindings use it) turns it round to your face, and
+  it comes in to `DB.mirrorDist` yards (4), read from the view just kept (a step, as for a target).
+  The pose `DB.mirror` puts you right of the middle (side -0.55); height and pitch are the shoulder
+  camera's. On closing, the view kept is put back: distance, height and the turn come back with it,
+  behind you; once a step still running is over (1.22). A camera turned away is not kept: then it is
+  only turned round, and turned back.
+- **Not touched:** the steps are not counted in `DB.zoomed`; a target's camera gives your camera back
+  before the mirror keeps it, and takes it again after; an inn camera kept at the door comes back
+  first (its view is the one the mirror uses); nothing moves while you talk to someone. Panic drops
+  the mirror; a `/reload` while it is up puts your camera back.
+- **Settings:** UnitXP's buttons with the screen open tune its camera; `/rpgcam mirror on|off`,
+  `/rpgcam mirror <2-12>`; `/rpgcam reset` keeps a mirror going on.
+- **Not checked:** which way UnitXP's side steps go with the camera turned round (its source could
+  not be read). If the first side value puts you behind the panel, *Right Player* / *Left Player*
+  with the screen open moves you, and is kept.
+- Checked: new `test_rpgcamera_125.lua` 29/0 (open and close from the shoulder, closed mid-step,
+  tuning, the distance command, over a target's camera, a camera turned away, RPG Camera or the
+  mirror off, panic, a /reload); the old suites (163 + 25 + 21 + 23 + 15 + 36) pass.
+
 ## 1.24 · 18 Dec 2026: eating and drinking
 - **Asked for:** when eating or drinking your character sits, so the camera should come down to sitting
   height, like a rest by the campfire, and go back when you stand.

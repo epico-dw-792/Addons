@@ -24,6 +24,7 @@ the others.
 | [Folio](Folio/README.md) | The shared book-and-metal look of the three books |
 | [Inner Voice](InnerVoice/README.md) | Your character's thoughts, in your own chat frame only |
 | [Innkeeper Rumors](InnkeeperRumors/README.md) | Innkeepers tell you of quests as rumors; quest log, journal and tracker in one book |
+| [Looking Glass](LookingGlass/README.md) | A character screen on the left half, in the books' look, with your real character turned to face you |
 | [Ortala](Ortala/README.md) | Pop-up windows open in the middle of the screen, at any scale |
 | [Pet Mood](PetMood/README.md) | Your pet's happiness icon pulses when it should eat |
 | [RPG Camera](RPGCamera/README.md) | A single-player RPG camera: over the shoulder, centring on targets, swaying with your steps |

@@ -2,7 +2,7 @@
 
 The camera of a single-player RPG (Skyrim and the like) in WoW 1.12.
 
-**Version** 1.24 · **By** epico-dw-792 (written for this install) · **Needs** the UnitXP SP3 client mod · **Works with** SuperWoW, ImmersiveDialogUI, Cinematic Travel · **Saved** `RPGCameraDB` (per character), `RPGCameraSetup` (account)
+**Version** 1.26 · **By** epico-dw-792 (written for this install) · **Needs** the UnitXP SP3 client mod · **Works with** SuperWoW, ImmersiveDialogUI, Cinematic Travel, Looking Glass · **Saved** `RPGCameraDB` (per character), `RPGCameraSetup` (account)
 
 ## What it does
 - **With nothing selected** the camera sits low over your right shoulder; your character is on the left
@@ -41,6 +41,11 @@ The camera of a single-player RPG (Skyrim and the like) in WoW 1.12.
   when you stand still. When you stand up (or walk) it goes back. Also with something selected.
 - These two **never zoom or tilt**: only the height changes. As they leave the distance alone, the
   put-back problems fixed in 1.22 cannot happen with them.
+- **The character screen** (Looking Glass, 1.25): the camera you have is kept whole, then it turns
+  round to your face (the game's own turn), comes in to 4 yards and puts you right of the middle,
+  beside the screen on the left half. When the screen closes the camera turns round again and your
+  camera comes back whole, behind you, also when you close it standing still (1.26). A camera that
+  was turned away when it opened is only turned round, and back.
 
 ## It moves with you (as in The Witcher or Skyrim)
 - **Walking and running** it sways with your steps: a little up and down every step, side to side
@@ -52,8 +57,11 @@ The camera of a single-player RPG (Skyrim and the like) in WoW 1.12.
 - **Landing from a fall** (or a jump, less) it dips and springs back.
 - All of it is kept **very light** and does not depend on your frame rate. Too much or too little:
   `/rpgcam sway 0.5` or `/rpgcam sway 1.5`. None at all: `/rpgcam calm`.
-- Speed and falls are measured with **SuperWoW** (`UnitPosition`). Without SuperWoW the movement keys
-  are watched instead (then walking with both mouse buttons and falls are not felt).
+- Speed and falls are measured with **SuperWoW** (`UnitPosition`). Without SuperWoW only whether you
+  move is known, from your place on the map (1.26): every pace counts as running, falls are not felt,
+  and with the world map turned to another zone the steps rest. (Up to 1.25 the movement keys were
+  watched by wrapping their functions; in 1.12 those are protected, and wrapped by an addon the key
+  is blocked. With SuperWoW that code never ran.)
 
 **Needs** the UnitXP SP3 client mod (`UnitXP_SP3.dll`), which moves the camera sideways, up and down
 and tilts it. Without it the addon does nothing and gives no error.
@@ -68,6 +76,10 @@ in Key Bindings):
 - **While eating**, or **while gathering** (with the loot window open): **that camera** (1.23/1.24).
   Their first values are my estimate: if it comes down too much or too little, use *Raise / Lower
   Camera*.
+- **With the character screen open** (Looking Glass): **its camera** (1.25). Its first side value
+  (0.55 to the right) is my estimate, and which way UnitXP's side steps go with the camera turned to
+  your face could not be checked: if you stand behind the panel, press *Right Player* (or *Left
+  Player*) until you stand where you like.
 - UnitXP's **Reset Camera** button puts the camera of the moment back to **RPG Camera's first setting**
   (your chosen shoulder is kept). To centre the camera, use Left/Right Player.
 
@@ -104,6 +116,8 @@ settings, or an account with UnitXP's shoulder moved) nothing is touched; it run
 | `/rpgcam inn on` · `off` | The inn and city camera (lower) |
 | `/rpgcam gather on` · `off` | Gathering: down to your hands (1.23, on by default) |
 | `/rpgcam meal on` · `off` | Eating or drinking: down with you (1.24, on by default) |
+| `/rpgcam mirror on` · `off` | The character screen turns the camera to your face (1.25, on by default) |
+| `/rpgcam mirror <2-12>` | Yards from you to the character screen's camera (default 4) |
 | `/rpgcam flight <0-15>` · `off` | Steps back on a flight (default 8) |
 | `/rpgcam hold <0-15>` | Seconds the fight camera stays after a fight (default 5) |
 | `/rpgcam calm` | No motion at all: only the shoulder and the middle |
@@ -127,6 +141,9 @@ settings, or an account with UnitXP's shoulder moved) nothing is touched; it run
 - **Cinematic Travel:** in flight the camera stays in the middle; the bands and the hidden interface
   are Cinematic Travel's.
 - **Inner Voice:** a thought comes when you sit down to eat, with the meal camera.
+- **Looking Glass:** opening the character screen calls `RPGCamera_Mirror(true)`, closing it
+  `RPGCamera_Mirror(false)`; the answer says whether RPG Camera turns the camera (if not, Looking
+  Glass uses the game's own turn round).
 - Not possible in 1.12: changing the field of view live (SuperWoW's FoV needs a `/reload`), switching
   shoulders by the walls, a camera that turns to the target by itself.
 
