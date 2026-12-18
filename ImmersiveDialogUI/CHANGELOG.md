@@ -4,6 +4,18 @@ Newest first. The code here is ImmersiveDialogUI (by moiianxiv, described in `RE
 locally to 1.12 earlier. The settings (`ImmersiveUIDB`) keep their form; one new key (`KEY_VOICE`) was
 added and is filled with its default at the first start.
 
+## 18 Dec 2026: no empty "Quest Timers" window after a timed quest
+- **Reported:** after handing in a quest with a timer, an empty "Quest Timers" window stayed on screen.
+- **Why:** the game shows that window (`QuestTimerFrame`) while a quest has a timer and hides it when
+  none is left; once hidden with no timer it never looks again. The conversation hid it with the rest
+  of the interface, the hand-in ended the timer, and when the conversation closed the window was shown
+  again as it was before: empty, and nothing hid it.
+- **Fix:** after a conversation it comes back only if a quest still has a timer (`GetQuestTimers`), in
+  both the quest and the gossip conversations (`quest.frame.lua`, `gossip.frame.lua`), the way the
+  target and pet frames already worked.
+- Checked: new scenario Z (6 checks: hand-in with no timer left, another timer still running, the same
+  through gossip); on the old code it fails 2 (the empty window back). All 134 checks pass.
+
 ## 17 Dec 2026: the chosen reward's frame matches the hover frame
 - Clicking an item in a quest reward showed a selection frame 10 pixels narrower than the hover frame;
   with both on the same item it looked like two boxes (separate right edges). The selection frame now

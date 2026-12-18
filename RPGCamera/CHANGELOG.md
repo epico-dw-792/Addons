@@ -2,6 +2,24 @@
 
 Newest first. Written for this install.
 
+## 1.27 · 18 Dec 2026: a fight picked up as the camera comes back keeps your camera, not the half-way one
+- **Reported:** the camera works well, but sometimes, after killing a creature and moving on, it came
+  back behind you looking from a little higher than before.
+- **Why (found in the code):** when a fight begins, the camera you have is kept, to be put back when it
+  is over. That one place did not wait while the camera was still coming back from the last fight (a
+  view just put back, or the steps back in still zooming), as every other place that keeps a camera
+  does (1.10, 1.22). A new enemy picked in that second or so kept the camera half-way out as "yours":
+  after that fight the camera came back there, farther and so higher, a little more with each fight
+  picked up so. It needs the next enemy just as the camera comes back, which fits "sometimes" and
+  moving on from one creature to the next.
+- **Fix:** a fight that begins then waits for the next look, once the camera is in (at most the glide
+  back, about a second); its steps out already waited for that. Nothing else changes.
+- **Not certain:** this is the one fault in the code that gives this picture; whether moving plays a
+  part of its own (the game's camera following) cannot be seen from here. If it still happens with
+  1.27, the camera's other paths will be looked at, not this one again.
+- Checked: new `test_rpgcamera_127.lua` 14/0; on 1.26 it fails 8 (back at 11.2 yards instead of 8.5,
+  then 14.2 after the next fight). The old suites pass (163 + 25 + 21 + 23 + 15 + 36 + 29 + 34).
+
 ## 1.26 · 18 Dec 2026: the mirror turns back when closed standing still; no movement keys wrapped
 - **Reported:** the character screen closed with Esc, the camera went back out to its distance but
   stayed at your face; pressing C again (and closing it walking away) put it behind you.

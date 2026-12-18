@@ -288,6 +288,9 @@ local function GossipCanRestoreFrame(frame)
     if frame == TargetFrame and not UnitExists("target") then return false end
     -- FIX: evcil hayvan konuşma sırasında gittiyse (kafese kondu, öldü, gönderildi) boş çerçeve geri gelmesin
     if frame == PetFrame and not UnitExists("pet") then return false end
+    -- FIX (18 Dec): süreli görev konuşmada teslim edildiyse "Quest Timers" çerçevesi boş geri gelmesin
+    -- (oyun onu kapatmıştı; süre kalmayınca kendini bir daha güncellemiyor)
+    if frame == QuestTimerFrame and not (GetQuestTimers and GetQuestTimers()) then return false end
     local name = frame.GetName and frame:GetName()
     if name and string.find(name, "^DropDownList") then return false end
     return true

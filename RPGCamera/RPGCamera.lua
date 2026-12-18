@@ -1,5 +1,5 @@
 --[[
-    RPG Camera 1.26
+    RPG Camera 1.27
 
     The camera of a single-player RPG, on top of the UnitXP SP3 client mod:
     - with nothing selected it sits over your shoulder, low, and the world opens up beside you;
@@ -662,6 +662,12 @@ local function Zoom()
         DB.flightPre = DB.zoomed or 0
     end
     -- a target's camera that begins
+    -- 1.27: not while your camera is still coming back from the last one (a view just put back, or
+    -- the steps back in still zooming). The camera kept here is the one put back after the fight,
+    -- and kept on its way it was the camera half-way out: after that fight the camera came back
+    -- farther and higher than yours, a little more with every fight picked up so. It waits for the
+    -- next look, once the camera is in (at most the glide back); its steps out waited for that already.
+    if target and not DB.home and (stepping or GetTime() < stepAt) then return end
     if target and not DB.home then
         if DB.innView then
             -- in the inn the other view keeps the inn's camera: back by the steps

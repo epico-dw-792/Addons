@@ -2,7 +2,7 @@
 
 The camera of a single-player RPG (Skyrim and the like) in WoW 1.12.
 
-**Version** 1.26 · **By** epico-dw-792 (written for this install) · **Needs** the UnitXP SP3 client mod · **Works with** SuperWoW, ImmersiveDialogUI, Cinematic Travel, Looking Glass · **Saved** `RPGCameraDB` (per character), `RPGCameraSetup` (account)
+**Version** 1.27 · **By** epico-dw-792 (written for this install) · **Needs** the UnitXP SP3 client mod · **Works with** SuperWoW, ImmersiveDialogUI, Cinematic Travel, Looking Glass · **Saved** `RPGCameraDB` (per character), `RPGCameraSetup` (account)
 
 ## What it does
 - **With nothing selected** the camera sits low over your right shoulder; your character is on the left
@@ -15,7 +15,9 @@ The camera of a single-player RPG (Skyrim and the like) in WoW 1.12.
   swinging round when you select something, enter an inn or take a flight, that angle is not kept, so
   the camera never turns to your face by itself later.
 - **After a fight** the fight camera stays 5 more seconds (so it does not swing back and forth while you
-  loot or pull the next one). Leaving an NPC it waits 1 second.
+  loot or pull the next one). Leaving an NPC it waits 1 second. An enemy picked just as your camera is
+  coming back waits for it to be in (about a second), so the camera kept for after that fight is yours,
+  not the half-way one (1.27).
 - **In an inn or a city** (a resting area) the camera comes a little lower; it does **not** come nearer
   (1.22): the distance is always the one you set with the wheel. `/rpgcam restzoom 2` brings the
   nearer inn camera back: then it never comes closer than 4 yards, your camera is kept at the door and
