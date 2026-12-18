@@ -2,6 +2,19 @@
 
 Newest first. Written for this install.
 
+## 1.5 · 18 Dec 2026: the body (with Lifeblood)
+- New with Lifeblood, which shows your body at the edges of the screen: it hands a thought over when a
+  poison, disease, curse or spell takes hold, when you run out of breath under water, when you reach
+  the air after a close call, when fear takes your control, when you are dazed, and in deep water's
+  fatigue. A new public function, `InnerVoice_Body(kind)`, for it; each kind at most once in 2
+  minutes; said at once, not held back by the fight (it is about the fight).
+- 35 lines for everyone (`bodyPoison`, `bodyDisease`, `bodyCurse`, `bodyMagic`, `bodyDrowning`,
+  `bodyAir`, `bodyFear`, `bodyDazed`, `bodyExhausted`); `/iv body` turns them off and on;
+  `/iv test bodyPoison` and the others show one.
+- Checked: through `test_lifeblood.lua` (the drowning, air and poison thoughts said, the short dive
+  quiet); `test_voice_14.lua` 11/0, `test_companion.lua` 23/0, `test_voice.lua` as before (57/1, the
+  old expectation).
+
 ## 1.4 · 18 Dec 2026: meals
 - Found in the review of all addons: RPG Camera 1.24 brings the camera down with you at a meal, but
   the character thought nothing then. Now a thought comes when you sit down to eat or drink.

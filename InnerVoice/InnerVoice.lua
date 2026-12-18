@@ -1,4 +1,4 @@
--- Inner Voice 1.4 (WoW 1.12.1)
+-- Inner Voice 1.5 (WoW 1.12.1)
 -- Your character's thoughts, written to your own chat frame. Nobody else sees them.
 -- Lines live in Lines.lua. Slash: /iv  or  /innervoice
 
@@ -17,6 +17,7 @@ local DEFAULTS = {
 	flight = true, sky = true, death = true,
 	companion = true,
 	meal = true,   -- 1.4
+	body = true,   -- 1.5: poison, breath, fear... (handed over by Lifeblood)
 }
 -- slash name -> setting, and a few words for the help text
 local TOGGLES = {
@@ -30,6 +31,7 @@ local TOGGLES = {
 	{ "death", "death and coming back" },
 	{ "companion", "your pet and your ammunition" },
 	{ "meal", "sitting down to eat or drink" },
+	{ "body", "poison, disease, curses, breath, fear (with Lifeblood)" },
 }
 
 local IV = CreateFrame("Frame", "InnerVoiceFrame")
@@ -592,7 +594,9 @@ end)
 local TEST_CATS = { "wakeRested", "wakeRough", "nap", "wakeGhost", "wakeDungeon", "firstLogin", "level", "trainer",
 	"trainerCity", "lowHealth", "death", "alive", "armorYellow", "armorRed", "skull", "landing", "dawn", "dusk",
 	"mount40", "mount60", "level10", "level60",
-	"petNew", "petHurt", "petDead", "petRevived", "petHungry", "ammoLow", "ammoOut", "meal", "drink" }
+	"petNew", "petHurt", "petDead", "petRevived", "petHungry", "ammoLow", "ammoOut", "meal", "drink",
+	"bodyPoison", "bodyDisease", "bodyCurse", "bodyMagic", "bodyDrowning", "bodyAir", "bodyFear", "bodyDazed",
+	"bodyExhausted" }
 
 local function OnOff(v) return v and "|cff40ff40on|r" or "|cffff4040off|r" end
 
@@ -653,6 +657,19 @@ local function Slash(msg)
 	else
 		Help()
 	end
+end
+
+-- 1.5: a thought about your body, handed over by another addon of this install (Lifeblood): kind is
+-- poison, disease, curse, magic, drowning, air, fear, dazed or exhausted. Each kind at most once in
+-- two minutes; the fight does not hold them back (they are about the fight).
+local BODY = { poison = "bodyPoison", disease = "bodyDisease", curse = "bodyCurse", magic = "bodyMagic",
+	drowning = "bodyDrowning", air = "bodyAir", fear = "bodyFear", dazed = "bodyDazed", exhausted = "bodyExhausted" }
+function InnerVoice_Body(kind)
+	InitDB()
+	local cat = BODY[kind or ""]
+	if not cat or not DB.enabled or not DB.body or UnitIsDeadOrGhost("player") then return nil end
+	if not Ready(cat, 120) then return nil end
+	return Think(cat, 0.4)
 end
 
 SLASH_INNERVOICE1 = "/iv"

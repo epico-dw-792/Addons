@@ -1,0 +1,8 @@
+## Interface: 11200
+## Title: Lifeblood
+## Notes: Your body at the edges of the screen: a red glow throbbing with your heartbeat when wounded, the dark closing in as your breath runs out under water, poison, disease and curses creeping in, stars when dazed.
+## Version: 1.0
+## Author: epico-dw-792
+## SavedVariables: LifebloodDB
+## OptionalDeps: InnerVoice
+Lifeblood.lua

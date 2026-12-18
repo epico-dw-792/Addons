@@ -7,3 +7,5 @@ Blizzard_*/
 *.7z
 Thumbs.db
 desktop.ini
+# Lifeblood's own sounds (small, made for it)
+!Lifeblood/Sounds/*.wav

@@ -940,3 +940,58 @@ L.races.Scourge.drink = {
 	"Water. It probably runs straight out through the cracks.",
 	"I drink, and feel nothing. Still, it steadies the hands.",
 }
+
+-- 1.5: the body (handed over by Lifeblood)
+G.bodyPoison = {
+	"Poison. I can feel it crawling under my skin.",
+	"My veins burn. Something got in with that bite.",
+	"The world tastes of metal. Poison, surely.",
+	"Keep moving. The venom is slower than I am.",
+	"A bitter heat spreading up my arm. Not good.",
+}
+G.bodyDisease = {
+	"A fever coming on. I can feel it in my joints.",
+	"Something foul has taken root in me.",
+	"My skin crawls. That wound was not clean.",
+	"Cold sweat, aching bones. Sickness.",
+}
+G.bodyCurse = {
+	"A shadow settles on me. Someone has cursed me.",
+	"I feel watched from the inside. A curse.",
+	"Words of hate cling to me like wet cloth.",
+	"Dark magic in my blood. I can feel its weight.",
+}
+G.bodyMagic = {
+	"Something unseen holds me. Magic.",
+	"My limbs feel heavy, as if wrapped in frost.",
+	"A spell on me. Break it, or outlast it.",
+}
+G.bodyDrowning = {
+	"My chest burns. Air, I need air!",
+	"Up. Up! I have to reach the surface.",
+	"The light is so far above me...",
+	"Don't breathe. Not yet. Not yet.",
+}
+G.bodyAir = {
+	"Air! Sweet, sweet air.",
+	"I'm breathing. I'm breathing.",
+	"That was too close. Never again so deep.",
+	"My lungs ache, but they are full.",
+}
+G.bodyFear = {
+	"Run! My legs move before I can think!",
+	"Terror in my bones. This is not my fear!",
+	"I can't stop. Something drives me away!",
+	"Control yourself! It's only a spell!",
+}
+G.bodyDazed = {
+	"Stars... I see stars.",
+	"My head is ringing. Focus!",
+	"The ground sways. Stay on your feet.",
+	"Dazed. Shake it off.",
+}
+G.bodyExhausted = {
+	"My arms are like lead. Too far from the shore.",
+	"I can't swim much longer. Turn back!",
+	"The deep water is pulling at me.",
+}

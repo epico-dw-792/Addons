@@ -21,9 +21,10 @@ the others.
 | [Adventurer's Journal](AdventurersJournal/README.md) | A diary that writes itself as a short story in your character's words |
 | [Artisan's Ledger](ArtisansLedger/README.md) | Trades, skills and reputation in one book, in place of Blizzard's windows |
 | [AutoXP](AutoXP/README.md) | Sends `.xp 1.0` when you enter the world, for vanilla XP rates |
-| [Folio](Folio/README.md) | The shared book-and-metal look of the three books |
+| [Folio](Folio/README.md) | The shared book-and-metal look of the books (Innkeeper Rumors, the Journal, the Ledger, Looking Glass) |
 | [Inner Voice](InnerVoice/README.md) | Your character's thoughts, in your own chat frame only |
 | [Innkeeper Rumors](InnkeeperRumors/README.md) | Innkeepers tell you of quests as rumors; quest log, journal and tracker in one book |
+| [Lifeblood](Lifeblood/README.md) | Your body at the edges of the screen: wounds, breath, poison, curses, fear |
 | [Looking Glass](LookingGlass/README.md) | A character screen on the left half, in the books' look, with your real character turned to face you |
 | [Ortala](Ortala/README.md) | Pop-up windows open in the middle of the screen, at any scale |
 | [Pet Mood](PetMood/README.md) | Your pet's happiness icon pulses when it should eat |

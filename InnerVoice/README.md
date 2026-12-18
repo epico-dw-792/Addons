@@ -7,7 +7,7 @@ or another player; only you see these lines.
 Elaria thinks: I dreamed of owls in the branches of Teldrassil, calling softly to the moon.
 ```
 
-**Version** 1.4 · **By** epico-dw-792 (written for this install) · **Needs** nothing · **Works with** Adventurer's Journal · **Saved** `InnerVoiceDB` (per character)
+**Version** 1.5 · **By** epico-dw-792 (written for this install) · **Needs** nothing · **Works with** Adventurer's Journal, Lifeblood · **Saved** `InnerVoiceDB` (per character)
 
 ## What it does
 Simple English with a fantasy air. Every race has its own voice and lore: a human prays to the Light
@@ -39,6 +39,7 @@ remembered between sessions.
 | Your pet dies / Revive Pet brings it back | Grief, then relief |
 | Your pet turns unhappy (red) | "I owe it a meal" and the like (at most every 10 minutes) |
 | A hunter's ammo under 100 / run out | Once each; not again until refilled |
+| **Your body (1.5, with Lifeblood)** | Poison, disease, a curse or a spell taking hold; running out of breath under water and reaching the air again after a close call; fear taking your control; being dazed; deep water's fatigue. Lifeblood sees it and hands the thought over; each kind at most once in 2 minutes, said at once (it is about the fight) |
 | **Sitting down to eat or drink (1.4)** | A short thought at the meal; a drink line when only drinking. A few lines per race (the dwarf misses his ale, the troll says "mon"); the Forsaken have no taste left and think only their own lines. At most every 15 minutes; a `/reload` during a meal is not a new meal |
 
 Level, trainer, armour, flight, sky and meal thoughts wait until a fight is over. They also wait in
@@ -56,9 +57,9 @@ Voice works on its own.
 | `/iv on` · `off` | All thoughts on or off |
 | `/iv name` | Whether "Elaria thinks:" comes first |
 | `/iv screen` | Also show a thought like a subtitle below the middle of the screen (off by default) |
-| `/iv level`, `trainer`, `lowhp`, `armor`, `skull`, `flight`, `sky`, `death`, `companion`, `meal` | That kind of thought on or off (you can add `on` or `off`) |
+| `/iv level`, `trainer`, `lowhp`, `armor`, `skull`, `flight`, `sky`, `death`, `companion`, `meal`, `body` | That kind of thought on or off (you can add `on` or `off`) |
 | `/iv again` | Today's waking thought again |
-| `/iv test [kind]` | A sample thought. Kinds: wakeRested, wakeRough, nap, trainer, skull, landing, dawn, meal, drink ... |
+| `/iv test [kind]` | A sample thought. Kinds: wakeRested, wakeRough, nap, trainer, skull, landing, dawn, meal, drink, bodyPoison, bodyDrowning, bodyAir, bodyFear ... |
 | `/iv reset` | Shuffles the order of the lines again |
 
 Settings and the order of lines are kept per character.
@@ -71,6 +72,8 @@ Settings and the order of lines are kept per character.
   ElegantSubZones and NewLevelFrame (top).
 - **Cinematic Travel:** the landing thought comes after the interface is back.
 - **NewLevelFrame, ZoneIntro:** level and city thoughts come a few seconds later, after their show.
+- **Lifeblood (1.5):** calls `InnerVoice_Body(kind)` when your body changes (poison, disease, curse,
+  magic, drowning, air, fear, dazed, exhausted); `/iv body off` silences these thoughts only.
 - **ComfyAtmosphere:** for dawn and dusk the DLL's `comfyTimeShown` value is read (only read).
 - **RPG Camera:** its meal camera comes down with you while you eat; the meal thought comes with it.
 - It wraps or changes no game function; it only listens to events.
