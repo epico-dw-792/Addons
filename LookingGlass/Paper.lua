@@ -27,13 +27,13 @@ function LG.Heading(parent, text, width, size)
 	local h = CreateFrame("Frame", nil, parent)
 	h:SetWidth(width or 300)
 	h:SetHeight(24)
-	h.text = LG.Ink(h, size or 17, LG.INK_TITLE, LG.TITLE_FONT)
+	h.text = LG.Ink(h, size or 18, LG.INK_TITLE, LG.TITLE_FONT)
 	h.text:SetPoint("TOPLEFT", h, "TOPLEFT", 0, 0)
 	h.text:SetJustifyH("LEFT")
 	h.text:SetText(text or "")
 	h.rule = F.Rule(h)
-	h.rule:SetPoint("TOPLEFT", h, "TOPLEFT", -4, -18)
-	h.rule:SetPoint("TOPRIGHT", h, "TOPRIGHT", 4, -18)
+	h.rule:SetPoint("TOPLEFT", h, "TOPLEFT", -4, -19)
+	h.rule:SetPoint("TOPRIGHT", h, "TOPRIGHT", 4, -19)
 	return h
 end
 
@@ -41,7 +41,7 @@ end
 -- a block of figures
 -- ------------------------------------------------------------
 
-LG.ROWH = 16
+LG.ROWH = 17   -- 1.1.2: 16 with 12-point lettering
 
 local function RowTip()
 	if not this.tip then return end
@@ -59,10 +59,10 @@ local function Row(parent, width)
 	r.band = r:CreateTexture(nil, "BACKGROUND")
 	r.band:SetTexture(LG.INK[1], LG.INK[2], LG.INK[3], 0.06)
 	r.band:SetAllPoints(r)
-	r.label = LG.Ink(r, 12, LG.INK_LABEL)
+	r.label = LG.Ink(r, 13, LG.INK_LABEL)
 	r.label:SetPoint("LEFT", r, "LEFT", 4, 0)
 	r.label:SetJustifyH("LEFT")
-	r.value = LG.Ink(r, 12, LG.INK)
+	r.value = LG.Ink(r, 13, LG.INK)
 	r.value:SetPoint("RIGHT", r, "RIGHT", -4, 0)
 	r.value:SetJustifyH("RIGHT")
 	r:SetScript("OnEnter", RowTip)
@@ -168,11 +168,11 @@ function LG.Header(parent)
 	h.name = LG.Ink(h, 28, LG.INK_TITLE, LG.TITLE_FONT)
 	h.name:SetPoint("TOPLEFT", h, "TOPLEFT", 74, -2)
 	h.name:SetJustifyH("LEFT")
-	h.info = LG.Ink(h, 13, LG.INK_META)
+	h.info = LG.Ink(h, 14, LG.INK_META)
 	h.info:SetPoint("TOPLEFT", h, "TOPLEFT", 75, -34)
 	h.info:SetJustifyH("LEFT")
-	h.more = LG.Ink(h, 12, LG.GREEN)
-	h.more:SetPoint("TOPLEFT", h, "TOPLEFT", 75, -50)
+	h.more = LG.Ink(h, 13, LG.GREEN)
+	h.more:SetPoint("TOPLEFT", h, "TOPLEFT", 75, -51)
 	h.more:SetJustifyH("LEFT")
 	h.rule = F.Rule(h)
 	h.rule:SetPoint("TOPLEFT", h, "TOPLEFT", -6, -68)
@@ -183,7 +183,7 @@ end
 -- a bar in Folio's copper frame; text in it ("Health 980 / 980")
 function LG.Bar(parent, width)
 	local b = F.Bar(parent, width or 250, 14)
-	b.text:SetFont(LG.FONT, 10, "OUTLINE")
+	b.text:SetFont(LG.FONT, 11, "OUTLINE")
 	return b
 end
 

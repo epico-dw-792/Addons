@@ -19,7 +19,7 @@ local getn = table.getn
 
 local ROW, ICON = 36, 30
 local TOP = -80           -- under the page's header
-local TEXT_W = 156
+local TEXT_W = 170
 
 local LEFT = { "HeadSlot", "NeckSlot", "ShoulderSlot", "BackSlot", "ChestSlot", "ShirtSlot", "TabardSlot",
 	"WristSlot", false, "MainHandSlot", "RangedSlot" }
@@ -217,12 +217,12 @@ local function MakeSlot(name, x, y, right)
 
 	-- the name and the line under it, towards the middle of the page
 	local side = right and "RIGHT" or "LEFT"
-	b.name = LG.Ink(gear, 13, LG.INK)
+	b.name = LG.Ink(gear, 14, LG.INK)
 	b.name:SetJustifyH(side)
 	b.name:SetWidth(TEXT_W)
-	b.name:SetHeight(16)
+	b.name:SetHeight(17)
 	if right then b.name:SetPoint("TOPRIGHT", b, "TOPLEFT", -12, 0) else b.name:SetPoint("TOPLEFT", b, "TOPRIGHT", 12, 0) end
-	b.sub = LG.Ink(gear, 11, LG.INK_META)
+	b.sub = LG.Ink(gear, 12, LG.INK_META)
 	b.sub:SetJustifyH(side)
 	b.sub:SetWidth(TEXT_W)
 	b.sub:SetHeight(14)

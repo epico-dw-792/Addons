@@ -1,5 +1,5 @@
 --[[
-    Looking Glass 1.1
+    Looking Glass 1.1.2
 
     A character screen for an RPG-minded install. Press C and:
     - the interface steps aside (as on a flight with Cinematic Travel) and the camera turns round to
@@ -31,7 +31,7 @@
 
 LookingGlass = LookingGlass or {}
 local LG = LookingGlass
-LG.VERSION = "1.1"
+LG.VERSION = "1.1.2"
 local F = Folio
 
 local getn, tinsert = table.getn, table.insert
@@ -56,9 +56,17 @@ LG.QUALITY = { [0] = { 0.36, 0.34, 0.31 }, [1] = { 0.16, 0.11, 0.05 }, [2] = { 0
 	[3] = { 0.00, 0.28, 0.62 }, [4] = { 0.42, 0.10, 0.62 }, [5] = { 0.70, 0.32, 0.00 }, [6] = { 0.48, 0.36, 0.08 } }
 
 local DEFAULTS = { classic = false, keepUI = false, scale = 1 }
+local DB_V = 2   -- 1.1.1: the size is a share of the window's fit to the left half
 
 function LG.Settings()
 	if type(LookingGlassDB) ~= "table" then LookingGlassDB = {} end
+	-- 1.1.1: a size kept from before (1.0's Ctrl + wheel, which scaled a smaller panel of another
+	-- size) made the 1.1 window smaller than the left half (yours: four steps down, 0.8); it starts
+	-- again at the fit, once
+	if (LookingGlassDB.v or 1) < DB_V then
+		LookingGlassDB.scale = 1
+		LookingGlassDB.v = DB_V
+	end
 	local k, v
 	for k, v in pairs(DEFAULTS) do
 		if LookingGlassDB[k] == nil then LookingGlassDB[k] = v end
@@ -123,12 +131,29 @@ end
 
 -- 1.1: the window fills the left half of the screen, whatever the interface scale: as tall as the
 -- screen allows, no wider than its half (the frame's corners and the tabs under it included), times
--- your own choice (Ctrl + mouse wheel over the window, or /lg scale)
+-- your own choice (Ctrl + mouse wheel over the window, or /lg scale).
+-- 1.1.1: never taller than the screen: on a wide screen the fit is already the largest (a choice
+-- above it is brought back to it, so the wheel turned back makes it smaller at once); on a narrow
+-- one it may grow past the middle.
+-- 1.1.2: the screen's size in the window's units. In 1.12 UIParent:GetWidth() and GetHeight() give
+-- the screen before the interface scale (768 tall), not in UIParent's own units: divided by
+-- UIParent's scale (the interface scale) they are (pfQuest reads its "virtual screen" the same
+-- way). 1.1 and 1.1.1 used them as they were: with an interface scale of 0.64 the window came out
+-- at 0.64 of its size (your screenshots: 1.1 at its largest, 1.3, and 1.1.1 at 1.0).
+function LG.Screen()
+	local ui = UIParent:GetScale() or 1
+	if ui <= 0 then ui = 1 end
+	return (UIParent:GetWidth() or 1024) / ui, (UIParent:GetHeight() or 768) / ui
+end
+
 function LG.Layout()
 	local db = LG.Settings()
-	local h = (UIParent:GetHeight() or 768) - 84
-	local w = (UIParent:GetWidth() or 1024) / 2 - 34
-	local s = (db.scale or 1) * mmin(h / LG.H, w / LG.W)
+	local sw, sh = LG.Screen()
+	local hfit = (sh - 84) / LG.H
+	local wfit = (sw / 2 - 34) / LG.W
+	local fit = mmin(hfit, wfit)
+	if (db.scale or 1) > hfit / fit then db.scale = hfit / fit end
+	local s = (db.scale or 1) * fit
 	panel:SetScale(s)
 	panel:ClearAllPoints()
 	panel:SetPoint("TOPLEFT", root, "TOPLEFT", 26 / s, -28 / s)

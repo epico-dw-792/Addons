@@ -29,6 +29,7 @@ the others.
 | [Pet Mood](PetMood/README.md) | Your pet's happiness icon pulses when it should eat |
 | [RPG Camera](RPGCamera/README.md) | A single-player RPG camera: over the shoulder, centring on targets, swaying with your steps |
 | [Sade Ekran](SadeEkran/README.md) | Out of combat the interface fades away and leaves the world on screen |
+| [Wayfinder](Wayfinder/README.md) | Your tracking skills behind the minimap's tracking icon: click it and they unfold |
 
 ## From others, changed for this install
 | Addon | What it does |

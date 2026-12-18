@@ -89,9 +89,9 @@ local function Label(c, k)
 	local R = c.R
 	local b = CreateFrame("Button", nil, c)
 	b:SetWidth(k == 1 and 110 or 74)
-	b:SetHeight(32)
-	b.label = LG.Ink(b, 12, LG.INK_LABEL)
-	b.value = LG.Ink(b, 15, LG.INK)
+	b:SetHeight(34)
+	b.label = LG.Ink(b, 13, LG.INK_LABEL)
+	b.value = LG.Ink(b, 16, LG.INK)
 	local d = R + 9
 	local x, y = DX[k] * d, DY[k] * d
 	local side = (k == 2 or k == 3) and "LEFT" or ((k == 4 or k == 5) and "RIGHT" or "")

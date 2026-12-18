@@ -1,0 +1,8 @@
+## Interface: 11200
+## Title: Wayfinder
+## Notes: Your tracking skills (a hunter's tracks, Find Herbs, Find Minerals, Find Treasure, Sense Undead, Sense Demons) gathered behind the minimap's tracking icon: click it and they unfold around it.
+## Version: 1.0
+## Author: epico-dw-792
+## SavedVariables: WayfinderDB
+## OptionalDeps: WIIIUI, SadeEkran, MinimapButtonFrame
+Wayfinder.lua

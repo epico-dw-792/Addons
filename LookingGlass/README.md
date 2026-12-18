@@ -5,7 +5,7 @@ camera turns round to your face, and your real character stands in the world, ri
 the screen, while a book page with your name, gear and every figure fills the left half. The right
 half stays free for your bags, so you can change clothes with the screen open.
 
-**Version** 1.1 · **By** epico-dw-792 (written for this install) · **Needs** Folio · **Works with** RPG Camera 1.26, Artisan's Ledger, WIIIUI, ImmersiveDialogUI, Cinematic Travel · **Saved** `LookingGlassDB` (per character)
+**Version** 1.1.2 · **By** epico-dw-792 (written for this install) · **Needs** Folio · **Works with** RPG Camera 1.26, Artisan's Ledger, WIIIUI, ImmersiveDialogUI, Cinematic Travel · **Saved** `LookingGlassDB` (per character)
 
 ## What it does
 - **The screen** (1.1) is a book like the other books of this install (Folio, as Innkeeper Rumors,
@@ -46,8 +46,9 @@ half stays free for your bags, so you can change clothes with the screen open.
   onto a slot. While an item is on the cursor, the slots it fits light up.
 - **On a slot:** click to pick the item up (or to put the one on the cursor there), right-click to
   use it, Shift-click to link it in chat, Ctrl-click to try it on.
-- **Size:** it is sized to the left half by itself; Ctrl + mouse wheel over the window makes it a
-  little bigger or smaller (kept).
+- **Size:** it is sized to the left half by itself, as tall as the screen allows: that is also the
+  largest it gets (1.1.1). Ctrl + mouse wheel down over the window makes it smaller, up brings it
+  back (kept). On a narrow screen it may grow past the middle.
 - **The camera:** the mouse wheel over the world zooms as usual. To move yourself on the screen, use
   UnitXP's *Left Player / Right Player* buttons (`/unitxp`) while the screen is open: RPG Camera
   keeps that as the screen's camera.
@@ -61,7 +62,7 @@ half stays free for your bags, so you can change clothes with the screen open.
 | `/lg pet` · `/lg honor` | Opens it on that page |
 | `/lg classic` | C opens Blizzard's character window again (`/lg` still opens this one); again to switch back |
 | `/lg ui` | Keeps the interface on screen while it is open (again to let it step aside) |
-| `/lg scale <0.7-1.3>` | The window's size, times its own fit to the left half (Ctrl + mouse wheel too) |
+| `/lg scale <0.7-1.3>` | The window's size, times its own fit to the left half, never taller than the screen (Ctrl + mouse wheel too) |
 | `/lg reset` | The window's size back to its fit |
 
 A key binding is in Key Bindings, "Looking Glass".

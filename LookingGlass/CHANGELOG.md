@@ -2,6 +2,32 @@
 
 Newest first. Written for this install.
 
+## 1.1.2 · 18 Dec 2026: the window's size, read right
+- **Reported:** 1.1.1 came out even smaller than 1.1, at the largest Ctrl + wheel allowed; the
+  letters were to be bigger and comfortable to read from a distance.
+- **Why (the real cause):** in 1.12, `UIParent:GetWidth()` and `GetHeight()` give the screen before
+  the interface scale (768 tall), not in UIParent's own units. 1.1 used them as they were, so with
+  your interface scale of 0.64 the window's fit was 0.64 of the real one. Your two screenshots match
+  it to a few pixels: 1.1 at the wheel's top, 1.3, gave a window 735 pixels wide (worked out: 739),
+  1.1.1 at 1.0 gave 565 (worked out: 568). pfQuest reads its "virtual screen" the same way
+  (`UIParent:GetWidth() / UIParent:GetScale()`), which confirms it.
+- **1.1.1 was wrong:** it took the small window for a size saved at 0.8 and capped the wheel at the
+  fit; with the fit itself too small, that made it smaller still. 1.1.1 was never put on GitHub.
+- **Fix:** the screen is read as UIParent's size divided by its scale (`LG.Screen()`). On your screen
+  the window is now about 925 x 1000 pixels (1.1.1: 565 x 610), to the tabs at the bottom; that is
+  also its largest (it never runs off the screen), and Ctrl + wheel down makes it smaller.
+- **Lettering one step larger:** the figures and their names 12 to 13 points (rows 16 to 17 high),
+  the items' names 13 to 14 and the lines under them 11 to 12 (their width 156 to 170), the chart's
+  names 12 to 13 and figures 15 to 16, the headings 17 to 18, the header's lines 13 to 14 and 12 to
+  13, the bars' text 10 to 11, the resistances 14 to 15. Spell and Defense and the resistances moved
+  down 8 and 10 to make room.
+- **Kept from 1.1.1:** a size saved before it is set back to the fit, once (1.0's size scaled a
+  panel of another size); the window is never taller than the screen.
+- Checked: `test_lookingglass.lua` 80/0. New: UIParent as 1.12 reports it on your screen (1365 x 768
+  before the scale 0.64): 1.1.1 gives 0.75 there (fails), 1.1.2 1.23. A preview at your screen's
+  scale, drawn over your screenshot, shows the window filling the left half with nothing running
+  over.
+
 ## 1.1 · 18 Dec 2026: the book's look, everything open, the attributes' chart
 - **Asked for:** "readability and the look did not please me": the background, the font and its
   size like our classic RPG menus; everything open at once instead of Attributes, Melee, Ranged,

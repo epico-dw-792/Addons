@@ -1,0 +1,8 @@
+<Bindings>
+	<Binding name="WAYFINDER_WHEEL" header="WAYFINDER">
+		Wayfinder_Wheel();
+	</Binding>
+	<Binding name="WAYFINDER_NEXT">
+		Wayfinder_Next(1);
+	</Binding>
+</Bindings>
