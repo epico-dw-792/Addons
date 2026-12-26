@@ -54,7 +54,6 @@ the others.
 | [ModernSpellBook](ModernSpellBook/README.md) | A modern spellbook and talent window (Vanilla+ edition) ([changes](ModernSpellBook/CHANGELOG.md)) |
 | [NewLevelFrame](NewLevelFrame/README.md) | An ornate "You've Reached Level N" frame |
 | [pfQuest](pfQuest/README.md) | Quest helper and database ([changes](pfQuest/CHANGELOG.md)) |
-| [pfQuest [Vanilla Plus DB]](pfQuest-vanillaplus/README.md) | Vanilla Plus quests, NPCs and items for pfQuest |
 | [ShaguTweaks](ShaguTweaks/README.md) | Small tweaks to the default interface ([changes](ShaguTweaks/CHANGELOG.md)) |
 | [ShaguTweaks-extras](ShaguTweaks-extras/README.md) | More ShaguTweaks modules ([changes](ShaguTweaks-extras/CHANGELOG.md)) |
 | [ShaguTweaks-mods](ShaguTweaks-mods/README.md) | More ShaguTweaks modules ([changes](ShaguTweaks-mods/CHANGELOG.md)) |

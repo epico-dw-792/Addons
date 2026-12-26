@@ -9,3 +9,5 @@ Thumbs.db
 desktop.ini
 # Lifeblood's own sounds (small, made for it)
 !Lifeblood/Sounds/*.wav
+# SPP's bot control addon (comes with the server; kept out of this repo)
+Mangosbot/
