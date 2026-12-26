@@ -1,3 +1,0 @@
-pfDB["professions"]["enUS-vanillaplus"] = {
-
-}

@@ -1,3 +1,0 @@
-pfDB["zones"]["enUS-vanillaplus"] = {
-
-}

@@ -1,3 +1,0 @@
-pfDB["areatrigger"]["data-vanillaplus"] = {
-
-}

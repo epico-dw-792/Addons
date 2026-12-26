@@ -1,0 +1,6 @@
+## Interface: 11200
+## Title: Portrait Feedback
+## Notes: The hit numbers on the target's portrait too (critical hits in red); the blows you avoid in green on yours.
+## Version: 1.0
+## Author: epico-dw-792
+PortraitFeedback.lua

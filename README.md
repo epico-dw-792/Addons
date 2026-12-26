@@ -28,6 +28,7 @@ the others.
 | [Looking Glass](LookingGlass/README.md) | A character screen on the left half, in the books' look, with your real character turned to face you |
 | [Ortala](Ortala/README.md) | Pop-up windows open in the middle of the screen, at any scale |
 | [Pet Mood](PetMood/README.md) | Your pet's happiness icon pulses when it should eat |
+| [Portrait Feedback](PortraitFeedback/README.md) | The hit text on the target's portrait too (critical hits in red); the blows you avoid in green on yours |
 | [RPG Camera](RPGCamera/README.md) | A single-player RPG camera: over the shoulder, centring on targets, swaying with your steps |
 | [Sade Ekran](SadeEkran/README.md) | Out of combat the interface fades away and leaves the world on screen |
 | [Wayfinder](Wayfinder/README.md) | Your tracking skills behind the minimap's tracking icon: click it and they unfold |
